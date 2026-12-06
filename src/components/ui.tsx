@@ -208,7 +208,7 @@ export function BrickStack({ size = 120 }: { size?: number }) {
   const brick = (x: number, y: number, w: number, fill: string, studs: number) => (
     <g>
       {Array.from({ length: studs }, (_, i) => (
-        <rect x={x + 6 + i * (w - 12) / Math.max(1, studs - 1) - 5} y={y - 6} width="10" height="8" rx="2" fill={fill} />
+        <rect x={x + 6 + (i * (w - 12)) / Math.max(1, studs - 1) - 5} y={y - 6} width="10" height="8" rx="2" fill={fill} />
       ))}
       <rect x={x} y={y} width={w} height="22" rx="4" fill={fill} />
       <rect x={x} y={y + 16} width={w} height="6" rx="3" fill="#000" opacity=".18" />
@@ -223,3 +223,26 @@ export function BrickStack({ size = 120 }: { size?: number }) {
   );
 }
 
+/** Buchstabenfarben der Überschriften (passen zu hellem und dunklem Hintergrund). */
+const TITLE_COLORS = ['var(--toy-red)', 'var(--toy-blue)', 'var(--toy-orange)', 'var(--toy-green)'];
+
+/** Überschrift mit bunten, leicht verdrehten Buchstaben. */
+export function ToyTitle({ text }: { text: string }) {
+  let n = 0;
+  return (
+    <h1 class="toy-title" aria-label={text}>
+      {text.split(' ').map((word) => (
+        <span class="toy-word" aria-hidden="true">
+          {[...word].map((ch) => {
+            const i = n++;
+            return (
+              <span class="toy-letter" style={{ '--c': TITLE_COLORS[i % TITLE_COLORS.length], '--r': `${(i % 3) * 3 - 3}deg` } as never}>
+                {ch}
+              </span>
+            );
+          })}
+        </span>
+      ))}
+    </h1>
+  );
+}

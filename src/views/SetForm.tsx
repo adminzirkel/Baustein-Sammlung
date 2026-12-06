@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { NoppiTip } from '../components/Help';
 import { Icon, TopBar, toast } from '../components/ui';
 import { pick, useCatalog } from '../lib/catalog';
 import { getCloudState, useCloud } from '../lib/cloud';
@@ -224,6 +225,12 @@ export function SetForm({ id, fromShare }: { id?: string; fromShare?: boolean })
     <div class="view">
       <TopBar title={id ? 'Set bearbeiten' : 'Neues Set'} onBack={() => back(id ? `/set/${id}` : '/')} />
       <form class="form" onSubmit={save}>
+        {!id && (
+          <NoppiTip id="neues-set">
+            Wähle den Hersteller und tippe die <b>Setnummer</b> ein. Name, Teilezahl und Bild suche ich dann von selbst – und nach dem
+            Speichern auch die Bauanleitung.
+          </NoppiTip>
+        )}
         <label class="field">
           <span>Hersteller</span>
           <select value={draft.manufacturerId} onChange={(e) => onManufacturer((e.target as HTMLSelectElement).value)}>
@@ -286,11 +293,7 @@ export function SetForm({ id, fromShare }: { id?: string; fromShare?: boolean })
           </label>
           <label class="field grow">
             <span>Jahr</span>
-            <input
-              inputMode="numeric"
-              value={draft.year ?? ''}
-              onInput={(e) => set('year', num((e.target as HTMLInputElement).value))}
-            />
+            <input inputMode="numeric" value={draft.year ?? ''} onInput={(e) => set('year', num((e.target as HTMLInputElement).value))} />
           </label>
         </div>
 
@@ -329,7 +332,11 @@ export function SetForm({ id, fromShare }: { id?: string; fromShare?: boolean })
         <div class="field">
           <span>Foto</span>
           <div class="photo-row">
-            {preview ? <img class="photo-prev" src={preview} alt="Vorschau" referrerpolicy="no-referrer" /> : <div class="photo-prev photo-empty" />}
+            {preview ? (
+              <img class="photo-prev" src={preview} alt="Vorschau" referrerpolicy="no-referrer" />
+            ) : (
+              <div class="photo-prev photo-empty" />
+            )}
             <label class="btn btn-secondary">
               <Icon name="camera" /> Foto aufnehmen oder wählen
               <input
@@ -346,7 +353,11 @@ export function SetForm({ id, fromShare }: { id?: string; fromShare?: boolean })
         <div class="field-row">
           <label class="field grow">
             <span>Kaufdatum</span>
-            <input type="date" value={draft.purchaseDate ?? ''} onInput={(e) => set('purchaseDate', (e.target as HTMLInputElement).value || undefined)} />
+            <input
+              type="date"
+              value={draft.purchaseDate ?? ''}
+              onInput={(e) => set('purchaseDate', (e.target as HTMLInputElement).value || undefined)}
+            />
           </label>
           <label class="field grow">
             <span>Preis (€)</span>
@@ -360,7 +371,11 @@ export function SetForm({ id, fromShare }: { id?: string; fromShare?: boolean })
 
         <label class="field">
           <span>Notizen</span>
-          <textarea rows={3} value={draft.notes ?? ''} onInput={(e) => set('notes', (e.target as HTMLTextAreaElement).value || undefined)} />
+          <textarea
+            rows={3}
+            value={draft.notes ?? ''}
+            onInput={(e) => set('notes', (e.target as HTMLTextAreaElement).value || undefined)}
+          />
         </label>
 
         <div class="form-actions">

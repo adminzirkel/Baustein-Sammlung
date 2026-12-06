@@ -7,8 +7,16 @@ Schritt angezeigt, ohne durch die PDF zu scrollen.
 App: <https://adminzirkel.github.io/Baustein-Sammlung/> (im Browser öffnen, dann „Zum
 Startbildschirm hinzufügen“ bzw. „App installieren“).
 
-## Funktionen (Version 0.5)
+## Funktionen (Version 0.6)
 
+- **Spielzeugladen-Optik**: Markise und Ladenschild auf der Startseite, die Sets stehen als bunte
+  Schachteln in Regalen (ein Regal pro Hersteller, zur Seite wischbar), der Zustand hängt als
+  Preisschild an der Schachtel. Suche und Filter zeigen alle Treffer als Raster. Heller und
+  dunkler Modus.
+- **Hilfe mit Noppi**: Noppi, ein freundlicher roter 2x2-Stein (eigene Figur), begrüßt beim ersten
+  Start und erklärt die App in sieben kurzen Schritten. Kleine Tipps an passenden Stellen lassen
+  sich wegtippen. Die Hilfe startet jederzeit über Noppi auf der Startseite oder in den
+  Einstellungen.
 - **Sammlung**: Sets verschiedener Hersteller erfassen (LEGO, LEGO Duplo, BlueBrixx, Kiddicraft,
   Lumibricks, Pantasy, CaDA, Mould King, COBI, MEGA, Reobrix, Xingbao, Wange, Sluban, JMBricklayer,
   Funwhole, Keeppley/Qman, GoBricks und eigene Hersteller). Mit Zustand (originalverpackt, im Bau,
@@ -90,6 +98,7 @@ ist von Git ausgeschlossen). Die Ziffernmuster erzeugt `scripts/gen-digit-templa
 | `src/config.ts` | Öffentliche Supabase-Adresse und „publishable key“ |
 | `supabase/migrations/` | Tabelle, Sicherheitsregeln und Foto-Speicher der Online-Datenbank |
 | `src/data/manufacturers.ts` | Herstellerkatalog |
+| `src/components/Noppi.tsx`, `src/components/Help.tsx` | Maskottchen Noppi, Hilfe-Tour, Tipps |
 | `src/views/` | Ansichten (Sammlung, Set, Steine, Teileliste, Import, Schritt-Ansicht, Korrektur, Hersteller, Einstellungen) |
 
 ### Sicherheit der Online-Datenbank

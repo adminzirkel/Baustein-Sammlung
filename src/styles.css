@@ -2083,3 +2083,969 @@ h2,
 .finder-inline .finder-head h3 {
   font-size: 16px;
 }
+
+/* ======================================================================
+   Spielzeugladen: Markise, Ladenschild, Regale, Schachteln mit Preisschild
+   ====================================================================== */
+:root {
+  --toy-red: light-dark(#d0182f, #ff7083);
+  --toy-blue: light-dark(#1a62c2, #7fb2ff);
+  --toy-orange: light-dark(#d96400, #ffb46b);
+  --toy-green: light-dark(#1f7a39, #7bd389);
+  --toy-teal: #12a1a6;
+  --toy-purple: #7b4fc9;
+  --wood-top: light-dark(#e8b97f, #8a6239);
+  --wood: light-dark(#cf9354, #6e4b2a);
+  --wood-dark: light-dark(#a8713a, #4d3319);
+  --awning-a: var(--brick-red);
+  --awning-b: light-dark(#fff8ec, #d9ccb4);
+  --confetti-1: light-dark(rgb(208 24 47 / 0.13), rgb(255 112 131 / 0.1));
+  --confetti-2: light-dark(rgb(26 98 194 / 0.12), rgb(127 178 255 / 0.1));
+  --confetti-3: light-dark(rgb(245 192 0 / 0.22), rgb(245 192 0 / 0.1));
+  --confetti-4: light-dark(rgb(35 136 63 / 0.12), rgb(123 211 137 / 0.09));
+}
+
+/* Konfetti-Punkte über dem Noppenraster */
+body {
+  background-image: radial-gradient(circle, var(--confetti-1) 0 4px, transparent 4.6px),
+    radial-gradient(circle, var(--confetti-2) 0 3px, transparent 3.6px), radial-gradient(circle, var(--confetti-3) 0 4px, transparent 4.6px),
+    radial-gradient(circle, var(--confetti-4) 0 3px, transparent 3.6px), radial-gradient(circle, var(--plate-dot) 0 3px, transparent 3.6px);
+  background-size: 170px 170px, 210px 210px, 250px 250px, 190px 190px, 22px 22px;
+  background-position: 24px 40px, 120px 150px, 190px 70px, 70px 110px, 0 0;
+}
+
+/* Bunte Überschriften */
+.toy-title {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.28em;
+  text-align: left;
+  font-size: clamp(30px, 8.5vw, 44px);
+  line-height: 1.08;
+  font-weight: 700;
+}
+.toy-word {
+  display: inline-flex;
+  white-space: nowrap;
+}
+.toy-letter {
+  display: inline-block;
+  color: var(--c);
+  transform: rotate(var(--r));
+  text-shadow: 0 2px 0 color-mix(in srgb, var(--c) 45%, transparent);
+}
+.hero-toy {
+  padding-top: 28px;
+}
+
+/* Markise mit Bogenkante */
+.shop {
+  position: relative;
+  padding-bottom: 10px;
+}
+.awning {
+  position: relative;
+  height: 54px;
+  background: linear-gradient(rgb(255 255 255 / 0.16), transparent 45%, rgb(0 0 0 / 0.1)),
+    repeating-linear-gradient(90deg, var(--awning-a) 0 34px, var(--awning-b) 34px 68px);
+  box-shadow: inset 0 10px 12px -8px rgb(0 0 0 / 0.3);
+}
+.awning::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 17px;
+  background: radial-gradient(circle at 17px 0, var(--awning-a) 0 17px, transparent 17.6px) 0 0 / 68px 17px repeat-x,
+    radial-gradient(circle at 51px 0, var(--awning-b) 0 17px, transparent 17.6px) 0 0 / 68px 17px repeat-x;
+  filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.18));
+}
+@media (min-width: 1100px) {
+  .awning,
+  .awning::after {
+    border-radius: 0 0 4px 4px;
+  }
+  .awning {
+    border-radius: 0 0 6px 6px;
+  }
+}
+
+/* Ladenschild, an zwei Schnüren aufgehängt */
+.shop-sign {
+  position: relative;
+  margin: 30px 16px 6px;
+  padding: 16px 96px 16px 18px;
+  min-height: 92px;
+  display: flex;
+  align-items: center;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 3px solid light-dark(#2b2620, #4a443b);
+  box-shadow: 0 5px 0 light-dark(#2b2620, #0b0a08), 0 10px 22px rgb(0 0 0 / 0.12);
+  transform: rotate(-0.7deg);
+}
+.shop-sign::before,
+.shop-sign::after {
+  content: '';
+  position: absolute;
+  top: -33px;
+  width: 4px;
+  height: 31px;
+  border-radius: 2px;
+  background: light-dark(#8b7f6c, #6b6255);
+}
+.shop-sign::before {
+  left: 34px;
+}
+.shop-sign::after {
+  right: 130px;
+}
+.shop-sign-text {
+  display: grid;
+  gap: 8px;
+}
+
+/* Zahlen als kleine Steine */
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 8px;
+  padding-top: 4px;
+}
+.stat {
+  position: relative;
+  padding: 3px 10px 6px;
+  border-radius: 7px;
+  background: var(--c);
+  color: #fff;
+  font: 500 14px/1.3 var(--font-fun);
+  box-shadow: var(--edge-sm);
+  white-space: nowrap;
+}
+.stat::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 6px;
+  right: 6px;
+  height: 5px;
+  background: radial-gradient(circle at 50% 100%, var(--c) 0 4px, transparent 4.5px) 0 0 / 16px 100% repeat-x;
+}
+.stat b {
+  font-size: 16px;
+  font-weight: 700;
+}
+.stat-light {
+  color: #1d1a16;
+}
+
+/* Noppi als Hilfe-Knopf am Ladenschild */
+.noppi-btn {
+  position: absolute;
+  right: 6px;
+  bottom: -16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: 14px;
+  transition: transform 0.12s ease;
+}
+.noppi-btn:active {
+  transform: scale(0.94);
+}
+.noppi-btn:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+.noppi-btn-bubble {
+  position: absolute;
+  top: -12px;
+  right: 56px;
+  padding: 2px 9px 4px;
+  border-radius: 10px;
+  background: var(--brick-yellow);
+  color: #1d1a16;
+  font: 700 13px/1.3 var(--font-fun);
+  white-space: nowrap;
+  box-shadow: var(--edge-sm), 0 2px 6px rgb(0 0 0 / 0.15);
+  transform: rotate(-7deg);
+}
+
+/* Filter-Chips mit Herstellerfarbe */
+.chip-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.chip-brand::before {
+  content: '';
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: var(--brand);
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.2);
+}
+
+/* Regale: ein Brett pro Hersteller */
+.shelf {
+  margin: 14px 0 6px;
+}
+.shelf-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+}
+.shelf-sign {
+  margin: 0;
+  padding: 3px 14px 6px;
+  border-radius: 10px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 17px;
+  text-align: left;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.25);
+  box-shadow: var(--edge-sm), 0 2px 6px rgb(0 0 0 / 0.15);
+  transform: rotate(-1.5deg);
+}
+.shelf-count {
+  color: var(--muted);
+  font-size: 14px;
+}
+.shelf-all {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 0 2px 0 10px;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font: 600 15px var(--font-fun);
+  cursor: pointer;
+}
+.shelf-row,
+.toybox-grid {
+  list-style: none;
+  margin: 0;
+  padding: 20px 16px 6px;
+  gap: 14px;
+}
+.shelf-row {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding: 0 16px;
+  scrollbar-width: none;
+}
+.shelf-row::-webkit-scrollbar {
+  display: none;
+}
+.toybox-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.toybox-item {
+  position: relative;
+  flex: none;
+  width: min(43vw, 178px);
+  padding-bottom: 14px;
+  scroll-snap-align: start;
+}
+.toybox-grid .toybox-item {
+  width: auto;
+}
+/* Regalbrett unter jeder Schachtel; nebeneinander ergeben sie ein durchgehendes Brett */
+.toybox-item::after {
+  content: '';
+  position: absolute;
+  left: -7px;
+  right: -7px;
+  bottom: 0;
+  height: 14px;
+  background: linear-gradient(var(--wood-top) 0 4px, var(--wood) 4px 11px, var(--wood-dark) 11px);
+  box-shadow: 0 6px 8px -5px rgb(0 0 0 / 0.35);
+}
+/* Im wischbaren Regal liegt ein durchgehendes Brett unter der ganzen Reihe */
+.shelf-row {
+  background: linear-gradient(var(--wood-top) 0 4px, var(--wood) 4px 11px, var(--wood-dark) 11px) left bottom 6px / 100% 14px no-repeat,
+    linear-gradient(rgb(0 0 0 / 0.14), transparent) left bottom 0 / 100% 6px no-repeat;
+}
+.shelf-row .toybox-item::after {
+  display: none;
+}
+@media (min-width: 700px) {
+  .shelf-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    overflow: visible;
+  }
+  .toybox-grid {
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  }
+  .toybox-item {
+    width: auto;
+  }
+  .shelf-row {
+    background: none;
+  }
+  .shelf-row .toybox-item::after {
+    display: block;
+  }
+}
+
+/* Die Schachtel */
+.toybox {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 5px 6px 6px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--brand) 88%, #000);
+  color: inherit;
+  text-decoration: none;
+  transform: rotate(var(--tilt, 0deg));
+  transform-origin: 50% 100%;
+  box-shadow: inset 0 -5px 0 rgb(0 0 0 / 0.22), inset 0 2px 0 rgb(255 255 255 / 0.18), 0 4px 10px rgb(0 0 0 / 0.16);
+  transition: transform 0.15s ease;
+}
+.toybox:hover,
+.toybox:focus-visible {
+  transform: rotate(0deg) translateY(-3px);
+}
+.toybox:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+.toybox:active {
+  transform: rotate(0deg) translateY(1px) scale(0.98);
+}
+.toybox-lid {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  padding: 1px 3px 5px;
+  color: #fff;
+  font: 700 11.5px/1.25 var(--font-fun);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.35);
+}
+.toybox-brand {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.toybox-nr {
+  flex: none;
+  letter-spacing: 0.02em;
+}
+.toybox-window {
+  display: block;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: inset 0 0 0 2px rgb(0 0 0 / 0.1);
+}
+.toybox-window .card-img {
+  aspect-ratio: 4 / 3;
+  padding: 4px;
+}
+.toybox-label {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  margin-top: 5px;
+  padding: 6px 8px 7px;
+  border-radius: 8px;
+  background: var(--surface);
+}
+.toybox-label .card-title {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.2;
+  text-align: left;
+}
+.toybox-facts {
+  color: var(--muted);
+  font-size: 12px;
+}
+.toybox-facts:empty {
+  display: none;
+}
+.toybox-label .progress {
+  margin-top: 3px;
+}
+
+/* Preisschild mit Loch, schräg an der Schachtel */
+.price-tag {
+  position: absolute;
+  top: 26px;
+  right: -9px;
+  padding: 3px 9px 5px 13px;
+  border-radius: 3px 7px 7px 3px;
+  font: 700 12px/1.2 var(--font-fun);
+  white-space: nowrap;
+  transform: rotate(9deg);
+  box-shadow: var(--edge-sm), 0 3px 6px rgb(0 0 0 / 0.2);
+}
+.price-tag::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: inherit;
+  transform: translateY(-50%) rotate(45deg);
+}
+.price-tag::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.35);
+}
+
+/* Breiter Knopf „Neues Set“ */
+.fab-wide {
+  width: auto;
+  height: 58px;
+  padding: 4px 20px 9px 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 600 17px var(--font-fun);
+  white-space: nowrap;
+}
+.fab-wide::before {
+  inset: 5px 12px auto;
+  height: 7px;
+  border-radius: 0;
+  background: radial-gradient(circle, rgb(255 255 255 / 0.25) 0 3px, transparent 3.5px) 0 0 / 15px 7px repeat-x;
+}
+.fab span {
+  position: relative;
+}
+
+/* Leere Regale, keine Treffer */
+.shop-empty {
+  margin-top: 22px;
+}
+.shop-empty h2 {
+  margin: 0;
+}
+.no-hits {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 18px 16px;
+  color: var(--muted);
+}
+.no-hits p {
+  margin: 0;
+}
+
+/* Bunte Navigation unten */
+.tabs {
+  border-top: 0;
+  box-shadow: 0 -2px 0 var(--line), 0 -6px 18px rgb(0 0 0 / 0.05);
+}
+.tab-on {
+  color: light-dark(color-mix(in srgb, var(--tab, var(--brick-red)) 88%, #000), color-mix(in srgb, var(--tab, var(--brick-red)) 50%, #fff));
+}
+.tab-on .ic {
+  width: 56px;
+  height: 32px;
+  padding: 4px 16px 6px;
+  border-radius: 10px;
+  background: var(--tab, var(--brick-red));
+  color: #fff;
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.22);
+}
+
+/* Kopfzeile der Unterseiten mit bunter Steinkante */
+.topbar {
+  border-bottom: 0;
+}
+.topbar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 4px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--brick-red) 0 44px,
+    var(--brick-yellow) 44px 88px,
+    var(--brick-blue) 88px 132px,
+    var(--brick-green) 132px 176px
+  );
+}
+
+/* Abschnittsüberschriften als kleine Schilder */
+.section-title {
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px 14px 5px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--stud, var(--brick-red)) 14%, var(--surface));
+  text-align: left;
+}
+
+/* Set-Seite: Bild wie in einem Schaufenster */
+.detail-hero {
+  margin: 12px 16px 0;
+  border-radius: 18px;
+  border: 6px solid light-dark(#2b2620, #4a443b);
+  box-shadow: 0 5px 0 light-dark(#e1d9c8, #0b0a08);
+}
+.detail-hero-empty {
+  height: 140px;
+}
+
+/* --- Noppi --- */
+.noppi {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+.noppi-bob {
+  animation: noppi-bob 2.8s ease-in-out infinite;
+}
+.noppi-wave {
+  transform-box: view-box;
+  transform-origin: 100px 68px;
+  animation: noppi-wave 2.2s ease-in-out infinite;
+}
+@keyframes noppi-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes noppi-wave {
+  0%,
+  55%,
+  100% {
+    transform: rotate(0deg);
+  }
+  12% {
+    transform: rotate(-16deg);
+  }
+  26% {
+    transform: rotate(10deg);
+  }
+  40% {
+    transform: rotate(-10deg);
+  }
+}
+
+/* Sprechblase */
+.noppi-says,
+.noppi-tip {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+.bubble {
+  position: relative;
+  padding: 10px 14px;
+  border-radius: 16px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 3px 0 var(--line);
+}
+.bubble::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  bottom: 18px;
+  width: 13px;
+  height: 13px;
+  border-left: 2px solid var(--line);
+  border-bottom: 2px solid var(--line);
+  background: var(--surface);
+  transform: rotate(45deg);
+}
+.noppi-tip {
+  margin: 4px 16px 12px;
+}
+.noppi-tip .bubble {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+.noppi-tip p {
+  margin: 0;
+  font-size: 15px;
+}
+.noppi-tip .btn-small {
+  justify-self: end;
+  min-height: 36px;
+  margin: 0 -6px -4px 0;
+  color: var(--blue);
+}
+
+/* --- Hilfe-Tour --- */
+.help-scrim {
+  z-index: 55;
+  place-items: end center;
+  padding: 12px 12px calc(12px + var(--safe-b));
+}
+@media (min-width: 600px) {
+  .help-scrim {
+    place-items: center;
+  }
+}
+.help-card {
+  position: relative;
+  width: min(100%, 440px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  padding-bottom: 16px;
+  border-radius: 26px;
+  background: var(--surface);
+  box-shadow: 0 6px 0 rgb(0 0 0 / 0.18), 0 24px 50px rgb(0 0 0 / 0.3);
+  animation: help-pop 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+.help-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  background: rgb(255 255 255 / 0.75);
+  color: #1d1a16;
+}
+.help-stage {
+  position: relative;
+  height: 172px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 24px 10px;
+  background: radial-gradient(circle, rgb(255 255 255 / 0.2) 0 5px, transparent 5.6px) 0 0 / 26px 26px, var(--hc);
+  transition: background-color 0.3s ease;
+}
+.help-ill {
+  flex: 1;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  color: #1d1a16;
+}
+.help-noppi {
+  flex: none;
+}
+.help-bubble {
+  position: relative;
+  margin: 16px 16px 0;
+  padding: 14px 16px 15px;
+  border-radius: 18px;
+  background: var(--surface-2);
+  animation: help-in 0.25s ease-out;
+}
+.help-bubble::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  right: 58px;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  transform: rotate(45deg);
+}
+.help-bubble h2 {
+  position: relative;
+  margin: 0 0 6px;
+  font-size: 21px;
+  text-align: left;
+}
+.help-bubble p {
+  position: relative;
+  margin: 0;
+}
+.help-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 14px 0 6px;
+}
+.help-dots span {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--line);
+  transition: width 0.2s ease;
+}
+.help-dots .on {
+  width: 24px;
+  background: var(--brick-red);
+}
+.help-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 16px 0;
+}
+@keyframes help-pop {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+}
+@keyframes help-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Kleine Bilder in der Tour */
+.ill-bricks {
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+}
+.ill-bricks span,
+.ill-parts span {
+  position: relative;
+  width: 40px;
+  height: 24px;
+  border-radius: 4px;
+  background: var(--c);
+  box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.2), 0 3px 0 rgb(0 0 0 / 0.15);
+}
+.ill-bricks span::before,
+.ill-parts span::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 5px;
+  right: 5px;
+  height: 6px;
+  background: radial-gradient(circle at 50% 100%, var(--c) 0 5px, transparent 5.5px) 0 0 / 15px 100% repeat-x;
+}
+.ill-bricks span:nth-child(2) {
+  transform: translateY(-14px) rotate(8deg);
+}
+.ill-bricks span:nth-child(3) {
+  transform: rotate(-5deg);
+}
+.ill-bricks span:nth-child(4) {
+  transform: translateY(-8px) rotate(4deg);
+}
+.ill-bricks.stacked {
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.ill-bricks.stacked span {
+  transform: none;
+}
+.ill-bricks.stacked span:nth-child(1) {
+  width: 36px;
+  transform: rotate(-6deg);
+}
+.ill-bricks.stacked span:nth-child(2) {
+  width: 56px;
+}
+.ill-bricks.stacked span:nth-child(3) {
+  width: 76px;
+}
+.ill-form,
+.ill-hit {
+  width: 100%;
+  max-width: 190px;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.18);
+  font: 600 14px/1.25 var(--font-fun);
+  transform: rotate(-2deg);
+}
+.ill-field {
+  display: flex;
+  align-items: center;
+  padding: 3px 8px;
+  border: 2px solid #d9d2c3;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.ill-cursor {
+  width: 2px;
+  height: 16px;
+  margin-left: 2px;
+  background: var(--brick-blue);
+  animation: ill-blink 1s steps(1) infinite;
+}
+.ill-found {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #1f7a39;
+  font-size: 13px;
+}
+.ill-fab,
+.ill-btn {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px 5px;
+  border-radius: 9px;
+  background: var(--brick-red);
+  color: #fff;
+  font-size: 13px;
+  box-shadow: var(--edge-sm);
+}
+.ill-hit .tag {
+  justify-self: start;
+}
+.ill-line {
+  height: 8px;
+  border-radius: 4px;
+  background: #e6e0d4;
+}
+.ill-line.short {
+  width: 62%;
+}
+.ill-phone {
+  position: relative;
+  width: 96px;
+  height: 140px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  overflow: hidden;
+  border: 4px solid #1d1a16;
+  border-radius: 16px;
+  background: #fff;
+  transform: rotate(3deg);
+}
+.ill-zone {
+  display: grid;
+  place-items: center;
+  color: rgb(0 0 0 / 0.4);
+}
+.ill-zone.right {
+  background: #dce9fb;
+  color: var(--brick-blue);
+}
+.ill-step {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  padding: 0 8px 1px;
+  border-radius: 6px;
+  background: var(--brick-yellow);
+  font: 700 13px/1.4 var(--font-fun);
+  transform: translateX(-50%);
+}
+.ill-parts {
+  display: grid;
+  grid-template-columns: repeat(4, 34px);
+  gap: 12px 8px;
+}
+.ill-parts span {
+  width: 34px;
+  height: 22px;
+}
+.ill-sync {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+}
+.ill-sync .ic {
+  animation: spin 5s linear infinite;
+}
+.ill-dev {
+  display: block;
+  position: relative;
+  border: 3px solid #1d1a16;
+  background: #fff;
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.2);
+}
+.ill-dev.phone {
+  width: 38px;
+  height: 64px;
+  border-radius: 9px;
+}
+.ill-dev.pc {
+  width: 80px;
+  height: 54px;
+  border-radius: 7px;
+  margin-bottom: 12px;
+}
+.ill-dev.pc::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -15px;
+  width: 30px;
+  height: 10px;
+  border-radius: 0 0 6px 6px;
+  background: #1d1a16;
+  transform: translateX(-50%);
+}
+@keyframes ill-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .noppi-bob,
+  .noppi-wave,
+  .ill-cursor,
+  .ill-sync .ic,
+  .help-card,
+  .help-bubble {
+    animation: none;
+  }
+  .toybox,
+  .noppi-btn {
+    transition: none;
+  }
+}
+
+/* Hilfe in den Einstellungen */
+.help-entry {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.help-entry-text p {
+  margin: 0;
+}
+.help-entry .btn-row {
+  margin-top: 8px;
+}
+.form .noppi-tip,
+.bricks-body .noppi-tip {
+  margin: 0;
+}

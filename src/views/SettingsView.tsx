@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Icon, Toggle, toast, BrickRow } from '../components/ui';
+import { openHelp, resetTips } from '../components/Help';
+import { Noppi } from '../components/Noppi';
+import { Icon, toast, Toggle, ToyTitle } from '../components/ui';
 import { saveSettings, storePromise } from '../lib/db';
 import { useData } from '../lib/hooks';
 import { formatBytes } from '../lib/util';
@@ -45,10 +47,9 @@ export function SettingsView() {
 
   return (
     <div class="view">
-      <header class="hero">
+      <header class="hero hero-toy">
         <div>
-          <BrickRow />
-          <h1>Einstellungen</h1>
+          <ToyTitle text="Einstellungen" />
         </div>
       </header>
 
@@ -56,8 +57,8 @@ export function SettingsView() {
         <div class="info-box warn section">
           <h3>Vorschau-Version</h3>
           <p>
-            Diese Vorschau läuft in einer gesicherten Umgebung: Online-Abfragen (Rebrickable) und Offline-Installation sind
-            gesperrt, und gespeicherte Daten können verloren gehen. Zum Ausprobieren der Schritt-Ansicht reicht sie.
+            Diese Vorschau läuft in einer gesicherten Umgebung: Online-Abfragen (Rebrickable) und Offline-Installation sind gesperrt, und
+            gespeicherte Daten können verloren gehen. Zum Ausprobieren der Schritt-Ansicht reicht sie.
           </p>
         </div>
       )}
@@ -88,9 +89,9 @@ export function SettingsView() {
       <section class="section">
         <h3 class="section-title">Set-Daten und Teilelisten für LEGO und Duplo</h3>
         <p class="muted">
-          Name, Teilezahl, Jahr, Bild, Teileliste und alternative Modelle kommen von Rebrickable. Dafür brauchst du einen
-          kostenlosen API-Schlüssel: Konto auf rebrickable.com anlegen, dann unter Profil → Einstellungen → API einen
-          Schlüssel erzeugen. Mit Online-Konto reicht es, ihn auf einem Gerät einzutragen.
+          Name, Teilezahl, Jahr, Bild, Teileliste und alternative Modelle kommen von Rebrickable. Dafür brauchst du einen kostenlosen
+          API-Schlüssel: Konto auf rebrickable.com anlegen, dann unter Profil → Einstellungen → API einen Schlüssel erzeugen. Mit
+          Online-Konto reicht es, ihn auf einem Gerät einzutragen.
         </p>
         <form
           class="field-row"
@@ -120,6 +121,30 @@ export function SettingsView() {
         <a href="https://rebrickable.com/api/" target="_blank" rel="noopener noreferrer" class="small">
           rebrickable.com/api
         </a>
+      </section>
+
+      <section class="section">
+        <h3 class="section-title">Hilfe</h3>
+        <div class="help-entry">
+          <Noppi pose="happy" size={64} />
+          <div class="help-entry-text">
+            <p>Noppi erklärt dir die App in sieben kurzen Schritten.</p>
+            <div class="btn-row">
+              <button class="btn btn-primary" onClick={() => openHelp()}>
+                Hilfe von Noppi
+              </button>
+              <button
+                class="btn btn-secondary"
+                onClick={() => {
+                  resetTips();
+                  toast('Noppis Tipps erscheinen wieder.');
+                }}
+              >
+                Tipps wieder zeigen
+              </button>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section class="section">
@@ -158,18 +183,18 @@ export function SettingsView() {
         <ul class="plain-list">
           <li>Ohne Online-Konto liegen alle Daten nur auf diesem Gerät.</li>
           <li>
-            Mit Online-Konto: Sets, Schritt-Aufteilung, Fortschritt und Fotos liegen zusätzlich in deiner eigenen
-            Supabase-Datenbank (Rechenzentrum Frankfurt). Zugriff nur mit Passwort und Authenticator-Code; jede Zeile ist
-            per Sicherheitsregel an dein Konto gebunden.
+            Mit Online-Konto: Sets, Schritt-Aufteilung, Fortschritt und Fotos liegen zusätzlich in deiner eigenen Supabase-Datenbank
+            (Rechenzentrum Frankfurt). Zugriff nur mit Passwort und Authenticator-Code; jede Zeile ist per Sicherheitsregel an dein Konto
+            gebunden.
           </li>
           <li>PDF-Anleitungen werden nie hochgeladen.</li>
           <li>
-            Der Rebrickable-Schlüssel wird nur an rebrickable.com gesendet. Mit Online-Konto wird er wie deine Sets in deiner
-            Datenbank abgeglichen, damit er auf allen Geräten da ist.
+            Der Rebrickable-Schlüssel wird nur an rebrickable.com gesendet. Mit Online-Konto wird er wie deine Sets in deiner Datenbank
+            abgeglichen, damit er auf allen Geräten da ist.
           </li>
           <li>
-            „In der App suchen“ schickt Hersteller, Setnummer und Setname an deine Supabase-Funktion und von dort an den
-            Suchdienst Tavily. Übernommene PDFs lädt diese Funktion direkt von der gefundenen Seite.
+            „In der App suchen“ schickt Hersteller, Setnummer und Setname an deine Supabase-Funktion und von dort an den Suchdienst Tavily.
+            Übernommene PDFs lädt diese Funktion direkt von der gefundenen Seite.
           </li>
         </ul>
         <p class="muted small">Version {APP_VERSION}</p>
@@ -178,4 +203,4 @@ export function SettingsView() {
   );
 }
 
-const APP_VERSION = '0.5.0';
+const APP_VERSION = '0.6.0';

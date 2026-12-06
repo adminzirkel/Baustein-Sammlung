@@ -1,6 +1,7 @@
 // Tab „Steine“: alle Teile aus den Teilelisten der Sets, dazu Bauideen (alternative Modelle).
 import { useMemo, useRef, useState } from 'preact/hooks';
-import { BrickRow, BrickStack, Icon, Progress, toast } from '../components/ui';
+import { NoppiTip } from '../components/Help';
+import { BrickStack, Icon, Progress, toast, ToyTitle } from '../components/ui';
 import { pick, useCatalog } from '../lib/catalog';
 import { getSettings, storePromise } from '../lib/db';
 import { useData } from '../lib/hooks';
@@ -74,10 +75,9 @@ export function BricksView() {
 
   return (
     <div class="view">
-      <header class="hero">
+      <header class="hero hero-toy">
         <div>
-          <BrickRow />
-          <h1>Meine Steine</h1>
+          <ToyTitle text="Meine Steine" />
           <p class="hero-sub">
             {inv.setCount
               ? `${nf.format(inv.totalQty)} Teile · ${nf.format(inv.lots.length)} Teilearten · aus ${inv.setCount === 1 ? '1 Set' : `${nf.format(inv.setCount)} Sets`}`
@@ -142,6 +142,10 @@ export function BricksView() {
           </div>
         ) : (
           <>
+            <NoppiTip id="steine" pose="think">
+              Hier liegen alle Teile deiner Sets. Tippe auf ein Teil für Details. Unter <b>„Bauideen“</b> findest du andere Modelle, die
+              sich aus denselben Teilen bauen lassen.
+            </NoppiTip>
             <div class="segmented seg-main" role="tablist" aria-label="Ansicht">
               <button role="tab" class={mode === 'steine' ? 'on' : ''} aria-selected={mode === 'steine'} onClick={() => setMode('steine')}>
                 <Icon name="grid" size={18} /> Steine

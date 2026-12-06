@@ -1,3 +1,4 @@
+import { HelpHost, useWelcome } from './components/Help';
 import { Icon, Overlays } from './components/ui';
 import { BricksView } from './views/BricksView';
 import { match, useRoute } from './lib/router';
@@ -31,15 +32,16 @@ function Page({ path }: { path: string }) {
 }
 
 const TABS = [
-  { path: '/', label: 'Sammlung', icon: 'grid' },
-  { path: '/steine', label: 'Steine', icon: 'brick' },
-  { path: '/einstellungen', label: 'Einstellungen', icon: 'gear' },
+  { path: '/', label: 'Sammlung', icon: 'grid', color: 'var(--brick-red)' },
+  { path: '/steine', label: 'Steine', icon: 'brick', color: 'var(--brick-blue)' },
+  { path: '/einstellungen', label: 'Einstellungen', icon: 'gear', color: 'var(--brick-green)' },
 ];
 
 export function App() {
   const path = useRoute();
   const fullscreen = path.startsWith('/bauen/');
   const showTabs = TABS.some((t) => t.path === path) || path === '';
+  useWelcome(path);
   return (
     <div class={'app' + (fullscreen ? ' app-full' : '')}>
       <main class="main">
@@ -48,13 +50,19 @@ export function App() {
       {showTabs && (
         <nav class="tabs" aria-label="Hauptnavigation">
           {TABS.map((t) => (
-            <a href={'#' + t.path} class={'tab' + (path === t.path ? ' tab-on' : '')} aria-current={path === t.path ? 'page' : undefined}>
+            <a
+              href={'#' + t.path}
+              class={'tab' + (path === t.path || (t.path === '/' && path === '') ? ' tab-on' : '')}
+              style={{ '--tab': t.color } as never}
+              aria-current={path === t.path ? 'page' : undefined}
+            >
               <Icon name={t.icon} />
               <span>{t.label}</span>
             </a>
           ))}
         </nav>
       )}
+      <HelpHost />
       <Overlays />
     </div>
   );
