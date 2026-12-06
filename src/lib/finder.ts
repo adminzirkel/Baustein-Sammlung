@@ -15,8 +15,10 @@ export interface Found {
   score: number;
   /** Woran der Treffer als passend erkannt wurde (Setnummer oder Name kommt darin vor) */
   match?: 'nummer' | 'name';
-  /** Direkt von der Produktseite des Herstellers */
+  /** Direkt vom Hersteller (Produktseite oder Anleitungsverzeichnis) */
   direct?: boolean;
+  /** Hinweis, was nach dem Öffnen zu tun ist (z. B. bei Google Drive) */
+  hint?: string;
 }
 
 export type FinderErrorKind = 'auth' | 'blocked' | 'notPdf' | 'tooLarge' | 'setup' | 'other';
@@ -31,7 +33,7 @@ export class FinderError extends Error {
 }
 
 const ENDPOINT = `${SUPABASE_URL}/functions/v1/anleitung-suchen`;
-const MAX_BYTES = 80 * 1024 * 1024;
+const MAX_BYTES = 200 * 1024 * 1024;
 
 function hostOf(url?: string): string {
   if (!url) return '';
@@ -126,14 +128,14 @@ export async function downloadPdf(url: string, onProgress?: (loaded: number, tot
       const { value, done } = await reader.read();
       if (done) break;
       loaded += value.length;
-      if (loaded > MAX_BYTES) throw new FinderError('Die Datei ist zu groß.', 'tooLarge');
+      if (loaded > MAX_BYTES) throw new FinderError('Die Datei ist zu groß für den Direktimport. Bitte „Öffnen“ und die PDF selbst laden.', 'tooLarge');
       chunks.push(value);
       onProgress?.(loaded, total);
     }
   } catch (e) {
     reader.cancel().catch(() => undefined);
     if (e instanceof FinderError || (e as Error).name === 'AbortError') throw e;
-    throw new FinderError('Download abgebrochen. Bitte nochmal versuchen.', 'other');
+    throw new FinderError('Download abgebrochen. Bitte nochmal versuchen – oder „Öffnen“ und die PDF selbst laden.', 'other');
   }
   const head = chunks[0];
   if (!head || head[0] !== 0x25 || head[1] !== 0x50 || head[2] !== 0x44 || head[3] !== 0x46) {
@@ -175,9 +177,9 @@ interface CachedResults {
   at: number;
   results: Found[];
 }
-// „v2“: Treffer älterer Versionen (ohne Prüfung auf Nummer/Name) werden verworfen
+// „v3“: Treffer älterer Versionen werden verworfen (v2: Prüfung auf Nummer/Name, v3: weitere Hersteller direkt)
 const cacheKey = (m: Manufacturer, set: Pick<BrickSet, 'setNumber' | 'name'>) =>
-  `v2|${m.id}|${set.setNumber.trim()}|${set.setNumber.trim() ? '' : set.name.trim()}`;
+  `v3|${m.id}|${set.setNumber.trim()}|${set.setNumber.trim() ? '' : set.name.trim()}`;
 
 export async function cachedResults(m: Manufacturer, set: BrickSet): Promise<Found[] | null> {
   const s = await storePromise;

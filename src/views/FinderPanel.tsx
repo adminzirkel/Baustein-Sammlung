@@ -132,7 +132,7 @@ export function FinderPanel(props: {
       {results && !searching && (
         <>
           <div class="finder-head">
-            <h3>{results.length ? (inline ? 'Gefunden im Netz' : `${results.length} Treffer`) : 'Nichts gefunden'}</h3>
+            <h3>{results.length ? (inline ? (results.every((r) => r.direct) ? 'Vom Hersteller' : 'Gefunden im Netz') : `${results.length} Treffer`) : 'Nichts gefunden'}</h3>
             <button class="btn btn-ghost btn-small" onClick={search} disabled={!!busy}>
               <Icon name="refresh" size={18} /> Neu suchen
             </button>
@@ -153,17 +153,18 @@ export function FinderPanel(props: {
                     <strong>{r.title || r.domain}</strong>
                     <span class="found-badges">
                       {r.pdf && <span class="tag tag-pdf">PDF</span>}
-                      {r.direct ? (
-                        <span class="tag tag-official">Produktseite</span>
-                      ) : (
-                        r.official && <span class="tag tag-official">Hersteller</span>
-                      )}
+                      {r.official && <span class="tag tag-official">Hersteller</span>}
                       {!r.direct && r.match === 'nummer' && <span class="tag tag-match">Nr. passt</span>}
                       {r.match === 'name' && <span class="tag tag-maybe">nur Name</span>}
                     </span>
                   </div>
                   <small class="muted found-domain">{r.domain}</small>
                   {r.snippet && <p class="found-snippet">{r.snippet}</p>}
+                  {r.hint && (
+                    <p class="found-hint">
+                      <Icon name="bulb" size={16} /> {r.hint}
+                    </p>
+                  )}
                   {fail && <p class="found-fail">{fail}</p>}
                   {loading ? (
                     <div class="finder-status">
@@ -181,7 +182,7 @@ export function FinderPanel(props: {
                         </button>
                       )}
                       <a class="btn btn-secondary btn-small" href={r.url} target="_blank" rel="noopener noreferrer">
-                        <Icon name="link" size={18} /> Öffnen
+                        <Icon name="link" size={18} /> {r.domain === 'drive.google.com' ? 'In Google Drive öffnen' : 'Öffnen'}
                       </a>
                     </div>
                   )}
@@ -197,7 +198,7 @@ export function FinderPanel(props: {
           {results.length > 0 && (
             <p class="muted small">
               {results.every((r) => r.direct)
-                ? 'Direkt von der Produktseite des Herstellers.'
+                ? 'Direkt vom Hersteller (Produktseite oder offizielle Anleitungsliste).'
                 : 'Gezeigt werden nur Treffer, in denen Setnummer oder Name vorkommen – bitte trotzdem kurz prüfen.'}
             </p>
           )}

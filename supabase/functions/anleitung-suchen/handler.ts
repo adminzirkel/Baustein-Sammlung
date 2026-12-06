@@ -1,7 +1,8 @@
 // Server-Funktion „anleitung-suchen“ (Supabase Edge Function).
 //
 // Aktionen (POST, JSON):
-//  * search: sucht über Tavily nach Bauanleitungen und liefert bewertete Treffer.
+//  * search: sucht Bauanleitungen – zuerst direkt beim Hersteller (Produktseite, Anleitungsverzeichnis),
+//            sonst über Tavily – und liefert bewertete Treffer.
 //  * fetch:  lädt eine öffentlich erreichbare PDF und reicht sie an die App weiter
 //            (der Browser darf fremde Seiten wegen CORS nicht direkt abrufen).
 //  * info:   sucht Name, Teilezahl und Bild eines Sets (für Hersteller ohne eigene Datenbank).
@@ -10,7 +11,8 @@
 //  * Nur für angemeldete Nutzer MIT Authenticator-Code (aal2); das Token wird beim Auth-Server geprüft.
 //  * Nur http(s), keine IP-Adressen oder internen Hostnamen, höchstens 5 Weiterleitungen, Größenlimit,
 //    Inhalt muss mit „%PDF“ beginnen.
-//  * Sperrt eine Seite automatische Zugriffe (401/403/429), wird das respektiert und nicht umgangen.
+//  * Sperrt eine Seite automatische Zugriffe (401/403/429), wird das respektiert und nicht umgangen;
+//    was robots.txt verbietet (z. B. Downloads von Google Drive), wird nur als Link angezeigt.
 //
 // Der Code ist laufzeitunabhängig (Deno in Supabase, Node in den Tests).
 
@@ -19,7 +21,7 @@ export interface Env {
 }
 
 const ALLOWED_ORIGINS = new Set(['https://adminzirkel.github.io', 'http://localhost:5173', 'http://localhost:4173', 'http://localhost:4174']);
-export const MAX_PDF_BYTES = 80 * 1024 * 1024;
+export const MAX_PDF_BYTES = 200 * 1024 * 1024;
 const MAX_REDIRECTS = 5;
 const USER_AGENT = 'Baustein-Sammlung/0.6 (privater Anleitungs-Download; +https://adminzirkel.github.io/Baustein-Sammlung/)';
 const MARKETPLACES = /(^|\.)(amazon\.[a-z.]+|ebay\.[a-z.]+|aliexpress\.com|temu\.com|alibaba\.com|idealo\.de|kleinanzeigen\.de)$/i;
@@ -88,8 +90,10 @@ export interface Found {
   score: number;
   /** Woran der Treffer als passend erkannt wurde */
   match: 'nummer' | 'name';
-  /** Direkt von der Produktseite des Herstellers gelesen */
+  /** Direkt vom Hersteller (Produktseite oder Anleitungsverzeichnis) */
   direct?: boolean;
+  /** Hinweis, was nach dem Öffnen zu tun ist (z. B. bei Google Drive) */
+  hint?: string;
 }
 
 interface TavilyResult {
@@ -241,26 +245,89 @@ export function rank(results: TavilyResult[], setNumber: string, officialDomain:
   return out.sort((a, b) => b.score - a.score).slice(0, 15);
 }
 
-// --- Produktseite des Herstellers direkt lesen ---
+// --- Offizielle Quellen der Hersteller (kosten kein Suchkontingent) ---
 
-/** Hersteller, deren Shop-Suche direkt auf die Produktseite weiterleitet (robots.txt erlaubt das). */
-const SHOP_SEARCH: Record<string, (nr: string) => string> = {
-  'bluebrixx.com': (nr) => `https://www.bluebrixx.com/de/search?search=${encodeURIComponent(nr)}`,
+/** Eintrag eines Anleitungsverzeichnisses */
+export interface ManualEntry {
+  /** Artikelnummern-Teil der Beschriftung, z. B. „F9035 / 10007“ oder „85046“ */
+  code: string;
+  name: string;
+  url: string;
+  /** Direkt ladbare PDF (sonst nur zum Öffnen, z. B. Google Drive) */
+  pdf: boolean;
+  folder?: boolean;
+}
+
+interface ManualIndex {
+  url: string;
+  /** „pdf-liste“: Liste mit echten PDF-Dateien; „drive“: Links zu Google Drive (nur öffnen, nicht automatisch laden) */
+  kind: 'pdf-liste' | 'drive';
+}
+
+export interface Source {
+  /** Shop-Suche (robots.txt erlaubt sie), führt zur Produktseite oder zu einer Trefferliste */
+  search?: (nr: string) => string;
+  /** Adresse (Pfad) der Produktseite genau dieses Sets */
+  product?: (nr: string) => RegExp;
+  /** Shopify-Shop: öffentliche Produktliste für Name, Teilezahl und Bild */
+  shopify?: string;
+  /** Anleitungsverzeichnisse des Herstellers, in dieser Reihenfolge */
+  manuals?: ManualIndex[];
+  /** Markennamen, die aus Produktnamen entfernt werden */
+  names: string[];
+}
+
+const LUMIBRICKS: Source = {
+  shopify: 'https://www.lumibricks.com',
+  manuals: [
+    { url: 'https://manuals.lumibricks.com/', kind: 'pdf-liste' },
+    { url: 'https://www.lumibricks.com/pages/instruction-pdf', kind: 'drive' },
+  ],
+  names: ['lumibricks', 'funwhole'],
 };
-const MAX_HTML_BYTES = 3 * 1024 * 1024;
-const PAGE_TIMEOUT_MS = 10_000;
 
-/** HTML-Seite holen: nur öffentliche Adressen, Weiterleitungen geprüft, Größe begrenzt; Sperren werden respektiert. */
-async function fetchHtml(raw: string, fetchImpl: typeof fetch): Promise<{ url: URL; html: string } | null> {
+/** Hersteller mit direkt lesbaren Quellen (Schlüssel: offizielle Domain ohne „www.“). */
+export const SOURCES: Record<string, Source> = {
+  'bluebrixx.com': {
+    search: (nr) => `https://www.bluebrixx.com/de/search?search=${encodeURIComponent(nr)}`,
+    product: (nr) => new RegExp(`/prod(?:uct)?/${esc(nr)}(?![0-9a-z])`, 'i'),
+    names: ['bluebrixx'],
+  },
+  'kiddicraft.store': {
+    search: (nr) => `https://kiddicraft.store/?qs=${encodeURIComponent(nr)}`,
+    product: (nr) => new RegExp(`^/Kiddicraft-[a-z]{0,4}${esc(nr)}-`, 'i'),
+    names: ['kiddicraft', 'kiddycraft'],
+  },
+  'pantasy.com': {
+    shopify: 'https://pantasy.com',
+    manuals: [{ url: 'https://pantasy.com/pages/instruction', kind: 'drive' }],
+    names: ['pantasy'],
+  },
+  'lumibricks.com': LUMIBRICKS,
+  'funwhole.com': LUMIBRICKS,
+};
+
+const MAX_HTML_BYTES = 3 * 1024 * 1024;
+const MAX_JSON_BYTES = 8 * 1024 * 1024;
+const PAGE_TIMEOUT_MS = 10_000;
+const VALID_CODE = /^[a-z0-9-]{3,20}$/i;
+
+/** Seite holen: nur öffentliche Adressen, Weiterleitungen geprüft, Größe begrenzt; Sperren werden respektiert. */
+async function fetchText(raw: string, fetchImpl: typeof fetch, kind: 'html' | 'json' = 'html'): Promise<{ url: URL; text: string } | null> {
   let url = safeUrl(raw);
   if (!url) return null;
+  const max = kind === 'json' ? MAX_JSON_BYTES : MAX_HTML_BYTES;
   const signal = typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(PAGE_TIMEOUT_MS) : undefined;
   try {
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       const res = await fetchImpl(url.href, {
         redirect: 'manual',
         signal,
-        headers: { 'User-Agent': USER_AGENT, Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.5', 'Accept-Language': 'de,en;q=0.8' },
+        headers: {
+          'User-Agent': USER_AGENT,
+          Accept: kind === 'json' ? 'application/json' : 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.5',
+          'Accept-Language': 'de,en;q=0.8',
+        },
       });
       const loc = res.headers.get('Location');
       if (res.status >= 300 && res.status < 400 && loc) {
@@ -270,32 +337,55 @@ async function fetchHtml(raw: string, fetchImpl: typeof fetch): Promise<{ url: U
         url = next;
         continue;
       }
-      if (!res.ok || !res.body || !/html/i.test(res.headers.get('Content-Type') ?? '')) {
+      const type = res.headers.get('Content-Type') ?? '';
+      if (!res.ok || !res.body || !(kind === 'json' ? /json/i : /html/i).test(type)) {
         res.body?.cancel().catch(() => undefined);
         return null;
       }
       const reader = res.body.getReader();
       const chunks: Uint8Array[] = [];
       let total = 0;
-      while (total < MAX_HTML_BYTES) {
+      for (;;) {
         const { value, done } = await reader.read();
         if (done) break;
         chunks.push(value);
         total += value.length;
+        if (total >= max) {
+          reader.cancel().catch(() => undefined);
+          // Abgeschnittenes JSON ist unbrauchbar; bei HTML reicht der Anfang
+          if (kind === 'json') return null;
+          break;
+        }
       }
-      reader.cancel().catch(() => undefined);
       const all = new Uint8Array(total);
       let off = 0;
       for (const c of chunks) {
         all.set(c, off);
         off += c.length;
       }
-      return { url, html: new TextDecoder().decode(all) };
+      return { url, text: new TextDecoder().decode(all) };
     }
   } catch {
     return null;
   }
   return null;
+}
+
+// Kurzzeit-Speicher für Produktlisten und Anleitungsverzeichnisse (Set-Daten und Anleitung werden meist direkt nacheinander gesucht)
+const CACHE_MS = 30 * 60_000;
+const caches = new WeakMap<typeof fetch, Map<string, { at: number; value: Promise<unknown> }>>();
+function remember<T>(fetchImpl: typeof fetch, key: string, load: () => Promise<T | null>): Promise<T | null> {
+  let cache = caches.get(fetchImpl);
+  if (!cache) caches.set(fetchImpl, (cache = new Map()));
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.value as Promise<T | null>;
+  const value = load().catch(() => null);
+  cache.set(key, { at: Date.now(), value });
+  value.then((v) => {
+    if (v === null) cache.delete(key);
+  });
+  while (cache.size > 12) cache.delete(cache.keys().next().value as string);
+  return value;
 }
 
 const decodeEntities = (s: string) =>
@@ -311,6 +401,20 @@ const textOf = (html: string) =>
   decodeEntities(html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' '))
     .replace(/\s+/g, ' ')
     .trim();
+
+/** Produktnamen säubern: Werbe-Vorsätze („VIP |“), Marke und Artikelnummer entfernen. */
+export function tidyName(raw: string, brand: string, nr: string, extra: string[] = []): string {
+  let n = decodeEntities(raw).replace(/^(?:\s*[A-Z0-9][A-Z0-9 &-]{0,14}\s*\|)+/, ' ');
+  const words = [brand, ...extra].flatMap((b) => b.split(/[\s/]+/)).filter((w) => w.length >= 3);
+  for (const w of words) n = n.replace(new RegExp(`(?<![\\p{L}\\p{N}])${esc(w)}(?![\\p{L}\\p{N}])`, 'giu'), ' ');
+  if (nr) n = n.replace(new RegExp(`(?<![\\p{L}\\p{N}])(?:(?:Nr|Art\\.?-?Nr)\\.?\\s*)?#?[a-z]{0,4}[-#]?${esc(nr)}[a-z]{0,3}(?![\\p{L}\\p{N}])`, 'giu'), ' ');
+  n = n
+    .replace(/\(\s*\)|\[\s*\]/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/^[\s:,|·–—-]+|[\s:,|·–—-]+$/g, '')
+    .trim();
+  return (n || raw.trim()).slice(0, 160);
+}
 
 export interface ProductPage {
   url: string;
@@ -355,34 +459,201 @@ export function parseProductPage(html: string, pageUrl: URL, setNumber: string):
   return page;
 }
 
+const sameSite = (u: URL, domain: string) => {
+  const d = hostOf(u.href);
+  return d === domain || d.endsWith('.' + domain);
+};
+
 /** Shop-Suche des Herstellers: führt sie zur Produktseite genau dieses Sets, wird diese gelesen. */
-async function shopLookup(officialDomain: string, setNumber: string, fetchImpl: typeof fetch): Promise<ProductPage | null> {
-  const build = SHOP_SEARCH[officialDomain];
-  const nr = baseNumber(setNumber);
-  if (!build || !/^[a-z0-9-]{3,20}$/i.test(nr)) return null;
-  const isOfficial = (u: URL) => {
-    const d = hostOf(u.href);
-    return d === officialDomain || d.endsWith('.' + officialDomain);
-  };
-  let got = await fetchHtml(build(nr), fetchImpl);
-  if (!got || !isOfficial(got.url)) return null;
+async function shopLookup(src: Source, domain: string, nr: string, brand: string, fetchImpl: typeof fetch): Promise<ProductPage | null> {
+  if (!src.search || !src.product) return null;
+  const isProduct = src.product(nr);
+  let got = await fetchText(src.search(nr), fetchImpl);
+  if (!got || !sameSite(got.url, domain)) return null;
   // Landet die Suche auf einer Trefferliste: dem Link zur Produktseite genau dieses Sets folgen
-  if (!/\/prod(?:uct)?\//i.test(got.url.pathname) || !hasNumber(got.url.pathname, nr)) {
-    const markup = got.html.replace(/<script[\s\S]*?<\/script>/gi, ' ');
-    const re = new RegExp(`href\\s*=\\s*["']([^"']*/prod(?:uct)?/${esc(nr)}(?:/[^"']*)?)["']`, 'i');
-    const link = re.exec(markup)?.[1];
-    if (!link) return null;
-    const next = safeUrl(new URL(decodeEntities(link), got.url).href);
-    if (!next || !isOfficial(next)) return null;
-    got = await fetchHtml(next.href, fetchImpl);
-    if (!got || !isOfficial(got.url)) return null;
+  if (!isProduct.test(got.url.pathname)) {
+    const markup = got.text.replace(/<script[\s\S]*?<\/script>|<!--[\s\S]*?-->/gi, ' ');
+    let next: URL | null = null;
+    for (const m of markup.matchAll(/href\s*=\s*["']([^"'#]+)/gi)) {
+      let u: URL | null = null;
+      try {
+        u = safeUrl(new URL(decodeEntities(m[1]), got.url).href);
+      } catch {
+        u = null;
+      }
+      if (u && sameSite(u, domain) && isProduct.test(u.pathname)) {
+        next = u;
+        break;
+      }
+    }
+    if (!next) return null;
+    got = await fetchText(next.href, fetchImpl);
+    // Nur wenn die Adresse der Produktseite zu genau dieser Setnummer gehört (sonst fremdes Set)
+    if (!got || !sameSite(got.url, domain) || !isProduct.test(got.url.pathname)) return null;
   }
-  // Nur wenn die Adresse der Produktseite die Setnummer enthält (sonst fremdes Set)
-  if (!hasNumber(got.url.pathname, nr)) return null;
-  return parseProductPage(got.html, got.url, nr);
+  const page = parseProductPage(got.text, got.url, nr);
+  if (page.name) page.name = tidyName(page.name, brand, nr, src.names);
+  return page;
+}
+
+interface ShopItem {
+  title: string;
+  handle: string;
+  codes: string;
+  text: string;
+  image?: string;
+}
+
+/** Öffentliche Produktliste eines Shopify-Shops (products.json, robots.txt erlaubt sie). */
+function shopifyProducts(origin: string, fetchImpl: typeof fetch): Promise<ShopItem[] | null> {
+  return remember(fetchImpl, `shopify|${origin}`, async () => {
+    const items: ShopItem[] = [];
+    for (let page = 1; page <= 4; page++) {
+      const got = await fetchText(`${origin}/products.json?limit=250&page=${page}`, fetchImpl, 'json');
+      let products: unknown[] = [];
+      try {
+        const data = got ? (JSON.parse(got.text) as { products?: unknown }) : null;
+        if (Array.isArray(data?.products)) products = data.products;
+        else if (page === 1) return null;
+      } catch {
+        if (page === 1) return null;
+      }
+      for (const raw of products) {
+        const p = raw as { title?: unknown; handle?: unknown; body_html?: unknown; variants?: unknown; images?: unknown };
+        if (typeof p?.title !== 'string' || typeof p.handle !== 'string') continue;
+        const variants = Array.isArray(p.variants) ? (p.variants as { sku?: unknown }[]) : [];
+        const images = Array.isArray(p.images) ? (p.images as { src?: unknown }[]) : [];
+        const src = typeof images[0]?.src === 'string' ? images[0].src.replace(/^\/\//, 'https://') : '';
+        items.push({
+          title: p.title.slice(0, 200),
+          handle: p.handle.slice(0, 200),
+          codes: variants
+            .map((v) => (typeof v?.sku === 'string' ? v.sku : ''))
+            .join(' ')
+            .slice(0, 400),
+          text: textOf(typeof p.body_html === 'string' ? p.body_html : '').slice(0, 12000),
+          ...(/^https:\/\//i.test(src) ? { image: src.slice(0, 600) } : {}),
+        });
+      }
+      if (products.length < 250) break;
+    }
+    return items;
+  });
+}
+
+/** Produkt zu einer Setnummer: zuerst über die Artikelnummer (SKU), sonst über Adresse und Titel; Bundles zuletzt. */
+export function pickProduct(items: ShopItem[], nr: string): ShopItem | null {
+  const rate = (it: ShopItem) => {
+    let r = hasNumber(it.codes, nr) ? 3 : hasNumber(`${it.handle} ${it.title}`, nr) ? 2 : 0;
+    if (!r) return 0;
+    if (/bundle|combo|\bset of\b|\bpack\b/i.test(it.title)) r -= 1.5;
+    if (it.title.includes('|')) r -= 0.2;
+    return r;
+  };
+  let best: ShopItem | null = null;
+  let bestRate = 0;
+  for (const it of items) {
+    const r = rate(it);
+    if (r > bestRate) {
+      best = it;
+      bestRate = r;
+    }
+  }
+  return best;
+}
+
+function shopPage(origin: string, it: ShopItem, brand: string, nr: string, src: Source): ProductPage {
+  const page: ProductPage = { url: `${origin}/products/${encodeURIComponent(it.handle)}`, name: tidyName(it.title, brand, nr, src.names), pdfs: [] };
+  const pieces = parsePieces(it.text, nr);
+  if (pieces) page.pieces = pieces;
+  if (it.image) page.image = it.image;
+  return page;
+}
+
+/** Google-Drive-Link vereinheitlichen (Datei oder Ordner). Er wird nur angezeigt, nie automatisch geladen. */
+function driveLink(raw: string): { id: string; url: string; folder: boolean } | null {
+  let u: URL;
+  try {
+    u = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== 'https:' || u.hostname !== 'drive.google.com') return null;
+  const folder = /^\/drive\/(?:u\/\d+\/)?folders\/([\w-]{10,})/.exec(u.pathname)?.[1];
+  if (folder) return { id: folder, url: `https://drive.google.com/drive/folders/${folder}`, folder: true };
+  const qid = u.searchParams.get('id') ?? '';
+  const file = /^\/file\/d\/([\w-]{10,})/.exec(u.pathname)?.[1] ?? (/^[\w-]{10,}$/.test(qid) ? qid : '');
+  return file ? { id: file, url: `https://drive.google.com/file/d/${file}/view`, folder: false } : null;
+}
+
+/** Anleitungsseite mit Google-Drive-Links (Pantasy, Lumibricks): Beschriftung aus dem Linktext oder der Überschrift davor. */
+export function parseDriveIndex(html: string): ManualEntry[] {
+  const markup = html.replace(/<script[\s\S]*?<\/script>|<!--[\s\S]*?-->/gi, ' ');
+  const out: ManualEntry[] = [];
+  const seen = new Set<string>();
+  let header = '';
+  let headerAt = -1;
+  const re =
+    /class\s*=\s*["'][^"']*\baccordion-header\b[^"']*["'][^>]*>([\s\S]{0,300}?)<\/|<a\b[^>]*?href\s*=\s*["'](https:\/\/drive\.google\.com\/[^"']+)["'][^>]*>([\s\S]{0,300}?)<\/a>/gi;
+  for (const m of markup.matchAll(re)) {
+    if (m[1] !== undefined) {
+      header = textOf(m[1]);
+      headerAt = m.index ?? 0;
+      continue;
+    }
+    const link = driveLink(decodeEntities(m[2]));
+    if (!link || seen.has(link.id)) continue;
+    let label = textOf(m[3]);
+    if (!/[0-9]{3}/.test(label.slice(0, 24)) && header && (m.index ?? 0) - headerAt < 4000) label = header;
+    if (!label) continue;
+    seen.add(link.id);
+    out.push({ code: label.slice(0, 24), name: label.slice(0, 160), url: link.url, pdf: false, folder: link.folder });
+  }
+  return out;
+}
+
+/** Anleitungsliste mit echten PDFs (manuals.lumibricks.com: Einträge name/sku/file im Seitenskript). */
+export function parsePdfList(html: string, base: URL): ManualEntry[] {
+  const out: ManualEntry[] = [];
+  const seen = new Set<string>();
+  const re = /\{\s*name\s*:\s*"((?:[^"\\]|\\.){1,200})"\s*,\s*sku\s*:\s*"((?:[^"\\]|\\.){1,80})"[^{}]{0,300}?file\s*:\s*"([^"]{1,300}?\.pdf)"/gi;
+  for (const m of html.matchAll(re)) {
+    let url: URL | null = null;
+    try {
+      url = safeUrl(new URL(m[3], base).href);
+    } catch {
+      url = null;
+    }
+    // Nur Dateien vom selben Server wie die Liste
+    if (!url || url.hostname !== base.hostname || seen.has(url.href)) continue;
+    seen.add(url.href);
+    out.push({ code: m[2], name: m[1].replace(/\\(.)/g, '$1'), url: url.href, pdf: true });
+  }
+  return out;
+}
+
+function manualIndex(idx: ManualIndex, fetchImpl: typeof fetch): Promise<ManualEntry[] | null> {
+  return remember(fetchImpl, `index|${idx.url}`, async () => {
+    const got = await fetchText(idx.url, fetchImpl);
+    if (!got) return null;
+    return idx.kind === 'pdf-liste' ? parsePdfList(got.text, got.url) : parseDriveIndex(got.text);
+  });
+}
+
+/** Einträge der Anleitungsverzeichnisse zu dieser Setnummer (erstes Verzeichnis mit Treffern). */
+async function officialManuals(src: Source, nr: string, fetchImpl: typeof fetch): Promise<{ entries: ManualEntry[]; index: string }> {
+  for (const idx of src.manuals ?? []) {
+    const entries = (await manualIndex(idx, fetchImpl)) ?? [];
+    const hits = entries.filter((e) => hasNumber(e.code, nr));
+    if (hits.length) return { entries: hits.sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true })), index: hostOf(idx.url) };
+  }
+  return { entries: [], index: '' };
 }
 
 const GENERIC_LABEL = /^(bau)?anleitung(en)?(\s+(herunterladen|download|als pdf|pdf))?$|^(herunterladen|download|pdf|hier|öffnen)$/i;
+const HINT_FILE = 'Öffnet die Anleitung in Google Drive. Dort herunterladen und hier über „PDF hinzufügen“ wählen – am Handy geht auch „Teilen → Baustein-Sammlung“.';
+const HINT_FOLDER =
+  'Öffnet einen Google-Drive-Ordner des Herstellers. Dort die PDF herunterladen und hier über „PDF hinzufügen“ wählen – am Handy geht auch „Teilen → Baustein-Sammlung“.';
 
 function directFound(page: ProductPage, officialDomain: string, setName: string): Found[] {
   const base = `Bauanleitung${page.name ? ` – ${page.name}` : setName ? ` – ${setName}` : ''}`;
@@ -403,6 +674,67 @@ function directFound(page: ProductPage, officialDomain: string, setName: string)
   }));
 }
 
+/** Nummern am Anfang einer Beschriftung entfernen („L9106-11016-LUMIBRICKS Steamboat“ → „LUMIBRICKS Steamboat“). */
+const stripCodes = (label: string) => label.replace(/^(?:\s*[a-z]{0,3}[0-9][\w.#]*\s*[-–:/|]\s*)+/i, '').trim();
+
+function manualFound(entries: ManualEntry[], index: string, src: Source, brand: string, nr: string): Found[] {
+  return entries.map((e, i) => {
+    const name = tidyName(stripCodes(e.name) || e.name, brand, nr, src.names);
+    const common = { title: `Bauanleitung – ${name}`, url: e.url, official: true, score: 5 - i * 0.01, match: 'nummer' as const, direct: true };
+    return e.pdf
+      ? { ...common, domain: hostOf(e.url), pdf: true, snippet: `Aus der offiziellen Anleitungsliste (${index})` }
+      : { ...common, domain: 'drive.google.com', pdf: false, snippet: `Verlinkt auf der offiziellen Anleitungsseite (${index})`, hint: e.folder ? HINT_FOLDER : HINT_FILE };
+  });
+}
+
+/** Anleitungen direkt vom Hersteller: Produktseite, sonst dessen Anleitungsverzeichnis. */
+async function manualsFromManufacturer(domain: string, setNumber: string, brand: string, setName: string, fetchImpl: typeof fetch): Promise<Found[]> {
+  const src = SOURCES[domain];
+  const nr = baseNumber(setNumber);
+  if (!src || !VALID_CODE.test(nr)) return [];
+  if (src.search) {
+    const page = await shopLookup(src, domain, nr, brand, fetchImpl);
+    if (page?.pdfs.length) return directFound(page, domain, setName);
+  }
+  const { entries, index } = await officialManuals(src, nr, fetchImpl);
+  return manualFound(entries, index, src, brand, nr);
+}
+
+/** Set-Daten direkt vom Hersteller: Produktseite oder Shopify-Produktliste. */
+async function infoFromManufacturer(domain: string, setNumber: string, brand: string, fetchImpl: typeof fetch): Promise<ProductPage | null> {
+  const src = SOURCES[domain];
+  const nr = baseNumber(setNumber);
+  if (!src || !VALID_CODE.test(nr)) return null;
+  if (src.search) {
+    const page = await shopLookup(src, domain, nr, brand, fetchImpl);
+    if (page?.name) return page;
+  }
+  if (src.shopify) {
+    const items = (await shopifyProducts(src.shopify, fetchImpl)) ?? [];
+    let hit = pickProduct(items, nr);
+    // Neue und alte Nummer (z. B. „F9034 / 16004“) stehen im Anleitungsverzeichnis: über die andere Nummer suchen
+    if (!hit && items.length && src.manuals) {
+      const { entries } = await officialManuals(src, nr, fetchImpl);
+      const others = new Set(entries.flatMap((e) => e.code.split(/[\s/,]+/)).filter((c) => VALID_CODE.test(c) && c.toLowerCase() !== nr.toLowerCase()));
+      for (const other of others) {
+        hit = pickProduct(items, other);
+        if (hit) break;
+      }
+    }
+    if (hit) {
+      const page = shopPage(src.shopify, hit, brand, nr, src);
+      // Teilezahl steht nicht immer in der Produktliste, aber meist in den Angaben der Produktseite
+      if (!page.pieces) {
+        const got = await fetchText(page.url, fetchImpl);
+        const pieces = got && sameSite(got.url, domain) ? parsePieces(textOf(got.text), nr) : undefined;
+        if (pieces) page.pieces = pieces;
+      }
+      return page;
+    }
+  }
+  return null;
+}
+
 async function search(body: Json, env: Env, fetchImpl: typeof fetch, cors: Record<string, string>): Promise<Response> {
   const brand = clean(body.brand, 60);
   const setNumber = clean(body.setNumber, 40);
@@ -410,10 +742,10 @@ async function search(body: Json, env: Env, fetchImpl: typeof fetch, cors: Recor
   const officialDomain = clean(body.domain, 80).toLowerCase().replace(/^www\./, '');
   if (!setNumber && !name) return json({ error: 'Setnummer oder Name fehlt.' }, 400, cors);
 
-  // 1. Produktseite des Herstellers direkt (kostet kein Suchkontingent)
+  // 1. Direkt vom Hersteller: Produktseite oder Anleitungsverzeichnis (kostet kein Suchkontingent)
   if (officialDomain && setNumber) {
-    const page = await shopLookup(officialDomain, setNumber, fetchImpl);
-    if (page?.pdfs.length) return json({ results: directFound(page, officialDomain, name) }, 200, cors);
+    const direct = await manualsFromManufacturer(officialDomain, setNumber, brand, name, fetchImpl);
+    if (direct.length) return json({ results: direct }, 200, cors);
   }
 
   const key = env.get('TAVILY_API_KEY');
@@ -439,8 +771,8 @@ async function search(body: Json, env: Env, fetchImpl: typeof fetch, cors: Recor
     const pages = ranked.filter((f) => f.official && !f.pdf && setNumber && hasNumber(`${decodeSafe(f.url)} ${f.title}`, setNumber)).slice(0, 2);
     const scanned = await Promise.allSettled(
       pages.map(async (f) => {
-        const got = await fetchHtml(f.url, fetchImpl);
-        return got ? parseProductPage(got.html, got.url, setNumber) : null;
+        const got = await fetchText(f.url, fetchImpl);
+        return got ? parseProductPage(got.text, got.url, setNumber) : null;
       }),
     );
     const direct = scanned.flatMap((s) => (s.status === 'fulfilled' && s.value ? directFound(s.value, officialDomain, name) : []));
@@ -469,9 +801,9 @@ export interface SetInfo {
 
 const MARKETPLACE_DOMAINS = ['amazon.de', 'amazon.com', 'ebay.de', 'ebay.com', 'aliexpress.com', 'temu.com', 'alibaba.com', 'idealo.de', 'kleinanzeigen.de'];
 const NUM = String.raw`(\d{1,3}(?:[.,\u00a0 ]\d{3})+|\d{2,5})`;
-const PIECES_AFTER = new RegExp(String.raw`${NUM}\s*(?:Teile(?:anzahl)?|Teilen|Steinen?|Bausteinen?|Klemmbausteinen?|Elementen?|pcs\.?|pieces|Stück)(?![a-zäöüß])`, 'gi');
+const PIECES_AFTER = new RegExp(String.raw`${NUM}\s*(?:Teile(?:anzahl)?|Teilen|Steinen?|Bausteinen?|Klemmbausteinen?|Elementen?|pcs\.?|-?pieces?|Stück|building blocks)(?![a-zäöüß])`, 'gi');
 const PIECES_BEFORE = new RegExp(
-  String.raw`(?<![a-zäöüß])(?:Teile(?:anzahl|zahl)?|Anzahl(?:\s+der)?\s+(?:Teile|Steine)|Steine|Bausteine|Pieces|Piece count|Pcs)\s*[:：]?\s*${NUM}(?![0-9]|\s*[x×*]\s*\d)`,
+  String.raw`(?<![a-zäöüß0-9])(?:Teile(?:anzahl|zahl)?|Anzahl(?:\s+der)?\s+(?:Teile|Steine)|Steine|Bausteine|Pieces|Piece count|Pcs)\s*[:：]?\s*${NUM}(?![0-9]|\s*[x×*]\s*\d|\s*(?:%|€|\$|cm|mm|kg|\+))`,
   'gi',
 );
 
@@ -547,9 +879,9 @@ async function setInfo(body: Json, env: Env, fetchImpl: typeof fetch, cors: Reco
   const setNumber = clean(body.setNumber, 40);
   const officialDomain = clean(body.domain, 80).toLowerCase().replace(/^www\./, '');
   if (!setNumber) return json({ error: 'Setnummer fehlt.' }, 400, cors);
-  // Produktseite des Herstellers direkt (zuverlässig auch bei ganz neuen Sets, kostet kein Suchkontingent)
+  // Direkt vom Hersteller (zuverlässig auch bei ganz neuen Sets, kostet kein Suchkontingent)
   if (officialDomain) {
-    const page = await shopLookup(officialDomain, setNumber, fetchImpl);
+    const page = await infoFromManufacturer(officialDomain, setNumber, brand, fetchImpl);
     if (page?.name) {
       const info: SetInfo = { name: page.name, url: page.url, domain: hostOf(page.url), official: true, match: true, score: 5 };
       if (page.pieces) info.pieces = page.pieces;
@@ -637,7 +969,7 @@ async function fetchPdf(body: Json, fetchImpl: typeof fetch, cors: Record<string
   }
   if (!res.ok || !res.body) return json({ error: `Die Seite antwortet mit Fehler ${res.status}.` }, 502, cors);
   const len = Number(res.headers.get('Content-Length') ?? 0);
-  if (len > MAX_PDF_BYTES) return json({ error: 'Die Datei ist zu groß.', tooLarge: true }, 413, cors);
+  if (len > MAX_PDF_BYTES) return json({ error: 'Die Datei ist zu groß für den Direktimport. Bitte „Öffnen“ und die PDF selbst laden.', tooLarge: true }, 413, cors);
 
   // Anfang prüfen: echte PDF?
   const reader = res.body.getReader();
