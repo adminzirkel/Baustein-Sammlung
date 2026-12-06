@@ -1,0 +1,37 @@
+# Pause-Schutz: Kostenlose Supabase-Projekte werden nach 7 Tagen ohne Zugriff pausiert.
+# Zweimal pro Woche ruft dieser Workflow die öffentliche Funktion ping() auf (gibt nur die Uhrzeit zurück,
+# liest keine Daten). Der veröffentlichbare Schlüssel ist ohnehin in der App enthalten.
+# Hinweis: GitHub führt zeitgesteuerte Workflows nur auf dem Standard-Branch (main) aus.
+name: Supabase wach halten
+
+on:
+  schedule:
+    - cron: '17 6 * * 1,4'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: src/config.ts
+          sparse-checkout-cone-mode: false
+      - name: ping()
+        run: |
+          url=$(grep -oE "https://[a-z0-9]+\.supabase\.co" src/config.ts | head -1)
+          key=$(grep -oE "sb_publishable_[A-Za-z0-9_-]+" src/config.ts | head -1)
+          test -n "$url" && test -n "$key"
+          for i in 1 2 3; do
+            if curl -fsS --max-time 30 -X POST "$url/rest/v1/rpc/ping" \
+              -H "apikey: $key" -H "Content-Type: application/json" -d '{}'; then
+              echo; echo "Supabase ist wach."; exit 0
+            fi
+            sleep 20
+          done
+          echo "Supabase hat nicht geantwortet." >&2
+          exit 1

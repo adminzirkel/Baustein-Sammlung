@@ -1,0 +1,281 @@
+import { useMemo, useState } from 'preact/hooks';
+import { NoppiTip, openHelp } from '../components/Help';
+import { Noppi } from '../components/Noppi';
+import { Icon, Progress, ToyTitle } from '../components/ui';
+import type { Manufacturer } from '../data/manufacturers';
+import { pick, useCatalog } from '../lib/catalog';
+import { storePromise } from '../lib/db';
+import { useData, useFileUrl } from '../lib/hooks';
+import { navigate } from '../lib/router';
+import { nf } from '../lib/util';
+import { STATUS_LABEL, flattenSteps, indexOfRef, type BrickSet, type Instruction, type SetStatus } from '../types';
+
+/** Kurze Texte für das Preisschild an der Schachtel. */
+const TAG_LABEL: Record<SetStatus, string> = { ...STATUS_LABEL, ovp: 'OVP' };
+/** Leichte, abwechselnde Schräglage der Schachteln (in Grad). */
+const TILTS = [-1.6, 1.1, -0.6, 1.5, -1.1, 0.7];
+
+function SetImage({ set }: { set: BrickSet }) {
+  const own = useFileUrl(set.imageFileId);
+  const src = own ?? set.imageUrl;
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) {
+    return (
+      <div class="card-img card-img-empty" aria-hidden="true">
+        <svg viewBox="0 0 64 40" width="64" height="40">
+          <rect x="4" y="14" width="56" height="22" rx="3" fill="currentColor" opacity=".18" />
+          {[14, 28, 42].map((x) => (
+            <rect x={x - 5} y="6" width="14" height="9" rx="2" fill="currentColor" opacity=".18" />
+          ))}
+        </svg>
+      </div>
+    );
+  }
+  return <img class="card-img" src={src} alt="" loading="lazy" referrerpolicy="no-referrer" onError={() => setFailed(true)} />;
+}
+
+/** Ein Set als Spielzeugschachtel mit Preisschild. */
+function SetBox({ s, m, ins, i }: { s: BrickSet; m: Manufacturer; ins: Instruction[]; i: number }) {
+  const main = ins[0];
+  const steps = main ? flattenSteps(main) : [];
+  const pos = main ? indexOfRef(steps, main.progress) : 0;
+  return (
+    <li class="toybox-item" style={{ '--tilt': `${TILTS[i % TILTS.length]}deg` } as never}>
+      <a class="toybox" href={`#/set/${s.id}`} style={{ '--brand': m.color } as never}>
+        <span class="toybox-lid">
+          <span class="toybox-brand">{m.name}</span>
+          {s.setNumber && <span class="toybox-nr">{s.setNumber}</span>}
+        </span>
+        <span class="toybox-window">
+          <SetImage set={s} />
+        </span>
+        <span class="toybox-label">
+          <h3 class="card-title">{s.name}</h3>
+          <span class="toybox-facts">
+            {s.pieces ? `${nf.format(s.pieces)} Teile` : ''}
+            {s.pieces && main ? ' · ' : ''}
+            {main ? (ins.length > 1 ? `${ins.length} Anleitungen` : 'Anleitung') : ''}
+          </span>
+          {main && pos > 0 && <Progress value={pos + 1} max={steps.length} />}
+        </span>
+        <span class={'price-tag status-' + s.status}>{TAG_LABEL[s.status]}</span>
+      </a>
+    </li>
+  );
+}
+
+export function SetList() {
+  const catalog = useCatalog();
+  const data = useData(async () => {
+    const s = await storePromise;
+    return { sets: await s.sets.all(), instructions: await s.instructions.all() };
+  });
+  const [q, setQ] = useState('');
+  const [brand, setBrand] = useState<string | null>(null);
+  const [status, setStatus] = useState<SetStatus | null>(null);
+
+  const sets = data?.sets ?? [];
+  const insBySet = useMemo(() => {
+    const m = new Map<string, Instruction[]>();
+    for (const i of data?.instructions ?? []) m.set(i.setId, [...(m.get(i.setId) ?? []), i]);
+    return m;
+  }, [data]);
+
+  const usedBrands = [...new Set(sets.map((s) => s.manufacturerId))];
+  const needle = q.trim().toLowerCase();
+  const filtering = !!(needle || brand || status);
+  const shown = sets
+    .filter((s) => !brand || s.manufacturerId === brand)
+    .filter((s) => !status || s.status === status)
+    .filter((s) => {
+      if (!needle) return true;
+      const m = pick(catalog, s.manufacturerId);
+      return [s.name, s.setNumber, s.theme ?? '', m.name].some((t) => t.toLowerCase().includes(needle));
+    })
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+
+  // ein Regal pro Hersteller, das größte zuerst
+  const shelves = useMemo(() => {
+    const by = new Map<string, BrickSet[]>();
+    for (const s of shown) by.set(s.manufacturerId, [...(by.get(s.manufacturerId) ?? []), s]);
+    return [...by.entries()].sort((a, b) => b[1].length - a[1].length);
+  }, [shown]);
+
+  const totalPieces = sets.reduce((n, s) => n + (s.pieces ?? 0), 0);
+  const building = sets.filter((s) => s.status === 'im-bau').length;
+
+  // zuletzt benutzte, angefangene Anleitung
+  const resume = useMemo(() => {
+    const started = (data?.instructions ?? []).filter((i) => i.progress && (i.progress.page > 0 || i.progress.idx > 0));
+    started.sort((a, b) => b.updatedAt - a.updatedAt);
+    const ins = started[0];
+    if (!ins) return null;
+    const set = sets.find((s) => s.id === ins.setId);
+    if (!set || set.status === 'gebaut' || set.status === 'ausgestellt') return null;
+    const steps = flattenSteps(ins);
+    const pos = indexOfRef(steps, ins.progress);
+    return { ins, set, pos, total: steps.length, label: steps[pos]?.label };
+  }, [data]);
+
+  if (!data) return <div class="loading">Lade Sammlung …</div>;
+
+  let boxIndex = 0;
+  return (
+    <div class="view shop-view">
+      <header class="shop">
+        <div class="awning" aria-hidden="true" />
+        <div class="shop-sign">
+          <div class="shop-sign-text">
+            <ToyTitle text="Meine Sammlung" />
+            {sets.length > 0 && (
+              <div class="stats">
+                <span class="stat" style={{ '--c': 'var(--brick-red)' } as never}>
+                  <b>{nf.format(sets.length)}</b> {sets.length === 1 ? 'Set' : 'Sets'}
+                </span>
+                {totalPieces > 0 && (
+                  <span class="stat" style={{ '--c': 'var(--brick-blue)' } as never}>
+                    <b>{nf.format(totalPieces)}</b> Teile
+                  </span>
+                )}
+                {building > 0 && (
+                  <span class="stat stat-light" style={{ '--c': 'var(--brick-yellow)' } as never}>
+                    <b>{building}</b> im Bau
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+          <button class="noppi-btn" onClick={() => openHelp()} aria-label="Hilfe von Noppi">
+            <span class="noppi-btn-bubble" aria-hidden="true">
+              Hilfe?
+            </span>
+            <Noppi pose="wave" size={70} />
+          </button>
+        </div>
+      </header>
+
+      {resume && (
+        <button class="resume" onClick={() => navigate(`/bauen/${resume.ins.id}`)}>
+          <span class="resume-play">
+            <Icon name="play" />
+          </span>
+          <span class="resume-text">
+            <strong>Weiterbauen</strong>
+            <span>
+              {resume.set.name} · {resume.label ? `Schritt ${resume.label}` : `Position ${resume.pos + 1}`}
+            </span>
+          </span>
+          <span class="resume-bar">
+            <Progress value={resume.pos + 1} max={resume.total} />
+          </span>
+        </button>
+      )}
+
+      {sets.length === 0 ? (
+        <div class="empty shop-empty">
+          <Noppi pose="wave" size={110} />
+          <h2>Die Regale sind noch leer</h2>
+          <p>
+            Lege dein erstes Set an: Hersteller wählen, Setnummer eintippen – Name, Bild und Teilezahl suche ich dir automatisch. Danach
+            suche ich auch gleich nach der Bauanleitung.
+          </p>
+          <button class="btn btn-primary" onClick={() => navigate('/neu')}>
+            <Icon name="plus" /> Erstes Set anlegen
+          </button>
+          <button class="btn btn-ghost" onClick={() => openHelp()}>
+            Noppi, zeig mir die App
+          </button>
+        </div>
+      ) : (
+        <>
+          <div class="searchbar">
+            <Icon name="search" />
+            <input
+              type="search"
+              placeholder="Name, Nummer, Hersteller …"
+              value={q}
+              onInput={(e) => setQ((e.target as HTMLInputElement).value)}
+              aria-label="Sammlung durchsuchen"
+            />
+          </div>
+          <div class="chips" role="group" aria-label="Filter">
+            {usedBrands.length > 1 &&
+              usedBrands.map((id) => {
+                const m = pick(catalog, id);
+                return (
+                  <button
+                    class={'chip chip-brand' + (brand === id ? ' chip-on' : '')}
+                    style={{ '--brand': m.color } as never}
+                    aria-pressed={brand === id}
+                    onClick={() => setBrand(brand === id ? null : id)}
+                  >
+                    {m.name}
+                  </button>
+                );
+              })}
+            {(Object.keys(STATUS_LABEL) as SetStatus[]).map((st) =>
+              sets.some((s) => s.status === st) ? (
+                <button
+                  class={'chip' + (status === st ? ' chip-on' : '')}
+                  aria-pressed={status === st}
+                  onClick={() => setStatus(status === st ? null : st)}
+                >
+                  {STATUS_LABEL[st]}
+                </button>
+              ) : null,
+            )}
+          </div>
+
+          {shelves.length > 1 && !filtering && (
+            <NoppiTip id="regale">
+              Jeder Hersteller hat sein eigenes Regal. Wische zur Seite für mehr Sets – mit „Alle“ siehst du nur diesen Hersteller.
+            </NoppiTip>
+          )}
+
+          {shown.length === 0 && (
+            <div class="no-hits">
+              <Noppi pose="think" size={64} bob={false} />
+              <p>Dazu habe ich nichts im Regal gefunden.</p>
+            </div>
+          )}
+
+          {filtering ? (
+            <ul class="toybox-grid">
+              {shown.map((s, i) => (
+                <SetBox s={s} m={pick(catalog, s.manufacturerId)} ins={insBySet.get(s.id) ?? []} i={i} />
+              ))}
+            </ul>
+          ) : (
+            shelves.map(([id, list]) => {
+              const m = pick(catalog, id);
+              return (
+                <section class="shelf" style={{ '--brand': m.color } as never} aria-label={`Regal ${m.name}`}>
+                  <div class="shelf-head">
+                    <h2 class="shelf-sign">{m.name}</h2>
+                    <span class="shelf-count">{list.length === 1 ? '1 Set' : `${list.length} Sets`}</span>
+                    {list.length > 2 && usedBrands.length > 1 && (
+                      <button class="shelf-all" onClick={() => setBrand(id)}>
+                        Alle <Icon name="next" size={16} />
+                      </button>
+                    )}
+                  </div>
+                  <ul class="shelf-row">
+                    {list.map((s) => (
+                      <SetBox s={s} m={m} ins={insBySet.get(s.id) ?? []} i={boxIndex++} />
+                    ))}
+                  </ul>
+                </section>
+              );
+            })
+          )}
+        </>
+      )}
+      {sets.length > 0 && (
+        <button class="fab fab-wide" onClick={() => navigate('/neu')}>
+          <Icon name="plus" size={24} />
+          <span>Neues Set</span>
+        </button>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,243 @@
+// Katalog der bekannten Klemmbaustein-Hersteller.
+// Eigene Hersteller können in der App ergänzt werden.
+import type { BrickScale } from '../types';
+
+export type DataSource = 'rebrickable' | 'manuell';
+
+export interface Manufacturer {
+  id: string;
+  name: string;
+  /** Kurzzeichen für das Abzeichen */
+  short: string;
+  /** Farbe des Abzeichens */
+  color: string;
+  website?: string;
+  scale: BrickScale;
+  /** Woher Set-Daten (Name, Teilezahl, Bild) automatisch kommen */
+  dataSource: DataSource;
+  /** Hinweis zur Setnummer */
+  numberHint?: string;
+  /** Wo es Bauanleitungen gibt */
+  instructionsNote: string;
+  /** Link zur Anleitungssuche für eine Setnummer */
+  instructionsUrl?: (setNumber: string) => string;
+  /** Alternative Schreibweisen für die Suche */
+  aliases?: string[];
+  custom?: boolean;
+}
+
+const webSearch = (q: string) => `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+
+export const MANUFACTURERS: Manufacturer[] = [
+  {
+    id: 'lego',
+    name: 'LEGO',
+    short: 'LG',
+    color: '#d01012',
+    website: 'https://www.lego.com/de-de',
+    scale: 'system',
+    dataSource: 'rebrickable',
+    numberHint: 'z. B. 60367',
+    instructionsNote: 'Offizielle PDF-Anleitungen auf lego.com, Set-Daten und Teilelisten über Rebrickable.',
+    instructionsUrl: (n) => `https://www.lego.com/de-de/service/building-instructions/${encodeURIComponent(n)}`,
+  },
+  {
+    id: 'duplo',
+    name: 'LEGO Duplo',
+    short: 'DU',
+    color: '#e3000b',
+    website: 'https://www.lego.com/de-de/themes/duplo',
+    scale: 'gross',
+    dataSource: 'rebrickable',
+    numberHint: 'z. B. 10986',
+    instructionsNote: 'Wie LEGO: PDF-Anleitungen auf lego.com. Große Steine, nicht mit normalen Steinen kombinierbar.',
+    instructionsUrl: (n) => `https://www.lego.com/de-de/service/building-instructions/${encodeURIComponent(n)}`,
+  },
+  {
+    id: 'bluebrixx',
+    name: 'BlueBrixx',
+    short: 'BB',
+    color: '#0057a8',
+    website: 'https://www.bluebrixx.com/de/',
+    scale: 'system',
+    dataSource: 'manuell',
+    numberHint: 'Artikelnummer, z. B. 104367',
+    instructionsNote:
+      'Kostenlose PDF-Anleitungen auf bluebrixx.com (Service → Bauanleitungen), Suche über die Artikelnummer.',
+    instructionsUrl: (n) => `https://www.bluebrixx.com/de/search?search=${encodeURIComponent(n)}`,
+  },
+  {
+    id: 'kiddicraft',
+    name: 'Kiddicraft',
+    short: 'KC',
+    color: '#f28c00',
+    scale: 'system',
+    dataSource: 'manuell',
+    instructionsNote: 'Keine zentrale Anleitungs-Datenbank bekannt. Anleitung liegt dem Set bei; Suche im Netz.',
+    instructionsUrl: (n) => webSearch(`Kiddicraft ${n} Bauanleitung PDF`),
+    aliases: ['KiddyCraft', 'Kiddi Craft'],
+  },
+  {
+    id: 'lumibricks',
+    name: 'Lumibricks',
+    short: 'LB',
+    color: '#7a3fb0',
+    scale: 'system',
+    dataSource: 'manuell',
+    numberHint: 'z. B. F9070',
+    instructionsNote: 'Keine offizielle Download-Seite gefunden; PDFs teils auf Anleitungsportalen (z. B. manuall.de).',
+    instructionsUrl: (n) => webSearch(`Lumibricks ${n} Bauanleitung PDF`),
+  },
+  {
+    id: 'pantasy',
+    name: 'Pantasy',
+    short: 'PT',
+    color: '#d6336c',
+    scale: 'system',
+    dataSource: 'manuell',
+    instructionsNote: 'Kaum Daten online. Anleitung aus dem Set einscannen oder Händler fragen.',
+    instructionsUrl: (n) => webSearch(`Pantasy ${n} building instructions PDF`),
+  },
+  {
+    id: 'cada',
+    name: 'CaDA',
+    short: 'CA',
+    color: '#1b1b1b',
+    website: 'https://www.cadabricks.com/',
+    scale: 'system',
+    dataSource: 'manuell',
+    instructionsNote: 'Anleitungen teils auf der Herstellerseite oder über die CaDA-App.',
+    instructionsUrl: (n) => webSearch(`CaDA ${n} instructions PDF`),
+  },
+  {
+    id: 'mouldking',
+    name: 'Mould King',
+    short: 'MK',
+    color: '#b8860b',
+    scale: 'system',
+    dataSource: 'manuell',
+    instructionsNote: 'PDF-Anleitungen meist über Händler oder die Herstellerseite.',
+    instructionsUrl: (n) => webSearch(`Mould King ${n} instructions PDF`),
+  },
+  {
+    id: 'cobi',
+    name: 'COBI',
+    short: 'CO',
+    color: '#c1272d',
+    website: 'https://www.cobi.eu/',
+    scale: 'system',
+    dataSource: 'manuell',
+    instructionsNote: 'PDF-Anleitungen auf den Produktseiten von cobi.eu.',
+    instructionsUrl: (n) => webSearch(`COBI ${n} instrukcja PDF`),
+  },
+  {
+    id: 'mega',
+    name: 'MEGA (Mattel)',
+    short: 'MG',
+    color: '#e4002b',
+    scale: 'system',
+    dataSource: 'manuell',
+    numberHint: 'Produktcode, z. B. HHW38',
+    instructionsNote: 'Anleitungen als PDF im Mattel-Service-Portal (über den Produktcode).',
+    instructionsUrl: (n) => `https://service.mattel.com/instruction_sheets/${encodeURIComponent(n.toUpperCase())}.pdf`,
+  },
+  {
+    id: 'reobrix',
+    name: 'Reobrix',
+    short: 'RB',
+    color: '#2e7d32',
+    scale: 'system',
+    dataSource: 'manuell',
+    instructionsNote: 'In Deutschland meist über BlueBrixx erhältlich; dort mit BlueBrixx-Artikelnummer suchen.',
+    instructionsUrl: (n) => `https://www.bluebrixx.com/de/search?search=${encodeURIComponent(n)}`,
+  },
+  {
+    id: 'xingbao',
+    name: 'Xingbao',
+    short: 'XB',
+    color: '#00838f',
+    scale: 'system',
+    dataSource: 'manuell',
+    instructionsNote: 'Oft über BlueBrixx erhältlich; sonst Suche im Netz.',
+    instructionsUrl: (n) => webSearch(`Xingbao ${n} instructions PDF`),
+  },
+  {
+    id: 'wange',
+    name: 'Wange',
+    short: 'WG',
+    color: '#5d4037',
+    scale: 'system',
+    dataSource: 'manuell',
+    instructionsNote: 'Oft über BlueBrixx erhältlich; sonst Suche im Netz.',
+    instructionsUrl: (n) => webSearch(`Wange ${n} instructions PDF`),
+  },
+  {
+    id: 'sluban',
+    name: 'Sluban',
+    short: 'SB',
+    color: '#ff6f00',
+    scale: 'system',
+    dataSource: 'manuell',
+    instructionsNote: 'PDF-Anleitungen teils auf der Herstellerseite.',
+    instructionsUrl: (n) => webSearch(`Sluban ${n} instructions PDF`),
+  },
+  {
+    id: 'jmbricklayer',
+    name: 'JMBricklayer',
+    short: 'JM',
+    color: '#455a64',
+    scale: 'system',
+    dataSource: 'manuell',
+    instructionsNote: 'PDF-Anleitungen meist auf der Herstellerseite.',
+    instructionsUrl: (n) => webSearch(`JMBricklayer ${n} instructions PDF`),
+  },
+  {
+    id: 'funwhole',
+    name: 'Funwhole',
+    short: 'FW',
+    color: '#6d4c41',
+    scale: 'system',
+    dataSource: 'manuell',
+    instructionsNote: 'Anleitungen teils als PDF auf der Herstellerseite.',
+    instructionsUrl: (n) => webSearch(`Funwhole ${n} instructions PDF`),
+  },
+  {
+    id: 'keeppley',
+    name: 'Keeppley / Qman',
+    short: 'KQ',
+    color: '#0091ea',
+    scale: 'system',
+    dataSource: 'manuell',
+    instructionsNote: 'Anleitungen meist nur gedruckt; teils über die Hersteller-App.',
+    instructionsUrl: (n) => webSearch(`Keeppley ${n} instructions PDF`),
+    aliases: ['Qman'],
+  },
+  {
+    id: 'gobricks',
+    name: 'GoBricks',
+    short: 'GB',
+    color: '#8e24aa',
+    scale: 'system',
+    dataSource: 'manuell',
+    instructionsNote: 'Vor allem Einzelteile; Anleitungen je nach Set.',
+    instructionsUrl: (n) => webSearch(`GoBricks ${n} instructions PDF`),
+  },
+  {
+    id: 'sonstige',
+    name: 'Sonstige',
+    short: '··',
+    color: '#757575',
+    scale: 'system',
+    dataSource: 'manuell',
+    instructionsNote: 'Allgemeine Suche im Netz.',
+    instructionsUrl: (n) => webSearch(`${n} Bauanleitung PDF`),
+  },
+];
+
+export function findManufacturer(id: string, custom: Manufacturer[] = []): Manufacturer {
+  return (
+    MANUFACTURERS.find((m) => m.id === id) ??
+    custom.find((m) => m.id === id) ??
+    MANUFACTURERS[MANUFACTURERS.length - 1]
+  );
+}

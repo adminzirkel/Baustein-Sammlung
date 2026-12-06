@@ -1,0 +1,389 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { NoppiTip } from '../components/Help';
+import { Icon, TopBar, toast } from '../components/ui';
+import { pick, useCatalog } from '../lib/catalog';
+import { getCloudState, useCloud } from '../lib/cloud';
+import { getSettings, notifyChange, storePromise } from '../lib/db';
+import { findSetInfo, requestAutoSearch, type SetInfo } from '../lib/finder';
+import { useFileUrl } from '../lib/hooks';
+import { loadPartsInBackground } from '../lib/parts';
+import { RebrickableError, lookupSet } from '../lib/rebrickable';
+import { back, navigate } from '../lib/router';
+import { downscaleImage, nf, uuid } from '../lib/util';
+import { STATUS_LABEL, type BrickScale, type BrickSet, type SetStatus } from '../types';
+
+type Draft = Omit<BrickSet, 'id' | 'createdAt' | 'updatedAt'>;
+
+/** auto: beim Tippen (eigene Eingaben bleiben), manuell: Knopf (überschreibt), ergaenzen: nur leere Felder */
+type LookupMode = 'auto' | 'manuell' | 'ergaenzen';
+
+interface LookupState {
+  busy: boolean;
+  msg?: string;
+  candidates?: SetInfo[];
+  applied?: string;
+}
+
+// „Daten ergänzen“ aus der Set-Ansicht: Formular öffnet sich und sucht sofort
+const infoRequests = new Set<string>();
+export const requestInfoLookup = (setId: string) => infoRequests.add(setId);
+
+const EMPTY: Draft = {
+  manufacturerId: 'lego',
+  setNumber: '',
+  name: '',
+  status: 'ovp',
+  scale: 'system',
+};
+
+export function SetForm({ id, fromShare }: { id?: string; fromShare?: boolean }) {
+  const catalog = useCatalog();
+  const [draft, setDraft] = useState<Draft | null>(id ? null : EMPTY);
+  const [orig, setOrig] = useState<BrickSet | null>(null);
+  const [photo, setPhoto] = useState<Blob | null>(null);
+  const [photoUrl, setPhotoUrl] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const [look, setLook] = useState<LookupState>({ busy: false });
+  const savedPhoto = useFileUrl(orig?.imageFileId);
+  const cloud = useCloud();
+  /** Felder, die der Nutzer selbst eingetippt hat – die automatische Suche lässt sie stehen */
+  const touched = useRef(new Set<keyof Draft>());
+  const lastAuto = useRef('');
+  const reqId = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+  const lookupRef = useRef<(mode: LookupMode) => void>();
+
+  // Neues Set: nach kurzer Tipp-Pause automatisch Daten suchen
+  const nrKey = draft ? `${draft.manufacturerId}|${draft.setNumber.trim()}` : '';
+  useEffect(() => {
+    if (id || !draft) return;
+    const nr = draft.setNumber.trim();
+    if (nr.length < 3 || nrKey === lastAuto.current) return;
+    const t = setTimeout(() => lookupRef.current?.('auto'), 900);
+    return () => clearTimeout(t);
+  }, [nrKey, cloud.phase]);
+
+  // Bestehendes Set: „Daten ergänzen“
+  useEffect(() => {
+    if (id && draft && infoRequests.delete(id)) lookupRef.current?.('ergaenzen');
+  }, [id, !!draft]);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  useEffect(() => {
+    if (!id) return;
+    storePromise.then(async (s) => {
+      const set = await s.sets.get(id);
+      if (!set) return navigate('/', true);
+      setOrig(set);
+      const { id: _i, createdAt: _c, updatedAt: _u, ...rest } = set;
+      setDraft(rest);
+    });
+  }, [id]);
+
+  useEffect(() => {
+    if (!photo) return;
+    const u = URL.createObjectURL(photo);
+    setPhotoUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [photo]);
+
+  if (!draft) return <div class="loading">Lade …</div>;
+  const m = pick(catalog, draft.manufacturerId);
+  const set = <K extends keyof Draft>(k: K, v: Draft[K]) => {
+    touched.current.add(k);
+    setDraft({ ...draft, [k]: v });
+  };
+
+  const onManufacturer = (mid: string) => {
+    const nm = pick(catalog, mid);
+    setDraft({ ...draft, manufacturerId: mid, scale: nm.scale });
+    setLook({ busy: false });
+    lastAuto.current = '';
+  };
+
+  /** Gefundene Werte eintragen – je nach Modus ohne eigene Eingaben zu überschreiben. */
+  const apply = (fields: Partial<Draft>, mode: LookupMode) =>
+    setDraft((d) => {
+      if (!d) return d;
+      const next = { ...d } as Record<string, unknown>;
+      for (const [k, v] of Object.entries(fields)) {
+        if (v === undefined || v === null || v === '') continue;
+        const key = k as keyof Draft;
+        const cur = d[key];
+        const empty = cur === undefined || cur === null || cur === '';
+        if (mode === 'manuell' || (mode === 'auto' && !touched.current.has(key)) || (mode === 'ergaenzen' && empty)) next[k] = v;
+      }
+      return next as Draft;
+    });
+
+  const lookup = async (mode: LookupMode) => {
+    const nr = draft.setNumber.trim();
+    if (!nr) {
+      if (mode !== 'auto') setLook({ busy: false, msg: 'Bitte zuerst die Setnummer eingeben.' });
+      return;
+    }
+    const isRebrickable = m.dataSource === 'rebrickable';
+    if (!isRebrickable && getCloudState().phase !== 'bereit') {
+      setLook({ busy: false, msg: 'Mit Online-Konto (Einstellungen) sucht die App Name, Teilezahl und Bild automatisch im Netz.' });
+      return;
+    }
+    lastAuto.current = `${draft.manufacturerId}|${nr}`;
+    abortRef.current?.abort();
+    const ac = new AbortController();
+    abortRef.current = ac;
+    const my = ++reqId.current;
+    const stale = () => my !== reqId.current;
+    if (isRebrickable) {
+      const settings = await getSettings();
+      if (!settings.rebrickableKey) {
+        setLook({ busy: false, msg: 'Für den automatischen Abruf wird ein kostenloser Rebrickable-Schlüssel benötigt (Einstellungen).' });
+        return;
+      }
+      setLook({ busy: true, msg: 'Suche bei Rebrickable …' });
+      try {
+        const r = await lookupSet(nr, settings.rebrickableKey);
+        if (stale()) return;
+        apply({ name: r.name, year: r.year, pieces: r.pieces, theme: r.theme, imageUrl: r.imageUrl }, mode);
+        setLook({ busy: false, msg: `Gefunden bei Rebrickable: ${r.name} (${r.year})` });
+      } catch (e) {
+        if (!stale()) setLook({ busy: false, msg: e instanceof RebrickableError ? e.message : 'Abruf fehlgeschlagen.' });
+      }
+      return;
+    }
+    setLook({ busy: true, msg: 'Suche im Netz …' });
+    try {
+      const found = await findSetInfo(m, nr, ac.signal);
+      if (stale()) return;
+      const best = found.find((c) => c.match);
+      if (best) {
+        apply({ name: best.name, pieces: best.pieces, imageUrl: best.image }, mode);
+        setLook({ busy: false, candidates: found, applied: best.url, msg: `Gefunden auf ${best.domain} – bitte kurz prüfen.` });
+      } else if (found.length) {
+        setLook({ busy: false, candidates: found, msg: 'Kein eindeutiger Treffer. Passt einer davon?' });
+      } else {
+        setLook({ busy: false, msg: 'Nichts gefunden – bitte Name selbst eintragen.' });
+      }
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError' && !stale()) setLook({ busy: false, msg: (e as Error).message });
+    }
+  };
+  lookupRef.current = lookup;
+
+  const takeCandidate = (c: SetInfo) => {
+    apply({ name: c.name, pieces: c.pieces, imageUrl: c.image }, 'manuell');
+    setLook({ ...look, applied: c.url, msg: `Übernommen von ${c.domain}.` });
+  };
+
+  const onPhoto = async (f: File | undefined) => {
+    if (!f) return;
+    try {
+      setPhoto(await downscaleImage(f));
+    } catch {
+      toast('Das Foto konnte nicht gelesen werden.');
+    }
+  };
+
+  const save = async (e: Event) => {
+    e.preventDefault();
+    if (!draft.name.trim()) {
+      toast('Bitte einen Namen eingeben.');
+      return;
+    }
+    setBusy(true);
+    const s = await storePromise;
+    const now = Date.now();
+    let imageFileId = draft.imageFileId;
+    if (photo) {
+      if (imageFileId) await s.files.delete(imageFileId);
+      imageFileId = uuid();
+      await s.files.put({ id: imageFileId, name: 'foto.jpg', type: 'image/jpeg', size: photo.size, blob: photo, createdAt: now });
+    }
+    const rec: BrickSet = {
+      ...draft,
+      name: draft.name.trim(),
+      setNumber: draft.setNumber.trim(),
+      imageFileId,
+      id: orig?.id ?? uuid(),
+      createdAt: orig?.createdAt ?? now,
+      updatedAt: now,
+    };
+    await s.sets.put(rec);
+    notifyChange();
+    setBusy(false);
+    // Teileliste und Bauideen im Hintergrund holen (LEGO/Duplo mit Schlüssel)
+    void loadPartsInBackground(rec, m);
+    // Neues Set: in der Set-Ansicht gleich nach der Anleitung suchen
+    if (!orig && !fromShare) requestAutoSearch(rec.id);
+    navigate(fromShare ? `/set/${rec.id}/anleitung/geteilt` : `/set/${rec.id}`, true);
+  };
+
+  const preview = photoUrl ?? savedPhoto ?? draft.imageUrl;
+  const num = (v: string) => (v.trim() === '' ? undefined : Number(v.replace(',', '.')));
+
+  return (
+    <div class="view">
+      <TopBar title={id ? 'Set bearbeiten' : 'Neues Set'} onBack={() => back(id ? `/set/${id}` : '/')} />
+      <form class="form" onSubmit={save}>
+        {!id && (
+          <NoppiTip id="neues-set">
+            Wähle den Hersteller und tippe die <b>Setnummer</b> ein. Name, Teilezahl und Bild suche ich dann von selbst – und nach dem
+            Speichern auch die Bauanleitung.
+          </NoppiTip>
+        )}
+        <label class="field">
+          <span>Hersteller</span>
+          <select value={draft.manufacturerId} onChange={(e) => onManufacturer((e.target as HTMLSelectElement).value)}>
+            {catalog.map((c) => (
+              <option value={c.id}>{c.name}</option>
+            ))}
+          </select>
+        </label>
+
+        <div class="field-row">
+          <label class="field grow">
+            <span>Setnummer</span>
+            <input
+              value={draft.setNumber}
+              inputMode="text"
+              autoComplete="off"
+              placeholder={m.numberHint ?? 'Nummer auf dem Karton'}
+              onInput={(e) => set('setNumber', (e.target as HTMLInputElement).value)}
+            />
+          </label>
+          <button type="button" class="btn btn-secondary field-btn" onClick={() => lookup('manuell')} disabled={busy || look.busy}>
+            {look.busy ? <span class="mini-spin" aria-hidden="true" /> : <Icon name="search" />} {id ? 'Daten suchen' : 'Suchen'}
+          </button>
+        </div>
+        {look.msg && (
+          <p class={'hint lookup-msg' + (look.busy ? ' busy' : '')} aria-live="polite">
+            {look.msg}
+          </p>
+        )}
+        {!!look.candidates?.length && (
+          <ul class="info-cands">
+            {look.candidates.slice(0, 4).map((c) => (
+              <li>
+                <button type="button" class={'info-cand' + (look.applied === c.url ? ' on' : '')} onClick={() => takeCandidate(c)}>
+                  {c.image ? <img src={c.image} alt="" loading="lazy" referrerpolicy="no-referrer" /> : <span class="info-noimg" />}
+                  <span class="info-text">
+                    <strong>{c.name}</strong>
+                    <small class="muted">{[c.pieces ? `${nf.format(c.pieces)} Teile` : '', c.domain].filter(Boolean).join(' · ')}</small>
+                  </span>
+                  {look.applied === c.url && <Icon name="check" size={20} />}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <label class="field">
+          <span>Name</span>
+          <input value={draft.name} required onInput={(e) => set('name', (e.target as HTMLInputElement).value)} />
+        </label>
+
+        <div class="field-row">
+          <label class="field grow">
+            <span>Teile</span>
+            <input
+              inputMode="numeric"
+              value={draft.pieces ?? ''}
+              onInput={(e) => set('pieces', num((e.target as HTMLInputElement).value))}
+            />
+          </label>
+          <label class="field grow">
+            <span>Jahr</span>
+            <input inputMode="numeric" value={draft.year ?? ''} onInput={(e) => set('year', num((e.target as HTMLInputElement).value))} />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Thema / Serie</span>
+          <input value={draft.theme ?? ''} onInput={(e) => set('theme', (e.target as HTMLInputElement).value || undefined)} />
+        </label>
+
+        <fieldset class="field">
+          <legend>Zustand</legend>
+          <div class="segmented">
+            {(Object.keys(STATUS_LABEL) as SetStatus[]).map((st) => (
+              <button type="button" class={draft.status === st ? 'on' : ''} onClick={() => set('status', st)}>
+                {STATUS_LABEL[st]}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset class="field">
+          <legend>Steingröße</legend>
+          <div class="segmented">
+            {(
+              [
+                ['system', 'Normal'],
+                ['gross', 'Groß (Duplo-Format)'],
+              ] as [BrickScale, string][]
+            ).map(([v, l]) => (
+              <button type="button" class={draft.scale === v ? 'on' : ''} onClick={() => set('scale', v)}>
+                {l}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <span>Foto</span>
+          <div class="photo-row">
+            {preview ? (
+              <img class="photo-prev" src={preview} alt="Vorschau" referrerpolicy="no-referrer" />
+            ) : (
+              <div class="photo-prev photo-empty" />
+            )}
+            <label class="btn btn-secondary">
+              <Icon name="camera" /> Foto aufnehmen oder wählen
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                class="visually-hidden"
+                onChange={(e) => onPhoto((e.target as HTMLInputElement).files?.[0])}
+              />
+            </label>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <label class="field grow">
+            <span>Kaufdatum</span>
+            <input
+              type="date"
+              value={draft.purchaseDate ?? ''}
+              onInput={(e) => set('purchaseDate', (e.target as HTMLInputElement).value || undefined)}
+            />
+          </label>
+          <label class="field grow">
+            <span>Preis (€)</span>
+            <input
+              inputMode="decimal"
+              value={draft.price != null ? String(draft.price).replace('.', ',') : ''}
+              onInput={(e) => set('price', num((e.target as HTMLInputElement).value))}
+            />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Notizen</span>
+          <textarea
+            rows={3}
+            value={draft.notes ?? ''}
+            onInput={(e) => set('notes', (e.target as HTMLTextAreaElement).value || undefined)}
+          />
+        </label>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-wide" disabled={busy}>
+            <Icon name="check" /> Speichern
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

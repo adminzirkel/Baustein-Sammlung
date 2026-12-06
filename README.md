@@ -1,1 +1,131 @@
 # Baustein-Sammlung
+
+Web-App (PWA) zur Verwaltung einer Klemmbaustein-Sammlung, optimiert für Android-Handys.
+Bauanleitungen als PDF werden automatisch in **einzelne Schritte** zerlegt und Schritt für
+Schritt angezeigt, ohne durch die PDF zu scrollen.
+
+App: <https://adminzirkel.github.io/Baustein-Sammlung/> (im Browser öffnen, dann „Zum
+Startbildschirm hinzufügen“ bzw. „App installieren“).
+
+## Funktionen (Version 0.6)
+
+- **Spielzeugladen-Optik**: Markise und Ladenschild auf der Startseite, die Sets stehen als bunte
+  Schachteln in Regalen (ein Regal pro Hersteller, zur Seite wischbar), der Zustand hängt als
+  Preisschild an der Schachtel. Suche und Filter zeigen alle Treffer als Raster. Heller und
+  dunkler Modus.
+- **Hilfe mit Noppi**: Noppi, ein freundlicher roter 2x2-Stein (eigene Figur), begrüßt beim ersten
+  Start und erklärt die App in sieben kurzen Schritten. Kleine Tipps an passenden Stellen lassen
+  sich wegtippen. Die Hilfe startet jederzeit über Noppi auf der Startseite oder in den
+  Einstellungen.
+- **Sammlung**: Sets verschiedener Hersteller erfassen (LEGO, LEGO Duplo, BlueBrixx, Kiddicraft,
+  Lumibricks, Pantasy, CaDA, Mould King, COBI, MEGA, Reobrix, Xingbao, Wange, Sluban, JMBricklayer,
+  Funwhole, Keeppley/Qman, GoBricks und eigene Hersteller). Mit Zustand (originalverpackt, im Bau,
+  aufgebaut, zerlegt, ausgestellt), Steingröße, Foto, Preis, Kaufdatum und Notizen.
+- **Set-Daten automatisch**: Setnummer eintippen, die App füllt den Rest aus. LEGO/Duplo: Name,
+  Teilezahl, Jahr, Serie und Bild über die Rebrickable-API (kostenloser API-Schlüssel nötig).
+  Andere Hersteller (mit Online-Konto): Name, Teilezahl und Bild aus einer Websuche, bevorzugt
+  von der Herstellerseite; mehrere Treffer zur Auswahl. Selbst Eingetipptes wird nicht
+  überschrieben. „Fehlende Daten ergänzen“ für ältere Sets.
+- **Anleitung gleich mitsuchen**: Nach dem Anlegen sucht die App automatisch nach der PDF und
+  zeigt die Treffer direkt in der Set-Ansicht (Treffer werden auf dem Gerät gemerkt).
+- **Anleitungssuche in der App** (mit Online-Konto): Websuche über eine eigene Supabase-Funktion
+  (Suchdienst Tavily), Treffer mit Kennzeichnung PDF/Herstellerseite; gefundene PDFs mit einem
+  Tipp übernehmen, die Schritterkennung startet sofort. Seiten, die automatische Downloads
+  sperren, werden respektiert (dann „Öffnen“ und selbst laden). Zusätzlich direkte Suchlinks
+  (Herstellerseite, Rebrickable, BlueBrixx, PDF-Suche im Netz).
+- **Teilelisten und Steine-Übersicht** (LEGO/Duplo über Rebrickable): Teileliste je Set,
+  Tab „Steine“ mit allen Teilen der Sammlung, Suche, Farb- und Kategoriefilter, Anzeige nur der
+  zerlegten Sets, pro Teil die Sets, in denen es steckt.
+- **Bauideen**: alternative Modelle, die sich aus den Teilen eines Sets bauen lassen (Rebrickable).
+- **Teilen → Baustein-Sammlung** (Android, installierte App): heruntergeladene PDF an die App
+  teilen, Set antippen (passendes Set wird anhand der Nummer im Dateinamen vorgeschlagen),
+  die Schritterkennung startet automatisch. Mehrere PDFs nacheinander möglich.
+- **Schritterkennung**:
+  - PDFs mit Textebene (z. B. LEGO): Schrittnummern werden direkt aus dem Text gelesen.
+  - Bild-PDFs (z. B. BlueBrixx): große, fette Zahlen werden im Seitenbild gesucht und mit
+    vorberechneten Ziffernmustern gelesen.
+  - Seiten mit mehreren Schritten werden entlang von Leerräumen und Trennlinien aufgeteilt;
+    Fußzeilen und Seitenzahlen werden abgeschnitten.
+- **Schritt-Ansicht**: ein Schritt pro Bildschirm; rechts tippen = weiter, links = zurück,
+  Wischen, Zoomen mit zwei Fingern oder Doppeltipp, Bildschirm bleibt an, Fortschritt wird
+  gespeichert, einheitlich weißer Hintergrund, Infoseiten ausblendbar, Sprung zu Schrittnummer,
+  „Von vorn beginnen“.
+- **Korrekturmodus**: erkannte Bereiche pro Seite prüfen, löschen, neu aufziehen, Seiten ausblenden.
+- **Offline**: Alle Daten (inkl. PDFs) liegen lokal im Browser (IndexedDB); die App ist installierbar.
+- **Online-Konto (optional)**: Abgleich zwischen Handy und PC über Supabase (Frankfurt).
+  Übertragen werden Sets, eigene Hersteller, Schritt-Aufteilung, Baufortschritt, Fotos,
+  Teilelisten und der Rebrickable-Schlüssel.
+  PDFs bleiben auf dem Gerät; auf einem zweiten Gerät wird die PDF nur zugeordnet
+  (Größenvergleich), die Schritte müssen nicht neu erkannt werden.
+
+Getestet mit einer BlueBrixx-Anleitung (456 Seiten, etwa 94 % der Schritte automatisch getrennt)
+und LEGO-Anleitungen (alle Schritte erkannt).
+
+## Entwicklung
+
+```bash
+npm install        # kopiert auch die pdf.js-Zusatzdateien nach public/pdfjs
+npm run dev        # Entwicklungsserver
+npm run build      # Produktions-Build mit Service Worker (dist/)
+npm run build:preview  # Build ohne Service Worker für die Artefakt-Vorschau (dist-preview/)
+npm test           # alle Tests: Abgleich (zwei simulierte Geräte) und Suchfunktion
+npm run test:sync  # nur Abgleich
+npm run test:finder  # nur Suchfunktion (Anmeldung, Adressprüfung, PDF-Abruf)
+```
+
+Jeder Push auf `main` (oder den Arbeitszweig) baut die App und veröffentlicht sie über
+GitHub Actions auf GitHub Pages (`.github/workflows/deploy.yml`). `keep-alive.yml` ruft
+zweimal pro Woche `ping()` auf, damit das kostenlose Supabase-Projekt nicht pausiert (läuft nur
+auf dem Standard-Branch `main`).
+
+Werkzeuge zum Testen der Erkennung liegen in `dev/` (PDFs in `test-pdfs/` ablegen, der Ordner
+ist von Git ausgeschlossen). Die Ziffernmuster erzeugt `scripts/gen-digit-templates.py`.
+
+### Aufbau
+
+| Pfad | Inhalt |
+| --- | --- |
+| `src/pdf/pdf.ts` | PDF laden (stückweise aus dem Blob), Text lesen, Ausschnitte rendern |
+| `src/pdf/layout.ts` | Bildanalyse: Hintergrund, Inhalt, Fußzeilen, Ziffernerkennung, Seitenaufteilung |
+| `src/pdf/analyze.ts` | Ablauf der Erkennung für ein ganzes Dokument |
+| `src/pdf/stepRenderer.ts` | Rendern und Zwischenspeichern einzelner Schritte |
+| `src/lib/db.ts` | Lokale Datenbank (Dexie/IndexedDB) mit Ausgangsliste für den Abgleich |
+| `src/lib/sync.ts` | Abgleich (neuester Stand gewinnt, Löschmarkierungen, Fotos) |
+| `src/lib/cloud.ts` | Supabase: Anmeldung, Authenticator-Code (TOTP), automatischer Abgleich |
+| `src/lib/finder.ts` | Anleitungssuche und PDF-Abruf über die Supabase-Funktion |
+| `src/lib/rebrickable.ts`, `src/lib/parts.ts` | Set-Daten, Teilelisten, Bauideen; Steine-Übersicht |
+| `supabase/functions/anleitung-suchen/` | Server-Funktion: Tavily-Suche, sicherer PDF-Abruf |
+| `src/config.ts` | Öffentliche Supabase-Adresse und „publishable key“ |
+| `supabase/migrations/` | Tabelle, Sicherheitsregeln und Foto-Speicher der Online-Datenbank |
+| `src/data/manufacturers.ts` | Herstellerkatalog |
+| `src/components/Noppi.tsx`, `src/components/Help.tsx` | Maskottchen Noppi, Hilfe-Tour, Tipps |
+| `src/views/` | Ansichten (Sammlung, Set, Steine, Teileliste, Import, Schritt-Ansicht, Korrektur, Hersteller, Einstellungen) |
+
+### Sicherheit der Online-Datenbank
+
+- Jede Zeile in `records` gehört einem Nutzer; Zeilen-Sicherheitsregeln (RLS, erzwungen) erlauben
+  Lesen und Schreiben nur dem Eigentümer und **nur nach Anmeldung mit Authenticator-Code** (`aal2`).
+  Mit Passwort allein sind keine Daten lesbar.
+- Ohne Anmeldung (`anon`) gibt es keinerlei Rechte auf die Tabelle; `TRUNCATE` u. ä. sind entzogen.
+- Fotos liegen im privaten Bucket `photos` unter `<nutzer-id>/…`, mit denselben Regeln.
+- Ein Server-Trigger verhindert, dass ältere Stände neuere überschreiben.
+- Die Suchfunktion `anleitung-suchen` prüft selbst, dass die Anfrage von einem mit
+  Authenticator-Code angemeldeten Nutzer kommt, und ruft nur öffentliche Adressen ab (keine
+  IP-Adressen, keine internen Namen, jede Weiterleitung wird erneut geprüft, nur echte PDFs bis
+  80 MB). Der Tavily-Schlüssel liegt nur in den Supabase-Secrets (`TAVILY_API_KEY`).
+- `ping()` ist die einzige Funktion ohne Anmeldung; sie gibt nur die Uhrzeit zurück.
+- Im Repository steht nur der öffentliche „publishable key“. Geheime Schlüssel gehören nie hierher.
+
+## Geplante nächste Schritte
+
+1. **Kombinierte Bauvorschläge**: Modelle, die sich aus den Teilen mehrerer zerlegter Sets bauen
+   lassen, mit Anzeige der fehlenden Teile.
+2. **Teilelisten für Fremdhersteller** durch Auslesen der Teileliste am Ende der Anleitung
+   (KI-Bilderkennung), Zuordnung zu gemeinsamen Teilenummern.
+3. Sicherung/Export der Sammlung, Barcode-Scan beim Erfassen.
+
+## Hinweise
+
+- Bauanleitungen sind urheberrechtlich geschützt. Die App speichert sie nur lokal für den
+  privaten Gebrauch; PDFs gehören nicht ins Repository (`*.pdf` ist ausgeschlossen).
+- Das Repository ist öffentlich: hier dürfen keine Schlüssel oder Zugangsdaten abgelegt werden.

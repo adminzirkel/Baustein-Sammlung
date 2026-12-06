@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-*/
+*.local
+.env
+.env.*
+# Anleitungen und Testdateien niemals einchecken (Urheberrecht)
+*.pdf
+test-pdfs/
+public/pdfjs/
