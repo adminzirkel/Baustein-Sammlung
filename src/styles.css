@@ -3270,3 +3270,148 @@ body {
 .scanner-torch {
   justify-self: center;
 }
+
+/* --- Bauvorschläge aus mehreren Sets --- */
+.build-finder {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0 18px;
+}
+.build-finder .bubble {
+  font-size: 15px;
+}
+.build-title {
+  margin: 6px 0 0;
+}
+.build-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.build-sep {
+  margin: 6px 0 0;
+  font-weight: 700;
+  color: var(--muted);
+}
+.build {
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.build-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.build-head > img,
+.build-head > .alt-noimg {
+  width: 84px;
+  height: 63px;
+  flex: none;
+  border-radius: 8px;
+  object-fit: contain;
+  background: #fff;
+}
+.build-head > svg:last-child {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+.build.open .build-head > svg:last-child {
+  transform: rotate(90deg);
+}
+.build-text {
+  flex: 1;
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.build-text strong {
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.build-badge {
+  justify-self: start;
+  padding: 1px 8px 2px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.build-badge.all {
+  background: var(--brick-green);
+  color: #fff;
+}
+.build-badge.some {
+  background: var(--yellow-soft);
+  color: var(--ink);
+}
+.build-meter {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.build-meter span {
+  display: block;
+  height: 100%;
+  background: var(--brick-green);
+}
+.build-body {
+  display: grid;
+  gap: 8px;
+  padding: 4px 12px 12px;
+  border-top: 1px solid var(--line);
+}
+.build-body p {
+  margin: 6px 0 0;
+}
+.miss-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 6px;
+}
+.miss-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.miss-qty {
+  font-weight: 800;
+  min-width: 2.4em;
+  text-align: right;
+}
+.miss-text {
+  display: grid;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.25;
+}
+.miss-name {
+  overflow-wrap: anywhere;
+}
+.miss-text small {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.tag-swap {
+  background: var(--brick-blue);
+  font-size: 0.68rem;
+}

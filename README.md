@@ -7,7 +7,7 @@ Schritt angezeigt, ohne durch die PDF zu scrollen.
 App: <https://adminzirkel.github.io/Baustein-Sammlung/> (im Browser öffnen, dann „Zum
 Startbildschirm hinzufügen“ bzw. „App installieren“).
 
-## Funktionen (Version 0.8)
+## Funktionen (Version 0.9)
 
 - **Spielzeugladen-Optik**: Markise und Ladenschild auf der Startseite, die Sets stehen als bunte
   Schachteln in Regalen (ein Regal pro Hersteller, zur Seite wischbar), der Zustand hängt als
@@ -54,6 +54,12 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
   Tab „Steine“ mit allen Teilen der Sammlung, Suche, Farb- und Kategoriefilter, Anzeige nur der
   zerlegten Sets, pro Teil die Sets, in denen es steckt.
 - **Bauideen**: alternative Modelle, die sich aus den Teilen eines Sets bauen lassen (Rebrickable).
+- **Was kann ich daraus bauen?** (Steine → Bauideen): Die App legt die Steine mehrerer Sets
+  zusammen (z. B. aller zerlegten) und prüft die Bauideen von Rebrickable dagegen – auch über
+  Set-Grenzen hinweg. Ergebnis: „komplett baubar“ oder „es fehlen 12 Teile“, aus welchen Sets die
+  Steine kommen, die Fehlliste mit Bild und Farbe (auch, ob ein Teil in anderer Farbe da ist),
+  zum Kopieren oder als CSV für Rebrickable. Die Teilelisten der Bauideen werden einmal geladen
+  und auf dem Gerät gespeichert.
 - **Teilen → Baustein-Sammlung** (Android, installierte App): heruntergeladene PDF an die App
   teilen, Set antippen (passendes Set wird anhand der Nummer im Dateinamen vorgeschlagen),
   die Schritterkennung startet automatisch. Mehrere PDFs nacheinander möglich.
@@ -95,6 +101,7 @@ npm test           # alle Tests: Abgleich (zwei simulierte Geräte), Suchfunktio
 npm run test:sync  # nur Abgleich
 npm run test:finder  # nur Suchfunktion (Anmeldung, Adressprüfung, PDF-Abruf)
 npm run test:backup  # nur Sicherung (ZIP wird zusätzlich mit unzip und Python geprüft)
+npm run test:builds  # nur Bauvorschläge (Steine zusammenlegen, Fehlliste)
 ```
 
 Jeder Push auf `main` (oder den Arbeitszweig) baut die App und veröffentlicht sie über
@@ -120,6 +127,7 @@ ist von Git ausgeschlossen). Die Ziffernmuster erzeugt `scripts/gen-digit-templa
 | `src/lib/barcode.ts`, `src/components/BarcodeScanner.tsx` | Strichcode prüfen (EAN/UPC), Kamera-Scanner mit Eingabe von Hand |
 | `src/lib/backup.ts`, `src/lib/zip.ts` | Sicherung erstellen und einspielen; kleines ZIP-Modul (ZIP64, ohne Fremdbibliothek) |
 | `src/lib/rebrickable.ts`, `src/lib/parts.ts` | Set-Daten, Teilelisten, Bauideen; Steine-Übersicht |
+| `src/lib/builds.ts`, `src/views/BuildFinder.tsx` | Bauvorschläge aus mehreren Sets mit Fehlliste |
 | `supabase/functions/anleitung-suchen/` | Server-Funktion: Herstellerquellen, Tavily-Suche, Strichcode-Suche, sicherer PDF-Abruf |
 | `src/config.ts` | Öffentliche Supabase-Adresse und „publishable key“ |
 | `supabase/migrations/` | Tabelle, Sicherheitsregeln und Foto-Speicher der Online-Datenbank |
@@ -144,9 +152,7 @@ ist von Git ausgeschlossen). Die Ziffernmuster erzeugt `scripts/gen-digit-templa
 
 ## Geplante nächste Schritte
 
-1. **Kombinierte Bauvorschläge**: Modelle, die sich aus den Teilen mehrerer zerlegter Sets bauen
-   lassen, mit Anzeige der fehlenden Teile.
-2. **Teilelisten für Fremdhersteller** durch Auslesen der Teileliste am Ende der Anleitung
+1. **Teilelisten für Fremdhersteller** durch Auslesen der Teileliste am Ende der Anleitung
    (KI-Bilderkennung), Zuordnung zu gemeinsamen Teilenummern.
 
 ## Hinweise

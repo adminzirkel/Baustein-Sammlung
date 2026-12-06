@@ -9,7 +9,8 @@ import { FREE_STATUS, loadMissingParts, mergeInventory, partsAvailable } from '.
 import { toSetNum } from '../lib/rebrickable';
 import { navigate } from '../lib/router';
 import { nf } from '../lib/util';
-import type { AltModel, BrickSet } from '../types';
+import type { AltModel, BrickSet, PartsList } from '../types';
+import { BuildFinder } from './BuildFinder';
 import { PartsBrowser } from './PartsBrowser';
 
 type Mode = 'steine' | 'ideen';
@@ -143,8 +144,8 @@ export function BricksView() {
         ) : (
           <>
             <NoppiTip id="steine" pose="think">
-              Hier liegen alle Teile deiner Sets. Tippe auf ein Teil für Details. Unter <b>„Bauideen“</b> findest du andere Modelle, die
-              sich aus denselben Teilen bauen lassen.
+              Hier liegen alle Teile deiner Sets. Tippe auf ein Teil für Details. Unter <b>„Bauideen“</b> prüfe ich, welche anderen Modelle
+              du aus deinen Steinen bauen kannst – auch aus mehreren Sets zusammen – und was dafür noch fehlt.
             </NoppiTip>
             <div class="segmented seg-main" role="tablist" aria-label="Ansicht">
               <button role="tab" class={mode === 'steine' ? 'on' : ''} aria-selected={mode === 'steine'} onClick={() => setMode('steine')}>
@@ -165,7 +166,7 @@ export function BricksView() {
             {mode === 'steine' ? (
               inv.lots.length > 0 && <PartsBrowser lots={inv.lots} sets={setMap} />
             ) : (
-              <Ideas lists={current.filter((l) => !chosenIds || chosenIds.has(l.setId))} sets={setMap} />
+              <Ideas lists={current.filter((l) => !chosenIds || chosenIds.has(l.setId))} sets={setMap} freeOnly={freeOnly} />
             )}
           </>
         )}
@@ -180,7 +181,7 @@ export function BricksView() {
   );
 }
 
-function Ideas({ lists, sets }: { lists: { setId: string; alternates?: AltModel[] }[]; sets: Map<string, BrickSet> }) {
+function Ideas({ lists, sets, freeOnly }: { lists: PartsList[]; sets: Map<string, BrickSet>; freeOnly: boolean }) {
   const groups = lists
     .map((l) => ({ set: sets.get(l.setId)!, alts: l.alternates ?? [] }))
     .filter((g) => g.set && g.alts.length)
@@ -190,6 +191,8 @@ function Ideas({ lists, sets }: { lists: { setId: string; alternates?: AltModel[
   }
   return (
     <div class="ideas">
+      <BuildFinder lists={lists} sets={sets} freeOnly={freeOnly} />
+      <h3 class="section-title">Alle Bauideen je Set</h3>
       <p class="muted small">
         Alternative Modelle, die sich (fast) nur aus den Teilen eines Sets bauen lassen. Die Anleitungen gibt es bei Rebrickable – manche
         kostenlos, manche gegen Gebühr der Designer.

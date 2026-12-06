@@ -112,7 +112,20 @@ interface RbInvPart {
 
 /** Teileliste eines Sets, inklusive Minifiguren-Teile. Ersatzteile werden beim Posten vermerkt. */
 export async function fetchSetParts(setNum: string, key: string): Promise<PartLot[]> {
-  const rows = await all<RbInvPart>(`/lego/sets/${encodeURIComponent(setNum)}/parts/?page_size=1000&inc_minifig_parts=1`, key);
+  return toLots(await all<RbInvPart>(`/lego/sets/${encodeURIComponent(setNum)}/parts/?page_size=1000&inc_minifig_parts=1`, key));
+}
+
+/** Teileliste eines Fan-Modells (MOC, z. B. „MOC-12345“); null, wenn Rebrickable sie nicht herausgibt. */
+export async function fetchMocParts(mocNum: string, key: string): Promise<PartLot[] | null> {
+  try {
+    return toLots(await all<RbInvPart>(`/lego/mocs/${encodeURIComponent(mocNum)}/parts/?page_size=1000`, key, 5));
+  } catch (e) {
+    if (e instanceof RebrickableError && /nicht gefunden|Fehler 403/.test(e.message)) return null;
+    throw e;
+  }
+}
+
+function toLots(rows: RbInvPart[]): PartLot[] {
   const lots = new Map<string, PartLot>();
   for (const r of rows) {
     if (!r?.part?.part_num || !r.color) continue;
@@ -170,4 +183,3 @@ export async function fetchCategories(key: string): Promise<Record<number, strin
   for (const r of rows) out[r.id] = r.name;
   return out;
 }
-
