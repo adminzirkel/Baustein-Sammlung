@@ -35,7 +35,7 @@ const STEPS: Step[] = [
     text: (
       <>
         Tippe auf <b>„Neues Set“</b>. Hersteller wählen, <b>Setnummer eintippen</b> – Name, Teilezahl und Bild suche ich dir dann
-        automatisch.
+        automatisch. Am Handy geht es noch schneller: <b>Strichcode vom Karton scannen</b>.
       </>
     ),
     color: 'var(--toy-teal)',

@@ -7,7 +7,7 @@ Schritt angezeigt, ohne durch die PDF zu scrollen.
 App: <https://adminzirkel.github.io/Baustein-Sammlung/> (im Browser öffnen, dann „Zum
 Startbildschirm hinzufügen“ bzw. „App installieren“).
 
-## Funktionen (Version 0.7)
+## Funktionen (Version 0.8)
 
 - **Spielzeugladen-Optik**: Markise und Ladenschild auf der Startseite, die Sets stehen als bunte
   Schachteln in Regalen (ein Regal pro Hersteller, zur Seite wischbar), der Zustand hängt als
@@ -28,6 +28,12 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
   Produktliste des Shops, sonst aus einer Websuche, bevorzugt von der Herstellerseite; mehrere
   Treffer zur Auswahl. Selbst Eingetipptes wird nicht
   überschrieben. „Fehlende Daten ergänzen“ für ältere Sets.
+- **Strichcode scannen** (Android-Handy mit Chrome, mit Online-Konto): Beim Anlegen den Strichcode
+  (EAN) auf dem Karton in die Kamera halten – die App erkennt Hersteller und Setnummer und füllt
+  Name, Teilezahl und Bild aus. LEGO/Duplo über die Set-Datenbank Brickset, BlueBrixx und
+  Kiddicraft über die Shop-Suche des Herstellers, sonst Vorschläge aus einer Websuche zur Auswahl.
+  Ist das Set schon in der Sammlung, weist die App darauf hin. Ohne Kamera-Unterstützung (z. B. am
+  PC) lassen sich die Ziffern unter dem Strichcode auch eintippen.
 - **Anleitung gleich mitsuchen**: Nach dem Anlegen sucht die App automatisch nach der PDF und
   zeigt die Treffer direkt in der Set-Ansicht (Treffer werden auf dem Gerät gemerkt).
 - **Anleitungssuche in der App** (mit Online-Konto): Zuerst direkt beim Hersteller, zuverlässig
@@ -110,10 +116,11 @@ ist von Git ausgeschlossen). Die Ziffernmuster erzeugt `scripts/gen-digit-templa
 | `src/lib/db.ts` | Lokale Datenbank (Dexie/IndexedDB) mit Ausgangsliste für den Abgleich |
 | `src/lib/sync.ts` | Abgleich (neuester Stand gewinnt, Löschmarkierungen, Fotos) |
 | `src/lib/cloud.ts` | Supabase: Anmeldung, Authenticator-Code (TOTP), automatischer Abgleich |
-| `src/lib/finder.ts` | Anleitungssuche und PDF-Abruf über die Supabase-Funktion |
+| `src/lib/finder.ts` | Anleitungssuche, Set-Daten, Strichcode-Suche und PDF-Abruf über die Supabase-Funktion |
+| `src/lib/barcode.ts`, `src/components/BarcodeScanner.tsx` | Strichcode prüfen (EAN/UPC), Kamera-Scanner mit Eingabe von Hand |
 | `src/lib/backup.ts`, `src/lib/zip.ts` | Sicherung erstellen und einspielen; kleines ZIP-Modul (ZIP64, ohne Fremdbibliothek) |
 | `src/lib/rebrickable.ts`, `src/lib/parts.ts` | Set-Daten, Teilelisten, Bauideen; Steine-Übersicht |
-| `supabase/functions/anleitung-suchen/` | Server-Funktion: Tavily-Suche, sicherer PDF-Abruf |
+| `supabase/functions/anleitung-suchen/` | Server-Funktion: Herstellerquellen, Tavily-Suche, Strichcode-Suche, sicherer PDF-Abruf |
 | `src/config.ts` | Öffentliche Supabase-Adresse und „publishable key“ |
 | `supabase/migrations/` | Tabelle, Sicherheitsregeln und Foto-Speicher der Online-Datenbank |
 | `src/data/manufacturers.ts` | Herstellerkatalog |
@@ -141,7 +148,6 @@ ist von Git ausgeschlossen). Die Ziffernmuster erzeugt `scripts/gen-digit-templa
    lassen, mit Anzeige der fehlenden Teile.
 2. **Teilelisten für Fremdhersteller** durch Auslesen der Teileliste am Ende der Anleitung
    (KI-Bilderkennung), Zuordnung zu gemeinsamen Teilenummern.
-3. Barcode-Scan beim Erfassen.
 
 ## Hinweise
 
