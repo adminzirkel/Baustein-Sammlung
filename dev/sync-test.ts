@@ -45,7 +45,13 @@ class FakeServer {
     return base + Number((m[2] ?? '').padEnd(6, '0').slice(0, 6) || 0);
   }
 
+  /** Datensatzarten, die die Prüfregel (noch) ablehnt – wie vor einer Migration */
+  rejectKinds = new Set<string>();
+
   push(rows: RemoteRow[]) {
+    if (rows.some((r) => this.rejectKinds.has(r.kind))) {
+      throw Object.assign(new Error('new row violates check constraint "records_kind_check"'), { code: '23514' });
+    }
     const ts = this.nextTs();
     for (const r of rows) {
       const key = `${r.kind}:${r.id}`;
@@ -261,6 +267,28 @@ async function main() {
   ]);
   await syncOnce(A, rA);
   check(!(await A.prefs.get('anders')) && !(await A.parts.get('p-x')), 'nicht übernommen');
+
+  console.log('14. Online-Datenbank ohne Migration blockiert den übrigen Abgleich nicht');
+  server.rejectKinds = new Set(['parts', 'settings']);
+  await A.sets.put(makeSet('set-4', 'Leuchtturm', { setNumber: '21335' }));
+  await A.parts.put({ id: 'set-4', setId: 'set-4', source: 'rebrickable', setNum: '21335-1', lots: [], fetchedAt: tick(), updatedAt: tick() });
+  await saveSettings({ rebrickableKey: 'schluessel-3' });
+  res = await syncOnce(A, rA);
+  check(server.rows.get('set:set-4')?.deleted === false, 'Set trotzdem online');
+  check(res.deferred === 2 && (await pendingCount(A)) === 2, 'Teileliste und Schlüssel bleiben vorgemerkt');
+  server.rejectKinds.clear();
+  res = await syncOnce(A, rA);
+  check(!res.deferred && (await pendingCount(A)) === 0 && !!server.rows.get('parts:set-4'), 'nach der Migration nachgeholt');
+  server.rejectKinds = new Set(['set']);
+  await A.sets.put(makeSet('set-5', 'Fehlerfall'));
+  let threw = false;
+  try {
+    await syncOnce(A, rA);
+  } catch {
+    threw = true;
+  }
+  check(threw, 'Fehler bei Grunddaten werden weiterhin gemeldet');
+  server.rejectKinds.clear();
 
   console.log(failures ? `\n${failures} Fehler` : '\nAlle Tests bestanden');
   if (failures) process.exit(1);

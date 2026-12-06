@@ -44,6 +44,8 @@ export interface SyncResult {
   pushed: number;
   photosUp: number;
   photosDown: number;
+  /** Zurückgestellt, weil die Online-Datenbank die Datensatzart noch nicht kennt */
+  deferred?: number;
 }
 
 const STATE_KEY = 'sync-state';
@@ -193,8 +195,34 @@ async function push(store: Store, remote: Remote, result: SyncResult) {
     await removeIfUnchanged(store, e);
   }
 
-  // 2. Datensätze in Paketen
+  // 2. Datensätze in Paketen. Neuere Datensatzarten getrennt, damit eine noch nicht aktualisierte
+  //    Online-Datenbank (Prüfregel kennt die Art nicht) den Abgleich der übrigen Daten nicht blockiert.
   const entries = all.filter((x) => x.kind !== 'photo-del').sort((a, b) => a.at - b.at);
+  const core = entries.filter((x) => CORE_KINDS.includes(x.kind as SyncKind));
+  const newer = entries.filter((x) => !CORE_KINDS.includes(x.kind as SyncKind));
+  await pushEntries(store, remote, core, uploaded, result, () => (photosChanged = true));
+  try {
+    await pushEntries(store, remote, newer, uploaded, result, () => (photosChanged = true));
+  } catch (e) {
+    if ((e as { code?: string })?.code !== CHECK_VIOLATION) throw e;
+    console.warn('Online-Datenbank kennt Teilelisten/Einstellungen noch nicht (Migration fehlt); bleibt vorgemerkt.');
+    result.deferred = newer.length;
+  }
+  if (photosChanged) await saveUploadedPhotos(store, uploaded);
+}
+
+const CORE_KINDS: SyncKind[] = ['set', 'instruction', 'manufacturer'];
+/** Postgres-Fehlercode für eine verletzte Prüfregel (check constraint) */
+const CHECK_VIOLATION = '23514';
+
+async function pushEntries(
+  store: Store,
+  remote: Remote,
+  entries: OutboxEntry[],
+  uploaded: Set<string>,
+  result: SyncResult,
+  onPhoto: () => void,
+) {
   for (let i = 0; i < entries.length; i += PUSH_BATCH) {
     const batch = entries.slice(i, i + PUSH_BATCH);
     const rows: RemoteRow[] = [];
@@ -212,7 +240,7 @@ async function push(store: Store, remote: Remote, result: SyncResult) {
         if (f) {
           await remote.uploadPhoto(`${remote.uid}/${imageFileId}`, f.blob);
           uploaded.add(imageFileId);
-          photosChanged = true;
+          onPhoto();
           result.photosUp++;
         }
       }
@@ -222,7 +250,6 @@ async function push(store: Store, remote: Remote, result: SyncResult) {
     result.pushed += rows.length;
     for (const e of batch) await removeIfUnchanged(store, e);
   }
-  if (photosChanged) await saveUploadedPhotos(store, uploaded);
 }
 
 /** Eintrag nur entfernen, wenn er sich während des Hochladens nicht geändert hat. */
