@@ -431,6 +431,17 @@ export function StepViewer({ id }: { id: string }) {
               Springen
             </button>
           </form>
+          <button
+            class="btn btn-ghost btn-wide"
+            onClick={() => {
+              setIndex(0);
+              setMenu(false);
+              toast('Zurück zum Anfang');
+            }}
+            disabled={index === 0}
+          >
+            <Icon name="restart" /> Von vorn beginnen
+          </button>
           <button class="btn btn-ghost btn-wide" onClick={() => navigate(`/korrigieren/${id}`)}>
             <Icon name="crop" /> Schritte korrigieren
           </button>

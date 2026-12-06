@@ -1,6 +1,8 @@
 import { render } from 'preact';
 import { App } from './app';
 import { initCloud } from './lib/cloud';
+import '@fontsource/fredoka/latin-600.css';
+import '@fontsource/fredoka/latin-700.css';
 import './styles.css';
 
 const root = document.getElementById('app')!;

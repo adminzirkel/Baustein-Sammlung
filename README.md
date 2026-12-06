@@ -7,7 +7,7 @@ Schritt angezeigt, ohne durch die PDF zu scrollen.
 App: <https://adminzirkel.github.io/Baustein-Sammlung/> (im Browser öffnen, dann „Zum
 Startbildschirm hinzufügen“ bzw. „App installieren“).
 
-## Funktionen (Version 0.2)
+## Funktionen (Version 0.3)
 
 - **Sammlung**: Sets verschiedener Hersteller erfassen (LEGO, LEGO Duplo, BlueBrixx, Kiddicraft,
   Lumibricks, Pantasy, CaDA, Mould King, COBI, MEGA, Reobrix, Xingbao, Wange, Sluban, JMBricklayer,
@@ -15,7 +15,11 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
   aufgebaut, zerlegt, ausgestellt), Steingröße, Foto, Preis, Kaufdatum und Notizen.
 - **LEGO/Duplo-Daten automatisch**: Name, Teilezahl, Jahr, Serie und Bild über die
   Rebrickable-API (kostenloser API-Schlüssel nötig).
-- **Anleitungssuche**: Link je Hersteller zur passenden Suche (z. B. lego.com, bluebrixx.com).
+- **Anleitungssuche**: mehrere Quellen je Set (Herstellerseite, Rebrickable bei LEGO, BlueBrixx
+  für Fremdmarken, PDF-Suche im Netz).
+- **Teilen → Baustein-Sammlung** (Android, installierte App): heruntergeladene PDF an die App
+  teilen, Set antippen (passendes Set wird anhand der Nummer im Dateinamen vorgeschlagen),
+  die Schritterkennung startet automatisch. Mehrere PDFs nacheinander möglich.
 - **Schritterkennung**:
   - PDFs mit Textebene (z. B. LEGO): Schrittnummern werden direkt aus dem Text gelesen.
   - Bild-PDFs (z. B. BlueBrixx): große, fette Zahlen werden im Seitenbild gesucht und mit
@@ -24,7 +28,8 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
     Fußzeilen und Seitenzahlen werden abgeschnitten.
 - **Schritt-Ansicht**: ein Schritt pro Bildschirm; rechts tippen = weiter, links = zurück,
   Wischen, Zoomen mit zwei Fingern oder Doppeltipp, Bildschirm bleibt an, Fortschritt wird
-  gespeichert, einheitlich weißer Hintergrund, Infoseiten ausblendbar, Sprung zu Schrittnummer.
+  gespeichert, einheitlich weißer Hintergrund, Infoseiten ausblendbar, Sprung zu Schrittnummer,
+  „Von vorn beginnen“.
 - **Korrekturmodus**: erkannte Bereiche pro Seite prüfen, löschen, neu aufziehen, Seiten ausblenden.
 - **Offline**: Alle Daten (inkl. PDFs) liegen lokal im Browser (IndexedDB); die App ist installierbar.
 - **Online-Konto (optional)**: Abgleich zwischen Handy und PC über Supabase (Frankfurt).

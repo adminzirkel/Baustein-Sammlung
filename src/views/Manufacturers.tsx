@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { BrandBadge, Icon, confirmDialog, toast } from '../components/ui';
+import { BrandBadge, Icon, confirmDialog, toast, BrickRow } from '../components/ui';
 import { useCatalog } from '../lib/catalog';
 import { notifyChange, storePromise } from '../lib/db';
 import { useData } from '../lib/hooks';
@@ -44,6 +44,7 @@ export function Manufacturers() {
     <div class="view">
       <header class="hero">
         <div>
+          <BrickRow />
           <h1>Hersteller</h1>
           <p class="hero-sub">Wo es Set-Daten und Bauanleitungen gibt</p>
         </div>

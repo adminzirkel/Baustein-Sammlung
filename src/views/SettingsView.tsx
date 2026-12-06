@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Icon, Toggle, toast } from '../components/ui';
+import { Icon, Toggle, toast, BrickRow } from '../components/ui';
 import { saveSettings, storePromise } from '../lib/db';
 import { useData } from '../lib/hooks';
 import { formatBytes } from '../lib/util';
@@ -47,6 +47,7 @@ export function SettingsView() {
     <div class="view">
       <header class="hero">
         <div>
+          <BrickRow />
           <h1>Einstellungen</h1>
         </div>
       </header>
@@ -157,4 +158,4 @@ export function SettingsView() {
   );
 }
 
-const APP_VERSION = '0.2.0';
+const APP_VERSION = '0.3.0';

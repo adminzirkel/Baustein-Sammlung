@@ -1,9 +1,10 @@
 /*
-VOICE   freundliches Werkstatt-Werkzeug: ruhig, aufgeräumt, große Tippflächen
-IDEA    Bauanleitungs-Heft und Sortierkasten: weiße Karten auf warmem Papier, Schrittnummer als gelbe Platte
+VOICE   freundliches Bau-Werkzeug: verspielt wie ein Steinekasten, aber aufgeräumt, große Tippflächen
+IDEA    Grundplatte und Steine: Noppenraster als Papier, Knöpfe und Abzeichen als Steine mit Unterkante,
+        Karten tragen oben eine Platte in der Farbe des Herstellers
 PICTURE die Anleitung selbst ist das Bild; in der Sammlung tragen Set-Fotos die Karten
-COLOUR  warmes Papierweiß, Steinrot für Aktionen, Plattengelb für Schrittnummern, dunkle Tinte
-TYPE    Systemschrift (Roboto auf Android), kräftige Titel, ruhiger Fließtext
+COLOUR  warmes Papierweiß, klassische Steinfarben (Rot, Gelb, Blau, Grün) als Akzente, dunkle Tinte
+TYPE    Fredoka (rund, verspielt) für Überschriften, Knöpfe und Abzeichen; Systemschrift für Fließtext
 LAYOUT  eine Spalte am Handy, Raster ab 600 px, Navigation unten, Bau-Ansicht randlos
 */
 :root {
@@ -677,7 +678,8 @@ textarea {
   align-items: center;
   flex-wrap: wrap;
 }
-.ins-actions .icon-btn {
+.ins-icons {
+  display: flex;
   margin-left: auto;
 }
 .hint {
@@ -1262,3 +1264,376 @@ textarea {
   font-size: 0.9rem;
   font-weight: 600;
 }
+
+/* ======================================================================
+   Klemmbaustein-Thema: Steinfarben, Noppen, Unterkanten
+   ====================================================================== */
+:root {
+  --font-fun: 'Fredoka', system-ui, Roboto, sans-serif;
+  --brick-red: #d0182f;
+  --brick-yellow: #f5c000;
+  --brick-yellow-dark: #c99a00;
+  --brick-blue: #1a62c2;
+  --brick-green: #23883f;
+  --brick-orange: #ee7d14;
+  --edge: inset 0 -4px 0 rgb(0 0 0 / 0.2);
+  --edge-sm: inset 0 -2px 0 rgb(0 0 0 / 0.18);
+  --plate-dot: light-dark(rgb(110 90 50 / 0.07), rgb(255 255 255 / 0.04));
+  --radius: 16px;
+}
+
+body {
+  background-color: var(--bg);
+  background-image: radial-gradient(circle, var(--plate-dot) 0 3px, transparent 3.6px);
+  background-size: 22px 22px;
+  background-attachment: fixed;
+}
+.app-full {
+  background: var(--stage);
+}
+
+h1,
+h2,
+h3,
+.topbar-title,
+.section-title,
+.card-title,
+.detail-title,
+.btn,
+.chip,
+.tab,
+.status,
+.brand,
+.step-badge,
+.segmented button,
+.resume-text strong {
+  font-family: var(--font-fun);
+}
+h1,
+h2,
+.detail-title {
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/* Steinreihe über Überschriften */
+.brick-row {
+  display: flex;
+  gap: 5px;
+  margin: 0 0 10px;
+  padding-top: 5px;
+}
+.brick-row span {
+  position: relative;
+  width: 30px;
+  height: 13px;
+  border-radius: 3px;
+  background: var(--c);
+  box-shadow: var(--edge-sm);
+}
+.brick-row span::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 4px;
+  right: 4px;
+  height: 5px;
+  background: radial-gradient(circle at 50% 100%, var(--c) 0 4px, transparent 4.5px) 0 0 / 50% 100% repeat-x;
+}
+.hero h1 {
+  font-size: clamp(30px, 8vw, 42px);
+}
+
+/* Knöpfe als Steine */
+.btn {
+  border-radius: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  padding: 9px 16px 12px;
+  transition: transform 0.06s ease, box-shadow 0.06s ease;
+}
+.btn-primary {
+  background: var(--brick-red);
+  box-shadow: var(--edge);
+}
+.btn-primary:active {
+  background: var(--brick-red);
+  transform: translateY(2px);
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.2);
+}
+.btn-secondary {
+  border: 2px solid var(--line);
+  box-shadow: inset 0 -3px 0 var(--line);
+}
+.btn-secondary:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+.btn-danger {
+  box-shadow: var(--edge);
+}
+
+/* Runder Knopf unten rechts: 2x2-Stein von oben */
+.fab {
+  border-radius: 16px;
+  background: var(--brick-red);
+  box-shadow: inset 0 -5px 0 rgb(0 0 0 / 0.25), 0 8px 20px rgb(208 24 47 / 0.35);
+}
+.fab::before {
+  content: '';
+  position: absolute;
+  inset: 8px 8px 12px;
+  background: radial-gradient(circle, rgb(255 255 255 / 0.22) 0 8px, transparent 8.6px) 0 0 / 50% 50%;
+  border-radius: 8px;
+}
+.fab .ic {
+  position: relative;
+  filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.25));
+}
+.fab:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.25), 0 4px 12px rgb(208 24 47 / 0.3);
+}
+
+/* Navigation unten */
+.tab {
+  font-weight: 600;
+}
+.tab-on {
+  color: var(--brick-red);
+}
+.tab-on .ic {
+  border-radius: 9px;
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--brick-red) 25%, transparent);
+}
+
+/* Filter-Chips als Platten */
+.chip {
+  border-radius: 10px;
+  border-width: 2px;
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--line);
+}
+.chip-on {
+  background: var(--brick-yellow);
+  border-color: var(--brick-yellow-dark);
+  color: #1d1a16;
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.15);
+}
+.segmented button {
+  border-width: 2px;
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--line);
+}
+.segmented button.on {
+  background: var(--brick-yellow);
+  border-color: var(--brick-yellow-dark);
+  color: #1d1a16;
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.15);
+}
+.searchbar {
+  border-width: 2px;
+  border-radius: 14px;
+}
+
+/* Abzeichen und Status als kleine Steine */
+.brand {
+  border-radius: 5px;
+  box-shadow: var(--edge-sm);
+  font-weight: 700;
+}
+.status {
+  border-radius: 7px;
+  padding: 2px 9px 3px;
+  box-shadow: var(--edge-sm);
+  font-weight: 600;
+}
+.status-ovp {
+  background: light-dark(#dce9fb, #16263f);
+  color: light-dark(#124c99, #8dbaff);
+}
+.status-im-bau {
+  background: var(--brick-yellow);
+  color: #1d1a16;
+}
+.status-gebaut {
+  background: light-dark(#d8f0dd, #15301d);
+  color: light-dark(#17692f, #7fd99a);
+}
+.status-zerlegt {
+  background: light-dark(#fde6cf, #3a2410);
+  color: light-dark(#a6520a, #ffb46b);
+}
+.status-ausgestellt {
+  background: light-dark(#fbdde1, #3d1a1f);
+  color: light-dark(#a3122a, #ff8a9a);
+}
+
+/* Fortschritt als Steinreihe */
+.progress {
+  height: 10px;
+  border-radius: 4px;
+}
+.progress span {
+  border-radius: 3px;
+  background: repeating-linear-gradient(90deg, var(--brick-yellow) 0 15px, var(--brick-yellow-dark) 15px 17px);
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.12);
+}
+
+/* Karten: oben eine Platte in der Herstellerfarbe */
+.card {
+  position: relative;
+  border-radius: var(--radius);
+  padding-top: 10px;
+  background: var(--brand, var(--brick-red));
+  box-shadow: 0 3px 0 light-dark(#e1d9c8, #0b0a08), var(--shadow);
+}
+.card::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 10px;
+  width: 46px;
+  height: 6px;
+  background: radial-gradient(circle, rgb(255 255 255 / 0.4) 0 2.6px, transparent 3px) 0 0 / 11.5px 6px repeat-x;
+}
+.card-body {
+  background: var(--surface);
+}
+.card:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 light-dark(#e1d9c8, #0b0a08), var(--shadow);
+}
+
+/* „Weiterbauen“: großer blauer Stein */
+.resume {
+  position: relative;
+  background: var(--brick-blue);
+  color: #fff;
+  box-shadow: var(--edge), 0 6px 16px rgb(26 98 194 / 0.25);
+  padding-top: 18px;
+}
+.resume::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 16px;
+  right: 16px;
+  height: 7px;
+  background: radial-gradient(circle, rgb(255 255 255 / 0.22) 0 3px, transparent 3.5px) 0 0 / 14px 7px repeat-x;
+}
+.resume-play {
+  background: var(--brick-yellow);
+  box-shadow: var(--edge-sm);
+}
+.resume-bar .progress {
+  background: rgb(255 255 255 / 0.2);
+}
+
+/* Abschnittsüberschriften mit Noppe */
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+.section-title::before {
+  content: '';
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--stud, var(--brick-red));
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.25), inset 0 2px 0 rgb(255 255 255 / 0.35);
+}
+.section:nth-of-type(4n + 2) {
+  --stud: var(--brick-yellow);
+}
+.section:nth-of-type(4n + 3) {
+  --stud: var(--brick-blue);
+}
+.section:nth-of-type(4n + 4) {
+  --stud: var(--brick-green);
+}
+
+/* Leere Ansicht, Infokästen, Anleitungen */
+.empty {
+  justify-items: center;
+  text-align: center;
+  border: 2px dashed var(--line);
+  box-shadow: none;
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+}
+.empty p {
+  margin-inline: auto;
+}
+.brick-stack {
+  margin-bottom: 4px;
+}
+.info-box {
+  border: 2px solid var(--line);
+  background: var(--surface);
+}
+.ins {
+  border: 2px solid var(--line);
+  box-shadow: 0 3px 0 var(--line);
+}
+.detail-hero-empty {
+  background: var(--surface-2);
+}
+.step-badge {
+  font-weight: 700;
+  padding: 2px 12px 4px;
+}
+
+/* Teilen und Suche */
+.shared-files,
+.pick-list,
+.source-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.shared-files li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  word-break: break-word;
+}
+.pick,
+.source {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+  box-shadow: inset 0 -3px 0 var(--line);
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.pick:active,
+.source:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+.pick-likely {
+  border-color: var(--brick-yellow-dark);
+  background: color-mix(in srgb, var(--brick-yellow) 14%, var(--surface));
+}
+.pick-text,
+.source span {
+  flex: 1;
+  display: grid;
+}
+

@@ -33,6 +33,18 @@ export default defineConfig(({ mode }) => {
             orientation: 'any',
             background_color: '#f6f3ec',
             theme_color: '#c8102e',
+            // „Teilen → Baustein-Sammlung“ für heruntergeladene PDFs (Android, installierte App)
+            share_target: {
+              action: './teilen',
+              method: 'POST',
+              enctype: 'multipart/form-data',
+              params: {
+                title: 'title',
+                text: 'text',
+                url: 'url',
+                files: [{ name: 'pdf', accept: ['application/pdf', '.pdf'] }],
+              },
+            },
             icons: [
               { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
               { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -42,6 +54,8 @@ export default defineConfig(({ mode }) => {
           workbox: {
             globPatterns: ['**/*.{js,css,html,svg,png,woff2,wasm,bcmap,pfb,ttf}'],
             maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
+            importScripts: ['share-target-sw.js'],
+            globIgnores: ['share-target-sw.js'],
           },
         }),
     ],

@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
-import { BrandBadge, Icon, Progress, TopBar, confirmDialog, toast } from '../components/ui';
+import { BrandBadge, Icon, Progress, Sheet, TopBar, confirmDialog, toast } from '../components/ui';
+import { searchSources } from '../lib/search';
 import { pick, useCatalog } from '../lib/catalog';
 import { deleteInstruction, deleteSetDeep, notifyChange, storePromise } from '../lib/db';
 import { useData, useFileUrl } from '../lib/hooks';
@@ -27,6 +28,7 @@ export function SetDetail({ id }: { id: string }) {
   }, [id]);
   const photo = useFileUrl(data?.set?.imageFileId);
   const [imgFailed, setImgFailed] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   if (!data) return <div class="loading">Lade …</div>;
   const { set, ins, missing } = data;
@@ -60,6 +62,20 @@ export function SetDetail({ id }: { id: string }) {
     navigate('/', true);
   };
 
+  const restartIns = async (i: Instruction) => {
+    const ok = await confirmDialog({
+      title: 'Von vorn beginnen?',
+      text: `Der Fortschritt in „${i.title}“ wird auf den Anfang zurückgesetzt.`,
+      confirm: 'Von vorn',
+    });
+    if (!ok) return;
+    const s = await storePromise;
+    const cur = (await s.instructions.get(i.id)) ?? i;
+    await s.instructions.put({ ...cur, progress: { page: 0, idx: 0 }, updatedAt: Date.now() });
+    notifyChange();
+    toast('Fortschritt zurückgesetzt');
+  };
+
   const removeIns = async (insId: string, title: string) => {
     const ok = await confirmDialog({ title: 'Anleitung löschen?', text: `„${title}“ wird entfernt.`, confirm: 'Löschen', danger: true });
     if (ok) await deleteInstruction(insId);
@@ -84,7 +100,7 @@ export function SetDetail({ id }: { id: string }) {
     toast('PDF zugeordnet');
   };
 
-  const searchUrl = m.instructionsUrl?.(set.setNumber || set.name);
+  const sources = searchSources(m, set);
 
   return (
     <div class="view">
@@ -214,9 +230,16 @@ export function SetDetail({ id }: { id: string }) {
                       </button>
                     </>
                   )}
-                  <button class="icon-btn" onClick={() => removeIns(i.id, i.title)} aria-label="Anleitung löschen">
-                    <Icon name="trash" />
-                  </button>
+                  <span class="ins-icons">
+                    {started && !missing.has(i.id) && (
+                      <button class="icon-btn" onClick={() => restartIns(i)} aria-label="Von vorn beginnen" title="Von vorn beginnen">
+                        <Icon name="restart" />
+                      </button>
+                    )}
+                    <button class="icon-btn" onClick={() => removeIns(i.id, i.title)} aria-label="Anleitung löschen">
+                      <Icon name="trash" />
+                    </button>
+                  </span>
                 </div>
               </li>
             );
@@ -226,14 +249,42 @@ export function SetDetail({ id }: { id: string }) {
           <button class="btn btn-secondary" onClick={() => navigate(`/set/${set.id}/anleitung`)}>
             <Icon name="upload" /> PDF hinzufügen
           </button>
-          {searchUrl && (
-            <a class="btn btn-ghost" href={searchUrl} target="_blank" rel="noopener noreferrer">
-              <Icon name="link" /> Online suchen
-            </a>
-          )}
+          <button class="btn btn-ghost" onClick={() => setSearchOpen(true)}>
+            <Icon name="search" /> Anleitung suchen
+          </button>
         </div>
         <p class="hint">{m.instructionsNote}</p>
       </section>
+
+      <Sheet open={searchOpen} onClose={() => setSearchOpen(false)} title="Anleitung suchen">
+        <div class="sheet-body">
+          <ul class="source-list">
+            {sources.map((src) => (
+              <li>
+                <a class="source" href={src.url} target="_blank" rel="noopener noreferrer">
+                  <Icon name="link" />
+                  <span>
+                    <strong>{src.label}</strong>
+                    <small class="muted">{src.hint}</small>
+                  </span>
+                  <Icon name="next" />
+                </a>
+              </li>
+            ))}
+          </ul>
+          <div class="info-box">
+            <h3>PDF gefunden?</h3>
+            <ol>
+              <li>PDF im Browser herunterladen.</li>
+              <li>
+                In der Download-Meldung oder unter „Downloads“ auf <strong>Teilen → Baustein-Sammlung</strong> tippen.
+              </li>
+              <li>Set antippen – die Schritte werden automatisch erkannt.</li>
+            </ol>
+            <p class="muted small">Teilen funktioniert, wenn die App installiert ist (Chrome-Menü → „App installieren“).</p>
+          </div>
+        </div>
+      </Sheet>
 
       {set.notes && (
         <section class="section">

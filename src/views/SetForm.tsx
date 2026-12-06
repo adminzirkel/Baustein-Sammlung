@@ -18,7 +18,7 @@ const EMPTY: Draft = {
   scale: 'system',
 };
 
-export function SetForm({ id }: { id?: string }) {
+export function SetForm({ id, fromShare }: { id?: string; fromShare?: boolean }) {
   const catalog = useCatalog();
   const [draft, setDraft] = useState<Draft | null>(id ? null : EMPTY);
   const [orig, setOrig] = useState<BrickSet | null>(null);
@@ -122,7 +122,7 @@ export function SetForm({ id }: { id?: string }) {
     await s.sets.put(rec);
     notifyChange();
     setBusy(false);
-    navigate(`/set/${rec.id}`, true);
+    navigate(fromShare ? `/set/${rec.id}/anleitung/geteilt` : `/set/${rec.id}`, true);
   };
 
   const preview = photoUrl ?? savedPhoto ?? draft.imageUrl;

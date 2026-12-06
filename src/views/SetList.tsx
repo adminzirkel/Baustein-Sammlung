@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'preact/hooks';
-import { BrandBadge, Icon, Progress } from '../components/ui';
+import { BrandBadge, BrickRow, BrickStack, Icon, Progress } from '../components/ui';
 import { pick, useCatalog } from '../lib/catalog';
 import { storePromise } from '../lib/db';
 import { useData, useFileUrl } from '../lib/hooks';
@@ -76,6 +76,7 @@ export function SetList() {
     <div class="view">
       <header class="hero">
         <div>
+          <BrickRow />
           <h1>Meine Sammlung</h1>
           <p class="hero-sub">
             {sets.length === 1 ? '1 Set' : `${nf.format(sets.length)} Sets`}
@@ -103,6 +104,7 @@ export function SetList() {
 
       {sets.length === 0 ? (
         <div class="empty">
+          <BrickStack />
           <h2>Noch keine Sets</h2>
           <p>
             Lege dein erstes Set an. Danach kannst du die Bauanleitung als PDF hinzufügen. Die App zerlegt sie in
@@ -151,7 +153,7 @@ export function SetList() {
               const pos = main ? indexOfRef(flattenSteps(main), main.progress) : 0;
               return (
                 <li>
-                  <a class="card" href={`#/set/${s.id}`}>
+                  <a class="card" href={`#/set/${s.id}`} style={{ '--brand': m.color } as never}>
                     <SetImage set={s} />
                     <div class="card-body">
                       <div class="card-meta">

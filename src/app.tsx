@@ -6,12 +6,16 @@ import { SetDetail } from './views/SetDetail';
 import { SetForm } from './views/SetForm';
 import { SetList } from './views/SetList';
 import { SettingsView } from './views/SettingsView';
+import { ShareReceive } from './views/ShareReceive';
 import { StepEditor } from './views/StepEditor';
 import { StepViewer } from './views/StepViewer';
 
 function Page({ path }: { path: string }) {
   let p: Record<string, string> | null;
   if ((p = match('/neu', path))) return <SetForm />;
+  if ((p = match('/neu/geteilt', path))) return <SetForm fromShare />;
+  if (match('/teilen', path)) return <ShareReceive />;
+  if ((p = match('/set/:id/anleitung/geteilt', path))) return <ImportInstruction setId={p.id} shared key={'g' + p.id} />;
   if ((p = match('/set/:id/bearbeiten', path))) return <SetForm id={p.id} key={p.id} />;
   if ((p = match('/set/:id/anleitung', path))) return <ImportInstruction setId={p.id} />;
   if ((p = match('/set/:id', path))) return <SetDetail id={p.id} />;

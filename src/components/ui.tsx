@@ -36,6 +36,7 @@ const PATHS: Record<string, string> = {
   key: 'M14 10a4 4 0 1 0-3.5 4L9 15.5V18H6.5v2.5H4V18l6.1-6.1M15.5 8.5h.01',
   copy: 'M9 9h11v11H9zM5 15V4h11',
   logout: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',
+  restart: 'M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5',
 };
 
 export function Icon({ name, size = 22 }: { name: keyof typeof PATHS | string; size?: number }) {
@@ -186,3 +187,37 @@ export function Toggle(props: { label: string; hint?: string; checked: boolean; 
     </label>
   );
 }
+
+const BRICK_COLORS = ['var(--brick-red)', 'var(--brick-yellow)', 'var(--brick-blue)', 'var(--brick-green)'];
+
+/** Kleine Reihe bunter Steine als Schmuck über Überschriften. */
+export function BrickRow({ n = 4 }: { n?: number }) {
+  return (
+    <div class="brick-row" aria-hidden="true">
+      {Array.from({ length: n }, (_, i) => (
+        <span style={{ '--c': BRICK_COLORS[i % BRICK_COLORS.length] } as never} />
+      ))}
+    </div>
+  );
+}
+
+/** Gestapelte Steine (Illustration für leere Ansichten). */
+export function BrickStack({ size = 120 }: { size?: number }) {
+  const brick = (x: number, y: number, w: number, fill: string, studs: number) => (
+    <g>
+      {Array.from({ length: studs }, (_, i) => (
+        <rect x={x + 6 + i * (w - 12) / Math.max(1, studs - 1) - 5} y={y - 6} width="10" height="8" rx="2" fill={fill} />
+      ))}
+      <rect x={x} y={y} width={w} height="22" rx="4" fill={fill} />
+      <rect x={x} y={y + 16} width={w} height="6" rx="3" fill="#000" opacity=".18" />
+    </g>
+  );
+  return (
+    <svg class="brick-stack" viewBox="0 0 120 96" width={size} height={size * 0.8} aria-hidden="true">
+      {brick(18, 70, 84, 'var(--brick-blue)', 4)}
+      {brick(30, 44, 60, 'var(--brick-yellow)', 3)}
+      {brick(42, 18, 36, 'var(--brick-red)', 2)}
+    </svg>
+  );
+}
+

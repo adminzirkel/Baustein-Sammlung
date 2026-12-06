@@ -4,6 +4,7 @@ import { notifyChange, storePromise } from '../lib/db';
 import { useData } from '../lib/hooks';
 import { back, navigate } from '../lib/router';
 import { formatBytes, uuid } from '../lib/util';
+import { getShared, removeShared, takeSharedFile } from '../lib/shared';
 import type { AnalyzeProgress } from '../pdf/analyze';
 import { countBuildSteps, type Instruction } from '../types';
 
@@ -20,14 +21,32 @@ type State =
   | { kind: 'done'; ins: Instruction }
   | { kind: 'error'; message: string };
 
-export function ImportInstruction({ setId }: { setId: string }) {
+export function ImportInstruction({ setId, shared }: { setId: string; shared?: boolean }) {
   const set = useData(async () => (await storePromise).sets.get(setId), [setId]);
   const existing = useData(async () => (await storePromise).instructions.where('setId', setId), [setId]);
   const [title, setTitle] = useState('');
   const [state, setState] = useState<State>({ kind: 'idle' });
   const abortRef = useRef<AbortController | null>(null);
 
+  const [sharedLeft, setSharedLeft] = useState(0);
+  const sharedKeyRef = useRef<string | null>(null);
+
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  // Über „Teilen“ empfangene PDF: sofort verarbeiten
+  const sharedStartedRef = useRef(false);
+  const startShared = async () => {
+    sharedStartedRef.current = true;
+    const { files } = await getShared();
+    if (!files.length) return;
+    const f = await takeSharedFile(files[0].key);
+    if (!f) return;
+    sharedKeyRef.current = files[0].key;
+    start(f);
+  };
+  useEffect(() => {
+    if (shared && set && existing && !sharedStartedRef.current) startShared();
+  }, [shared, set, existing]);
 
   const start = async (file: File | undefined) => {
     if (!file) return;
@@ -67,6 +86,11 @@ export function ImportInstruction({ setId }: { setId: string }) {
       await s.instructions.put(ins);
       if (set && set.status === 'ovp') await s.sets.put({ ...set, status: 'im-bau', updatedAt: now });
       notifyChange();
+      if (sharedKeyRef.current) {
+        await removeShared(sharedKeyRef.current);
+        sharedKeyRef.current = null;
+        setSharedLeft((await getShared()).files.length);
+      }
       setState({ kind: 'done', ins });
     } catch (e) {
       if ((e as Error)?.name === 'AbortError') {
@@ -172,6 +196,18 @@ export function ImportInstruction({ setId }: { setId: string }) {
                   : 'keine Schrittnummern gefunden, Anzeige seitenweise'}
             </p>
             <div class="btn-col">
+              {sharedLeft > 0 && (
+                <button
+                  class="btn btn-secondary btn-wide"
+                  onClick={() => {
+                    setTitle('');
+                    setState({ kind: 'idle' });
+                    startShared();
+                  }}
+                >
+                  <Icon name="upload" /> Nächste geteilte Datei ({sharedLeft} übrig)
+                </button>
+              )}
               <button class="btn btn-primary btn-wide" onClick={() => navigate(`/bauen/${state.ins.id}`, true)}>
                 <Icon name="play" /> Jetzt bauen
               </button>
