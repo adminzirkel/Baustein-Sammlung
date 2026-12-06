@@ -1,7 +1,7 @@
 // Test des Abgleichs mit zwei simulierten Geräten und einem nachgebauten Server.
 // Ausführen: npm run test:sync
 declare const process: { exit(code: number): never };
-import { deleteSetDeep, memoryStore, storePromise, type Store } from '../src/lib/db';
+import { deleteSetDeep, getSettings, memoryStore, saveSettings, storePromise, type Store } from '../src/lib/db';
 import { pendingCount, syncOnce, type Remote, type RemoteRow } from '../src/lib/sync';
 import type { BrickSet, Instruction } from '../src/types';
 
@@ -217,6 +217,50 @@ async function main() {
   server.push([{ kind: 'set', id: 'set-x', data: { id: 'anders', updatedAt: 1 }, updated_at: tick(), deleted: false }]);
   await syncOnce(A, rA);
   check(!(await A.sets.get('set-x')) && !(await A.sets.get('anders')), 'kaputter Datensatz nicht übernommen');
+
+  console.log('11. Teilelisten werden abgeglichen und mit dem Set gelöscht');
+  await A.sets.put(makeSet('set-3', 'Bahnhof', { setNumber: '60335' }));
+  const lots = [{ part: '3001', name: 'Brick 2 x 4', colorId: 4, color: 'Red', rgb: 'C91A09', qty: 12, spare: 1 }];
+  await A.parts.put({ id: 'set-3', setId: 'set-3', source: 'rebrickable', setNum: '60335-1', lots, alternates: [{ setNum: 'MOC-1', name: 'Tram', pieces: 300 }], fetchedAt: tick(), updatedAt: tick() });
+  await syncOnce(A, rA);
+  await syncOnce(B, rB);
+  const pl = await B.parts.get('set-3');
+  check(pl?.lots[0]?.qty === 12 && pl?.alternates?.[0]?.name === 'Tram', 'Teileliste samt Bauideen auf B');
+  await deleteSetDeep('set-3');
+  check(!(await A.parts.get('set-3')), 'Teileliste auf A mit dem Set gelöscht');
+  await syncOnce(A, rA);
+  await syncOnce(B, rB);
+  check(!(await B.parts.get('set-3')) && !(await B.sets.get('set-3')), 'auf B ebenfalls gelöscht');
+
+  console.log('12. Rebrickable-Schlüssel wird übernommen und abgeglichen');
+  await A.kv.put({ id: 'settings', value: { unifyBackground: false, skipInfoPages: true, rebrickableKey: 'alt-schluessel' } });
+  let st = await getSettings();
+  check(st.rebrickableKey === 'alt-schluessel' && st.unifyBackground === false, 'alter Schlüssel wird weiter gefunden');
+  check(!('rebrickableKey' in ((await A.kv.get('settings'))!.value as object)), 'Schlüssel aus Geräte-Einstellungen entfernt');
+  check((await A.prefs.get('main'))?.rebrickableKey === 'alt-schluessel', 'Schlüssel in abgeglichenen Einstellungen');
+  await syncOnce(A, rA);
+  await syncOnce(B, rB);
+  check((await B.prefs.get('main'))?.rebrickableKey === 'alt-schluessel', 'Schlüssel auf B angekommen');
+  await B.prefs.put({ id: 'main', rebrickableKey: 'neu-schluessel', updatedAt: tick() });
+  await syncOnce(B, rB);
+  await syncOnce(A, rA);
+  st = await getSettings();
+  check(st.rebrickableKey === 'neu-schluessel' && st.skipInfoPages === true, 'neuer Schlüssel auf A, Geräte-Einstellungen bleiben');
+  await saveSettings({ unifyBackground: true });
+  check((await pendingCount(A)) === 0, 'Geräte-Einstellung ändern löst keinen Abgleich aus');
+  await saveSettings({ rebrickableKey: undefined });
+  check((await getSettings()).rebrickableKey === undefined && (await pendingCount(A)) === 1, 'Schlüssel entfernen wird abgeglichen');
+  await syncOnce(A, rA);
+  await syncOnce(B, rB);
+  check((await B.prefs.get('main'))?.rebrickableKey === undefined, 'Schlüssel auch auf B entfernt');
+
+  console.log('13. Ungültige Einstellungen und Teilelisten werden ignoriert');
+  server.push([
+    { kind: 'settings', id: 'anders', data: { id: 'anders', updatedAt: tick() }, updated_at: tick(), deleted: false },
+    { kind: 'parts', id: 'p-x', data: { id: 'p-x', setId: 'p-x', lots: 'kaputt', updatedAt: tick() }, updated_at: tick(), deleted: false },
+  ]);
+  await syncOnce(A, rA);
+  check(!(await A.prefs.get('anders')) && !(await A.parts.get('p-x')), 'nicht übernommen');
 
   console.log(failures ? `\n${failures} Fehler` : '\nAlle Tests bestanden');
   if (failures) process.exit(1);

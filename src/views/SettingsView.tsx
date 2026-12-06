@@ -86,10 +86,11 @@ export function SettingsView() {
       </section>
 
       <section class="section">
-        <h3 class="section-title">Set-Daten für LEGO und Duplo</h3>
+        <h3 class="section-title">Set-Daten und Teilelisten für LEGO und Duplo</h3>
         <p class="muted">
-          Name, Teilezahl, Jahr und Bild kommen von Rebrickable. Dafür brauchst du einen kostenlosen API-Schlüssel: Konto
-          auf rebrickable.com anlegen, dann unter Profil → Einstellungen → API einen Schlüssel erzeugen.
+          Name, Teilezahl, Jahr, Bild, Teileliste und alternative Modelle kommen von Rebrickable. Dafür brauchst du einen
+          kostenlosen API-Schlüssel: Konto auf rebrickable.com anlegen, dann unter Profil → Einstellungen → API einen
+          Schlüssel erzeugen. Mit Online-Konto reicht es, ihn auf einem Gerät einzutragen.
         </p>
         <form
           class="field-row"
@@ -122,6 +123,18 @@ export function SettingsView() {
       </section>
 
       <section class="section">
+        <h3 class="section-title">Hersteller</h3>
+        <a class="source" href="#/hersteller">
+          <Icon name="factory" />
+          <span>
+            <strong>Hersteller verwalten</strong>
+            <small class="muted">Woher Set-Daten und Anleitungen kommen, eigene Hersteller ergänzen</small>
+          </span>
+          <Icon name="next" />
+        </a>
+      </section>
+
+      <section class="section">
         <h3 class="section-title">Speicher</h3>
         <p>
           {storage.usage != null
@@ -150,7 +163,14 @@ export function SettingsView() {
             per Sicherheitsregel an dein Konto gebunden.
           </li>
           <li>PDF-Anleitungen werden nie hochgeladen.</li>
-          <li>Der Rebrickable-Schlüssel wird nur lokal gespeichert und nur an rebrickable.com gesendet.</li>
+          <li>
+            Der Rebrickable-Schlüssel wird nur an rebrickable.com gesendet. Mit Online-Konto wird er wie deine Sets in deiner
+            Datenbank abgeglichen, damit er auf allen Geräten da ist.
+          </li>
+          <li>
+            „In der App suchen“ schickt Hersteller, Setnummer und Setname an deine Supabase-Funktion und von dort an den
+            Suchdienst Tavily. Übernommene PDFs lädt diese Funktion direkt von der gefundenen Seite.
+          </li>
         </ul>
         <p class="muted small">Version {APP_VERSION}</p>
       </section>
@@ -158,4 +178,4 @@ export function SettingsView() {
   );
 }
 
-const APP_VERSION = '0.3.0';
+const APP_VERSION = '0.4.0';

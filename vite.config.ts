@@ -56,6 +56,19 @@ export default defineConfig(({ mode }) => {
             maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
             importScripts: ['share-target-sw.js'],
             globIgnores: ['share-target-sw.js'],
+            // Set- und Teilebilder von Rebrickable auch offline anzeigen. Der Bildserver sendet keine CORS-Header,
+            // die Antworten sind „opak“ und zählen beim Speicherplatz übergroß – daher begrenzt und bei Platzmangel geleert.
+            runtimeCaching: [
+              {
+                urlPattern: ({ url }) => url.hostname === 'cdn.rebrickable.com',
+                handler: 'CacheFirst',
+                options: {
+                  cacheName: 'rebrickable-bilder',
+                  expiration: { maxEntries: 600, maxAgeSeconds: 60 * 24 * 3600, purgeOnQuotaError: true },
+                  cacheableResponse: { statuses: [0, 200] },
+                },
+              },
+            ],
           },
         }),
     ],

@@ -1,8 +1,9 @@
 import { useState } from 'preact/hooks';
-import { BrandBadge, Icon, confirmDialog, toast, BrickRow } from '../components/ui';
+import { BrandBadge, Icon, TopBar, confirmDialog, toast } from '../components/ui';
 import { useCatalog } from '../lib/catalog';
 import { notifyChange, storePromise } from '../lib/db';
 import { useData } from '../lib/hooks';
+import { back } from '../lib/router';
 import { uuid } from '../lib/util';
 import type { BrickScale } from '../types';
 
@@ -42,13 +43,8 @@ export function Manufacturers() {
 
   return (
     <div class="view">
-      <header class="hero">
-        <div>
-          <BrickRow />
-          <h1>Hersteller</h1>
-          <p class="hero-sub">Wo es Set-Daten und Bauanleitungen gibt</p>
-        </div>
-      </header>
+      <TopBar title="Hersteller" onBack={() => back('/einstellungen')} />
+      <p class="muted small pad">Wo es Set-Daten und Bauanleitungen gibt – und eigene Hersteller ergänzen.</p>
       <ul class="maker-list">
         {catalog.map((m) => (
           <li class="maker">

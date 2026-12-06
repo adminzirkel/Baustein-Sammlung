@@ -37,6 +37,8 @@ const PATHS: Record<string, string> = {
   copy: 'M9 9h11v11H9zM5 15V4h11',
   logout: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',
   restart: 'M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5',
+  bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z',
+  brick: 'M3 11h18v8H3zM6 11V8h4v3M14 11V8h4v3',
 };
 
 export function Icon({ name, size = 22 }: { name: keyof typeof PATHS | string; size?: number }) {

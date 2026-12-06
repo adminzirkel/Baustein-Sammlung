@@ -3,6 +3,7 @@ import { Icon, TopBar, toast } from '../components/ui';
 import { pick, useCatalog } from '../lib/catalog';
 import { getSettings, notifyChange, storePromise } from '../lib/db';
 import { useFileUrl } from '../lib/hooks';
+import { loadPartsInBackground } from '../lib/parts';
 import { RebrickableError, lookupSet } from '../lib/rebrickable';
 import { back, navigate } from '../lib/router';
 import { downscaleImage, uuid } from '../lib/util';
@@ -122,6 +123,8 @@ export function SetForm({ id, fromShare }: { id?: string; fromShare?: boolean })
     await s.sets.put(rec);
     notifyChange();
     setBusy(false);
+    // Teileliste und Bauideen im Hintergrund holen (LEGO/Duplo mit Schlüssel)
+    void loadPartsInBackground(rec, m);
     navigate(fromShare ? `/set/${rec.id}/anleitung/geteilt` : `/set/${rec.id}`, true);
   };
 

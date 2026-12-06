@@ -109,6 +109,54 @@ export interface CustomManufacturer {
   updatedAt: number;
 }
 
+/** Ein Teileposten: ein Teil in einer Farbe. */
+export interface PartLot {
+  /** Teilenummer bei Rebrickable, z. B. "3001" */
+  part: string;
+  name: string;
+  colorId: number;
+  color: string;
+  /** Farbe als Hex ohne #, z. B. "C91A09" */
+  rgb: string;
+  trans?: boolean;
+  qty: number;
+  /** Ersatzteile (liegen im Set zusätzlich bei) */
+  spare?: number;
+  img?: string;
+  /** Kategorie-ID bei Rebrickable */
+  cat?: number;
+}
+
+/** Alternatives Modell aus den Teilen eines Sets (Bauidee). */
+export interface AltModel {
+  setNum: string;
+  name: string;
+  pieces: number;
+  year?: number;
+  img?: string;
+  url?: string;
+  designer?: string;
+}
+
+/** Teileliste eines Sets (ID = Set-ID). */
+export interface PartsList {
+  id: string;
+  setId: string;
+  source: 'rebrickable';
+  setNum: string;
+  lots: PartLot[];
+  alternates?: AltModel[];
+  fetchedAt: number;
+  updatedAt: number;
+}
+
+/** Einstellungen, die zwischen den Geräten abgeglichen werden. */
+export interface SyncedSettings {
+  id: 'main';
+  rebrickableKey?: string;
+  updatedAt: number;
+}
+
 export interface Settings {
   rebrickableKey?: string;
   unifyBackground: boolean;

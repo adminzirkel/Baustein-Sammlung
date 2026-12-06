@@ -7,7 +7,7 @@
 // hochgeladen werden muss. Der Abgleich selbst schreibt über `raw`, damit
 // heruntergeladene Daten nicht wieder in der Ausgangsliste landen.
 import Dexie, { type Table as DexieTable } from 'dexie';
-import type { BrickSet, CustomManufacturer, Instruction, Settings, StoredFile } from '../types';
+import type { BrickSet, CustomManufacturer, Instruction, PartsList, Settings, StoredFile, SyncedSettings } from '../types';
 import { DEFAULT_SETTINGS } from '../types';
 
 export interface Table<T extends { id: string }> {
@@ -24,7 +24,7 @@ interface KV {
 }
 
 /** Synchronisierte Datensatzarten (entspricht `records.kind` online). */
-export type SyncKind = 'set' | 'instruction' | 'manufacturer';
+export type SyncKind = 'set' | 'instruction' | 'manufacturer' | 'parts' | 'settings';
 /** Ausgangsliste: zusätzlich Fotos, die online gelöscht werden müssen. */
 export type OutboxKind = SyncKind | 'photo-del';
 
@@ -47,6 +47,8 @@ class AppDexie extends Dexie {
   manufacturers!: DexieTable<CustomManufacturer, string>;
   kv!: DexieTable<KV, string>;
   outbox!: DexieTable<OutboxEntry, string>;
+  parts!: DexieTable<PartsList, string>;
+  prefs!: DexieTable<SyncedSettings, string>;
   constructor() {
     super('baustein-sammlung');
     this.version(1).stores({
@@ -58,6 +60,10 @@ class AppDexie extends Dexie {
     });
     this.version(2).stores({
       outbox: 'id, kind',
+    });
+    this.version(3).stores({
+      parts: 'id, setId',
+      prefs: 'id',
     });
   }
 }
@@ -96,6 +102,8 @@ interface RawTables {
   manufacturers: Table<CustomManufacturer>;
   kv: Table<KV>;
   outbox: Table<OutboxEntry>;
+  parts: Table<PartsList>;
+  prefs: Table<SyncedSettings>;
 }
 
 export interface Store {
@@ -104,6 +112,9 @@ export interface Store {
   instructions: Table<Instruction>;
   files: Table<StoredFile>;
   manufacturers: Table<CustomManufacturer>;
+  parts: Table<PartsList>;
+  /** Abgeglichene Einstellungen (Rebrickable-Schlüssel) */
+  prefs: Table<SyncedSettings>;
   kv: Table<KV>;
   /** Direkter Zugriff ohne Vermerk in der Ausgangsliste (nur für den Abgleich) */
   raw: RawTables;
@@ -169,6 +180,8 @@ function buildStore(persistent: boolean, raw: RawTables): Store {
     instructions: tracked(raw, 'instruction', raw.instructions),
     files: trackedFiles(raw),
     manufacturers: tracked(raw, 'manufacturer', raw.manufacturers),
+    parts: tracked(raw, 'parts', raw.parts),
+    prefs: tracked(raw, 'settings', raw.prefs),
     kv: raw.kv,
     raw,
   };
@@ -182,6 +195,8 @@ export function memoryStore(): Store {
     manufacturers: memoryTable(),
     kv: memoryTable(),
     outbox: memoryTable(),
+    parts: memoryTable(),
+    prefs: memoryTable(),
   });
 }
 
@@ -197,6 +212,8 @@ async function openStore(): Promise<Store> {
       manufacturers: dexieTable(d.manufacturers),
       kv: dexieTable(d.kv),
       outbox: dexieTable(d.outbox),
+      parts: dexieTable(d.parts),
+      prefs: dexieTable(d.prefs),
     });
   } catch (err) {
     console.warn('IndexedDB nicht verfügbar, Daten werden nur vorübergehend gespeichert', err);
@@ -217,16 +234,31 @@ export function notifyChange() {
   for (const fn of listeners) fn();
 }
 
+// Gerätebezogene Einstellungen liegen in kv, der Rebrickable-Schlüssel wird abgeglichen (prefs).
 export async function getSettings(): Promise<Settings> {
   const s = await storePromise;
   const row = await s.kv.get('settings');
-  return { ...DEFAULT_SETTINGS, ...((row?.value as Partial<Settings>) ?? {}) };
+  const local = { ...((row?.value as Partial<Settings>) ?? {}) };
+  const synced = await s.prefs.get('main');
+  if (local.rebrickableKey !== undefined) {
+    // Schlüssel aus älteren Versionen einmalig in die abgeglichenen Einstellungen übernehmen
+    if (!synced?.rebrickableKey) await s.prefs.put({ id: 'main', rebrickableKey: local.rebrickableKey, updatedAt: Date.now() });
+    const { rebrickableKey: _old, ...rest } = local;
+    await s.kv.put({ id: 'settings', value: rest });
+    return { ...DEFAULT_SETTINGS, ...rest, rebrickableKey: synced?.rebrickableKey || local.rebrickableKey };
+  }
+  return { ...DEFAULT_SETTINGS, ...local, rebrickableKey: synced?.rebrickableKey };
 }
 
 export async function saveSettings(patch: Partial<Settings>): Promise<Settings> {
   const s = await storePromise;
-  const next = { ...(await getSettings()), ...patch };
-  await s.kv.put({ id: 'settings', value: next });
+  const current = await getSettings();
+  const next = { ...current, ...patch };
+  const { rebrickableKey, ...local } = next;
+  await s.kv.put({ id: 'settings', value: local });
+  if ('rebrickableKey' in patch && rebrickableKey !== current.rebrickableKey) {
+    await s.prefs.put({ id: 'main', rebrickableKey, updatedAt: Date.now() });
+  }
   notifyChange();
   return next;
 }
@@ -240,6 +272,7 @@ export async function deleteSetDeep(id: string) {
     await s.instructions.delete(ins.id);
   }
   if (set?.imageFileId) await s.files.delete(set.imageFileId);
+  if (await s.parts.get(id)) await s.parts.delete(id);
   await s.sets.delete(id);
   notifyChange();
 }

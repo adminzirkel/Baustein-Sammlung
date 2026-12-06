@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { BrandBadge, Icon, Progress, Sheet, TopBar, confirmDialog, toast } from '../components/ui';
 import { searchSources } from '../lib/search';
 import { FinderPanel } from './FinderPanel';
+import { SetPartsSection } from './SetParts';
 import { pick, useCatalog } from '../lib/catalog';
 import { deleteInstruction, deleteSetDeep, notifyChange, storePromise } from '../lib/db';
 import { useData, useFileUrl } from '../lib/hooks';
@@ -288,6 +289,8 @@ export function SetDetail({ id }: { id: string }) {
           </div>
         </div>
       </Sheet>
+
+      <SetPartsSection set={set} m={m} />
 
       {set.notes && (
         <section class="section">

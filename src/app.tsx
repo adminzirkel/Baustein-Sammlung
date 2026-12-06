@@ -1,9 +1,11 @@
 import { Icon, Overlays } from './components/ui';
+import { BricksView } from './views/BricksView';
 import { match, useRoute } from './lib/router';
 import { ImportInstruction } from './views/ImportInstruction';
 import { Manufacturers } from './views/Manufacturers';
 import { SetDetail } from './views/SetDetail';
 import { SetForm } from './views/SetForm';
+import { SetParts } from './views/SetParts';
 import { SetList } from './views/SetList';
 import { SettingsView } from './views/SettingsView';
 import { ShareReceive } from './views/ShareReceive';
@@ -18,9 +20,11 @@ function Page({ path }: { path: string }) {
   if ((p = match('/set/:id/anleitung/geteilt', path))) return <ImportInstruction setId={p.id} shared key={'g' + p.id} />;
   if ((p = match('/set/:id/bearbeiten', path))) return <SetForm id={p.id} key={p.id} />;
   if ((p = match('/set/:id/anleitung', path))) return <ImportInstruction setId={p.id} />;
+  if ((p = match('/set/:id/teile', path))) return <SetParts id={p.id} key={p.id} />;
   if ((p = match('/set/:id', path))) return <SetDetail id={p.id} />;
   if ((p = match('/bauen/:id', path))) return <StepViewer id={p.id} key={p.id} />;
   if ((p = match('/korrigieren/:id', path))) return <StepEditor id={p.id} key={p.id} />;
+  if (match('/steine', path)) return <BricksView />;
   if (match('/hersteller', path)) return <Manufacturers />;
   if (match('/einstellungen', path)) return <SettingsView />;
   return <SetList />;
@@ -28,7 +32,7 @@ function Page({ path }: { path: string }) {
 
 const TABS = [
   { path: '/', label: 'Sammlung', icon: 'grid' },
-  { path: '/hersteller', label: 'Hersteller', icon: 'factory' },
+  { path: '/steine', label: 'Steine', icon: 'brick' },
   { path: '/einstellungen', label: 'Einstellungen', icon: 'gear' },
 ];
 

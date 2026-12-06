@@ -52,13 +52,14 @@ const PULL_LIMIT = 500;
 const PUSH_BATCH = 100;
 /** Sicherheitsabstand beim Herunterladen: kurz zuvor geschriebene, später bestätigte Daten nicht verpassen */
 const OVERLAP_MS = 2 * 60 * 1000;
-const KINDS: SyncKind[] = ['set', 'instruction', 'manufacturer'];
+const KINDS: SyncKind[] = ['set', 'instruction', 'manufacturer', 'parts', 'settings'];
 
 type AnyRecord = { id: string; updatedAt: number };
 
 function table(store: Store, kind: SyncKind) {
   const r = store.raw;
-  return (kind === 'set' ? r.sets : kind === 'instruction' ? r.instructions : r.manufacturers) as unknown as {
+  const t = { set: r.sets, instruction: r.instructions, manufacturer: r.manufacturers, parts: r.parts, settings: r.prefs }[kind];
+  return t as unknown as {
     get(id: string): Promise<AnyRecord | undefined>;
     put(v: AnyRecord): Promise<void>;
     delete(id: string): Promise<void>;
@@ -95,6 +96,8 @@ function isRecord(kind: SyncKind, id: string, data: unknown): data is AnyRecord 
   if (d.id !== id || typeof d.updatedAt !== 'number') return false;
   if (kind === 'set') return typeof d.name === 'string' && typeof d.manufacturerId === 'string';
   if (kind === 'instruction') return typeof d.setId === 'string' && Array.isArray(d.pages) && typeof d.fileId === 'string';
+  if (kind === 'parts') return typeof d.setId === 'string' && Array.isArray(d.lots);
+  if (kind === 'settings') return id === 'main' && (d.rebrickableKey === undefined || typeof d.rebrickableKey === 'string');
   return typeof d.name === 'string';
 }
 
