@@ -70,3 +70,16 @@ export function numberHints(...texts: string[]): string[] {
   for (const t of texts) for (const m of t.matchAll(/\d{4,7}/g)) out.add(m[0]);
   return [...out];
 }
+
+/** Eine Datei so ablegen, als wäre sie geteilt worden (für „Übernehmen“ aus der Suche). */
+export async function putSharedFile(file: File): Promise<boolean> {
+  const cache = await open();
+  if (!cache) return false;
+  for (const req of await cache.keys()) await cache.delete(req);
+  await cache.put(
+    base() + '0',
+    new Response(file, { headers: { 'Content-Type': 'application/pdf', 'X-Filename': encodeURIComponent(file.name) } }),
+  );
+  return true;
+}
+

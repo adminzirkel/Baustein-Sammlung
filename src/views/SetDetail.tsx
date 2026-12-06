@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { BrandBadge, Icon, Progress, Sheet, TopBar, confirmDialog, toast } from '../components/ui';
 import { searchSources } from '../lib/search';
+import { FinderPanel } from './FinderPanel';
 import { pick, useCatalog } from '../lib/catalog';
 import { deleteInstruction, deleteSetDeep, notifyChange, storePromise } from '../lib/db';
 import { useData, useFileUrl } from '../lib/hooks';
@@ -258,6 +259,8 @@ export function SetDetail({ id }: { id: string }) {
 
       <Sheet open={searchOpen} onClose={() => setSearchOpen(false)} title="Anleitung suchen">
         <div class="sheet-body">
+          {searchOpen && <FinderPanel m={m} set={set} onDone={() => setSearchOpen(false)} />}
+          <h3 class="sheet-sub">Selbst suchen</h3>
           <ul class="source-list">
             {sources.map((src) => (
               <li>

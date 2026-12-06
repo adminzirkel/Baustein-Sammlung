@@ -277,6 +277,16 @@ export async function verifyTotp(code: string, factorId?: string) {
   await refresh();
 }
 
+/** Zugangstoken der aktuellen Sitzung (nur mit Authenticator-Code), sonst null. */
+export async function getAccessToken(): Promise<string | null> {
+  if (state.phase !== 'bereit') return null;
+  const c = await client();
+  const {
+    data: { session },
+  } = await c.auth.getSession();
+  return session?.access_token ?? null;
+}
+
 // --- Abgleich ---
 function makeRemote(c: SupabaseClient, uid: string): Remote {
   const bucket = () => c.storage.from('photos');
