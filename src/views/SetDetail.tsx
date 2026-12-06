@@ -2,6 +2,8 @@ import { useState } from 'preact/hooks';
 import { BrandBadge, Icon, Progress, Sheet, TopBar, confirmDialog, toast } from '../components/ui';
 import { searchSources } from '../lib/search';
 import { FinderPanel } from './FinderPanel';
+import { requestInfoLookup } from './SetForm';
+import { consumeAutoSearch } from '../lib/finder';
 import { SetPartsSection } from './SetParts';
 import { pick, useCatalog } from '../lib/catalog';
 import { deleteInstruction, deleteSetDeep, notifyChange, storePromise } from '../lib/db';
@@ -31,6 +33,8 @@ export function SetDetail({ id }: { id: string }) {
   const photo = useFileUrl(data?.set?.imageFileId);
   const [imgFailed, setImgFailed] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  // Gerade angelegt? Dann sucht die Anleitungssuche sofort (einmalig)
+  const [autoSearch] = useState(() => consumeAutoSearch(id));
 
   if (!data) return <div class="loading">Lade …</div>;
   const { set, ins, missing } = data;
@@ -117,7 +121,7 @@ export function SetDetail({ id }: { id: string }) {
       />
       <div class="detail-hero">
         {img && !imgFailed ? (
-          <img src={img} alt={set.name} onError={() => setImgFailed(true)} />
+          <img src={img} alt={set.name} referrerpolicy="no-referrer" onError={() => setImgFailed(true)} />
         ) : (
           <div class="detail-hero-empty">
             <BrandBadge m={m} large />
@@ -132,6 +136,17 @@ export function SetDetail({ id }: { id: string }) {
           {set.setNumber && <span class="muted">· {set.setNumber}</span>}
         </div>
         <h2 class="detail-title">{set.name}</h2>
+        {set.setNumber && (set.pieces == null || (!set.imageUrl && !set.imageFileId)) && (
+          <button
+            class="btn btn-secondary btn-small fill-btn"
+            onClick={() => {
+              requestInfoLookup(set.id);
+              navigate(`/set/${set.id}/bearbeiten`);
+            }}
+          >
+            <Icon name="search" size={18} /> Fehlende Daten ergänzen
+          </button>
+        )}
         <dl class="facts">
           {set.pieces != null && (
             <div>
@@ -179,11 +194,7 @@ export function SetDetail({ id }: { id: string }) {
 
       <section class="section">
         <h3 class="section-title">Bauanleitungen</h3>
-        {ins.length === 0 && (
-          <p class="muted">
-            Noch keine Anleitung. Lade die PDF herunter (z. B. über „Online suchen“) und füge sie hier hinzu.
-          </p>
-        )}
+        {ins.length === 0 && <FinderPanel m={m} set={set} inline auto={autoSearch} onDone={() => undefined} />}
         <ul class="ins-list">
           {ins.map((i) => {
             const steps = flattenSteps(i);
@@ -260,7 +271,7 @@ export function SetDetail({ id }: { id: string }) {
 
       <Sheet open={searchOpen} onClose={() => setSearchOpen(false)} title="Anleitung suchen">
         <div class="sheet-body">
-          {searchOpen && <FinderPanel m={m} set={set} onDone={() => setSearchOpen(false)} />}
+          {searchOpen && ins.length > 0 && <FinderPanel m={m} set={set} onDone={() => setSearchOpen(false)} />}
           <h3 class="sheet-sub">Selbst suchen</h3>
           <ul class="source-list">
             {sources.map((src) => (

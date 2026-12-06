@@ -1,36 +1,18 @@
 // Teilelisten der Sets laden und zu einer Steine-Übersicht zusammenfassen.
-import type { Manufacturer } from "../data/manufacturers";
-import type {
-  AltModel,
-  BrickSet,
-  PartLot,
-  PartsList,
-  SetStatus,
-} from "../types";
-import { getSettings, notifyChange, storePromise } from "./db";
-import {
-  RebrickableError,
-  fetchAlternates,
-  fetchCategories,
-  fetchSetParts,
-  toSetNum,
-} from "./rebrickable";
+import type { Manufacturer } from '../data/manufacturers';
+import type { AltModel, BrickSet, PartLot, PartsList, SetStatus } from '../types';
+import { getSettings, notifyChange, storePromise } from './db';
+import { RebrickableError, fetchAlternates, fetchCategories, fetchSetParts, toSetNum } from './rebrickable';
 
 /** Für welche Sets es automatische Teilelisten gibt (Rebrickable kennt LEGO und Duplo). */
 export function partsAvailable(set: BrickSet, m: Manufacturer): boolean {
-  return m.dataSource === "rebrickable" && !!set.setNumber.trim();
+  return m.dataSource === 'rebrickable' && !!set.setNumber.trim();
 }
 
 /** Teileliste und Bauideen eines Sets laden und speichern. */
-export async function loadParts(
-  set: BrickSet,
-  key?: string,
-): Promise<PartsList> {
+export async function loadParts(set: BrickSet, key?: string): Promise<PartsList> {
   const k = key ?? (await getSettings()).rebrickableKey;
-  if (!k)
-    throw new RebrickableError(
-      "Für Teilelisten wird ein kostenloser Rebrickable-Schlüssel benötigt (Einstellungen).",
-    );
+  if (!k) throw new RebrickableError('Für Teilelisten wird ein kostenloser Rebrickable-Schlüssel benötigt (Einstellungen).');
   const setNum = toSetNum(set.setNumber);
   const lots = await fetchSetParts(setNum, k);
   let alternates: AltModel[] = [];
@@ -45,7 +27,7 @@ export async function loadParts(
   const list: PartsList = {
     id: set.id,
     setId: set.id,
-    source: "rebrickable",
+    source: 'rebrickable',
     setNum,
     lots,
     alternates,
@@ -79,10 +61,7 @@ export async function loadMissingParts(
   signal?: AbortSignal,
 ): Promise<{ loaded: number; failed: { set: BrickSet; error: string }[] }> {
   const { rebrickableKey } = await getSettings();
-  if (!rebrickableKey)
-    throw new RebrickableError(
-      "Für Teilelisten wird ein kostenloser Rebrickable-Schlüssel benötigt (Einstellungen).",
-    );
+  if (!rebrickableKey) throw new RebrickableError('Für Teilelisten wird ein kostenloser Rebrickable-Schlüssel benötigt (Einstellungen).');
   const s = await storePromise;
   const todo: BrickSet[] = [];
   for (const { set, m } of sets) {
@@ -99,7 +78,7 @@ export async function loadMissingParts(
       await loadParts(todo[i], rebrickableKey);
       loaded++;
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "Fehler";
+      const msg = e instanceof Error ? e.message : 'Fehler';
       if (/ungültig/.test(msg)) throw e;
       failed.push({ set: todo[i], error: msg });
     }
@@ -122,12 +101,9 @@ export interface Inventory {
 }
 
 /** Sets, deren Steine frei zum Bauen sind. */
-export const FREE_STATUS: SetStatus[] = ["zerlegt"];
+export const FREE_STATUS: SetStatus[] = ['zerlegt'];
 
-export function mergeInventory(
-  lists: PartsList[],
-  setIds?: Set<string>,
-): Inventory {
+export function mergeInventory(lists: PartsList[], setIds?: Set<string>): Inventory {
   const map = new Map<string, MergedLot>();
   let totalQty = 0;
   let setCount = 0;
@@ -148,9 +124,7 @@ export function mergeInventory(
       totalQty += lot.qty;
     }
   }
-  const lots = [...map.values()].sort(
-    (a, b) => b.qty - a.qty || a.name.localeCompare(b.name),
-  );
+  const lots = [...map.values()].sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name));
   return { lots, totalQty, setCount };
 }
 
@@ -190,14 +164,12 @@ export function topColors(
 }
 
 // --- Kategorien (pro Gerät zwischengespeichert, nicht abgeglichen) ---
-const CAT_KEY = "rb-categories";
+const CAT_KEY = 'rb-categories';
 const CAT_MAX_AGE = 30 * 24 * 3600 * 1000;
 
 export async function getCategories(): Promise<Record<number, string>> {
   const s = await storePromise;
-  const row = (await s.kv.get(CAT_KEY))?.value as
-    | { at: number; map: Record<number, string> }
-    | undefined;
+  const row = (await s.kv.get(CAT_KEY))?.value as { at: number; map: Record<number, string> } | undefined;
   if (row && Date.now() - row.at < CAT_MAX_AGE) return row.map;
   const { rebrickableKey } = await getSettings();
   if (!rebrickableKey) return row?.map ?? {};
@@ -212,113 +184,113 @@ export async function getCategories(): Promise<Record<number, string>> {
 
 // Deutsche Namen für die häufigsten Kategorien und Farben (Rebrickable liefert Englisch).
 const CAT_DE: Record<string, string> = {
-  Bricks: "Steine",
-  "Bricks Sloped": "Dachsteine",
-  "Bricks Curved": "Bogensteine",
-  "Bricks Round and Cones": "Runde Steine & Kegel",
-  "Bricks Special": "Spezialsteine",
-  "Bricks Wedged": "Keilsteine",
-  Plates: "Platten",
-  "Plates Round Curved and Dishes": "Runde Platten",
-  "Plates Special": "Spezialplatten",
-  "Plates Angled": "Schräge Platten",
-  Tiles: "Fliesen",
-  "Tiles Round and Curved": "Runde Fliesen",
-  "Tiles Special": "Spezialfliesen",
-  "Tiles Printed": "Bedruckte Fliesen",
-  Baseplates: "Grundplatten",
-  "Windows and Doors": "Fenster & Türen",
-  "Minifig Accessories": "Minifiguren-Zubehör",
-  "Minifig Heads": "Minifiguren-Köpfe",
-  "Minifig Upper Body": "Minifiguren-Oberkörper",
-  "Minifig Lower Body": "Minifiguren-Beine",
-  "Minifig Headwear": "Minifiguren-Kopfbedeckung",
-  Plants: "Pflanzen",
-  "Hinges, Arms and Turntables": "Scharniere & Drehteller",
-  Wheels: "Räder",
-  "Wheels and Tyres": "Räder & Reifen",
-  Tyres: "Reifen",
-  "Technic Beams": "Technic-Balken",
-  "Technic Pins": "Technic-Pins",
-  "Technic Axles": "Technic-Achsen",
-  "Technic Connectors": "Technic-Verbinder",
-  "Technic Gears": "Technic-Zahnräder",
-  "Technic Bushes": "Technic-Buchsen",
-  "Technic Bricks": "Technic-Steine",
-  "Technic Panels": "Technic-Paneele",
-  Panels: "Paneele",
-  "Bars, Ladders and Fences": "Stangen, Leitern & Zäune",
-  "Transportation - Land": "Fahrzeugteile",
-  Supports: "Stützen",
-  Containers: "Behälter",
-  Flags: "Fahnen",
-  "Flags, Signs, Plastics and Cloth": "Fahnen, Schilder & Stoff",
-  Stickers: "Aufkleber",
-  "Clips and Bars": "Clips & Stangen",
-  Duplo: "Duplo",
-  "Duplo, Quatro and Primo": "Duplo",
-  Rock: "Felsen",
-  "Non-LEGO": "Fremdteile",
-  Other: "Sonstiges",
+  Bricks: 'Steine',
+  'Bricks Sloped': 'Dachsteine',
+  'Bricks Curved': 'Bogensteine',
+  'Bricks Round and Cones': 'Runde Steine & Kegel',
+  'Bricks Special': 'Spezialsteine',
+  'Bricks Wedged': 'Keilsteine',
+  Plates: 'Platten',
+  'Plates Round Curved and Dishes': 'Runde Platten',
+  'Plates Special': 'Spezialplatten',
+  'Plates Angled': 'Schräge Platten',
+  Tiles: 'Fliesen',
+  'Tiles Round and Curved': 'Runde Fliesen',
+  'Tiles Special': 'Spezialfliesen',
+  'Tiles Printed': 'Bedruckte Fliesen',
+  Baseplates: 'Grundplatten',
+  'Windows and Doors': 'Fenster & Türen',
+  'Minifig Accessories': 'Minifiguren-Zubehör',
+  'Minifig Heads': 'Minifiguren-Köpfe',
+  'Minifig Upper Body': 'Minifiguren-Oberkörper',
+  'Minifig Lower Body': 'Minifiguren-Beine',
+  'Minifig Headwear': 'Minifiguren-Kopfbedeckung',
+  Plants: 'Pflanzen',
+  'Hinges, Arms and Turntables': 'Scharniere & Drehteller',
+  Wheels: 'Räder',
+  'Wheels and Tyres': 'Räder & Reifen',
+  Tyres: 'Reifen',
+  'Technic Beams': 'Technic-Balken',
+  'Technic Pins': 'Technic-Pins',
+  'Technic Axles': 'Technic-Achsen',
+  'Technic Connectors': 'Technic-Verbinder',
+  'Technic Gears': 'Technic-Zahnräder',
+  'Technic Bushes': 'Technic-Buchsen',
+  'Technic Bricks': 'Technic-Steine',
+  'Technic Panels': 'Technic-Paneele',
+  Panels: 'Paneele',
+  'Bars, Ladders and Fences': 'Stangen, Leitern & Zäune',
+  'Transportation - Land': 'Fahrzeugteile',
+  Supports: 'Stützen',
+  Containers: 'Behälter',
+  Flags: 'Fahnen',
+  'Flags, Signs, Plastics and Cloth': 'Fahnen, Schilder & Stoff',
+  Stickers: 'Aufkleber',
+  'Clips and Bars': 'Clips & Stangen',
+  Duplo: 'Duplo',
+  'Duplo, Quatro and Primo': 'Duplo',
+  Rock: 'Felsen',
+  'Non-LEGO': 'Fremdteile',
+  Other: 'Sonstiges',
 };
 export const categoryName = (map: Record<number, string>, id?: number) => {
-  if (!id) return "Sonstiges";
+  if (!id) return 'Sonstiges';
   const en = map[id];
   return en ? (CAT_DE[en] ?? en) : `Kategorie ${id}`;
 };
 
 const COLOR_DE: Record<string, string> = {
-  Black: "Schwarz",
-  White: "Weiß",
-  Red: "Rot",
-  Blue: "Blau",
-  Yellow: "Gelb",
-  Green: "Grün",
-  "Bright Green": "Hellgrün",
-  "Dark Green": "Dunkelgrün",
-  "Light Bluish Gray": "Hellgrau",
-  "Dark Bluish Gray": "Dunkelgrau",
-  "Light Gray": "Hellgrau (alt)",
-  "Dark Gray": "Dunkelgrau (alt)",
-  Tan: "Beige",
-  "Dark Tan": "Dunkelbeige",
-  "Reddish Brown": "Rotbraun",
-  Brown: "Braun",
-  "Dark Brown": "Dunkelbraun",
-  Orange: "Orange",
-  "Dark Orange": "Dunkelorange",
-  "Dark Red": "Dunkelrot",
-  "Dark Blue": "Dunkelblau",
-  "Medium Blue": "Mittelblau",
-  "Dark Azure": "Azurblau",
-  "Medium Azure": "Hellazur",
-  Lime: "Limette",
-  "Olive Green": "Olivgrün",
-  "Sand Green": "Sandgrün",
-  "Sand Blue": "Sandblau",
-  Pink: "Rosa",
-  "Bright Pink": "Pink",
-  "Dark Pink": "Dunkelpink",
-  Magenta: "Magenta",
-  "Medium Lavender": "Lavendel",
-  Lavender: "Hell-Lavendel",
-  "Dark Purple": "Dunkellila",
-  "Bright Light Orange": "Hellorange",
-  "Bright Light Yellow": "Hellgelb",
-  "Pearl Gold": "Perlgold",
-  "Flat Silver": "Silber",
-  "Metallic Silver": "Metallsilber",
-  "Medium Nougat": "Nougat",
-  Nougat: "Hell-Nougat",
-  "Light Nougat": "Hautfarbe",
-  "Trans-Clear": "Transparent",
-  "Trans-Black": "Transparent Schwarz",
-  "Trans-Red": "Transparent Rot",
-  "Trans-Light Blue": "Transparent Hellblau",
-  "Trans-Dark Blue": "Transparent Blau",
-  "Trans-Yellow": "Transparent Gelb",
-  "Trans-Orange": "Transparent Orange",
-  "Trans-Green": "Transparent Grün",
-  "Trans-Neon Green": "Transparent Neongrün",
+  Black: 'Schwarz',
+  White: 'Weiß',
+  Red: 'Rot',
+  Blue: 'Blau',
+  Yellow: 'Gelb',
+  Green: 'Grün',
+  'Bright Green': 'Hellgrün',
+  'Dark Green': 'Dunkelgrün',
+  'Light Bluish Gray': 'Hellgrau',
+  'Dark Bluish Gray': 'Dunkelgrau',
+  'Light Gray': 'Hellgrau (alt)',
+  'Dark Gray': 'Dunkelgrau (alt)',
+  Tan: 'Beige',
+  'Dark Tan': 'Dunkelbeige',
+  'Reddish Brown': 'Rotbraun',
+  Brown: 'Braun',
+  'Dark Brown': 'Dunkelbraun',
+  Orange: 'Orange',
+  'Dark Orange': 'Dunkelorange',
+  'Dark Red': 'Dunkelrot',
+  'Dark Blue': 'Dunkelblau',
+  'Medium Blue': 'Mittelblau',
+  'Dark Azure': 'Azurblau',
+  'Medium Azure': 'Hellazur',
+  Lime: 'Limette',
+  'Olive Green': 'Olivgrün',
+  'Sand Green': 'Sandgrün',
+  'Sand Blue': 'Sandblau',
+  Pink: 'Rosa',
+  'Bright Pink': 'Pink',
+  'Dark Pink': 'Dunkelpink',
+  Magenta: 'Magenta',
+  'Medium Lavender': 'Lavendel',
+  Lavender: 'Hell-Lavendel',
+  'Dark Purple': 'Dunkellila',
+  'Bright Light Orange': 'Hellorange',
+  'Bright Light Yellow': 'Hellgelb',
+  'Pearl Gold': 'Perlgold',
+  'Flat Silver': 'Silber',
+  'Metallic Silver': 'Metallsilber',
+  'Medium Nougat': 'Nougat',
+  Nougat: 'Hell-Nougat',
+  'Light Nougat': 'Hautfarbe',
+  'Trans-Clear': 'Transparent',
+  'Trans-Black': 'Transparent Schwarz',
+  'Trans-Red': 'Transparent Rot',
+  'Trans-Light Blue': 'Transparent Hellblau',
+  'Trans-Dark Blue': 'Transparent Blau',
+  'Trans-Yellow': 'Transparent Gelb',
+  'Trans-Orange': 'Transparent Orange',
+  'Trans-Green': 'Transparent Grün',
+  'Trans-Neon Green': 'Transparent Neongrün',
 };
 export const colorName = (en: string) => COLOR_DE[en] ?? en;

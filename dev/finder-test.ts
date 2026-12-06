@@ -1,7 +1,7 @@
 // Test der Server-Funktion „anleitung-suchen“ mit simulierten Antworten (kein Netz nötig).
 // Ausführen: npm run test:finder
 declare const process: { exit(code: number): never };
-import { MAX_PDF_BYTES, createHandler, rank, safeUrl } from '../supabase/functions/anleitung-suchen/handler';
+import { MAX_PDF_BYTES, cleanName, createHandler, parsePieces, rank, safeUrl } from '../supabase/functions/anleitung-suchen/handler';
 
 let failures = 0;
 function check(cond: unknown, msg: string) {
@@ -27,7 +27,7 @@ const pdfBytes = (n: number) => {
   a.set([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37]);
   return a;
 };
-let tavilyCalls: { query: string; include_domains?: string[] }[] = [];
+let tavilyCalls: { query: string; include_domains?: string[]; exclude_domains?: string[]; include_raw_content?: unknown; include_images?: boolean }[] = [];
 
 const fakeFetch: typeof fetch = async (input, init) => {
   const url = typeof input === 'string' ? input : (input as Request).url;
@@ -40,6 +40,31 @@ const fakeFetch: typeof fetch = async (input, init) => {
     const body = JSON.parse(String(init?.body));
     tavilyCalls.push(body);
     if (headers.get('Authorization') === 'Bearer tvly-bad') return new Response('{}', { status: 401 });
+    if (body.include_raw_content === 'text') {
+      // Set-Info-Suche
+      if (body.query.includes('104000') && body.include_domains) {
+        return Response.json({
+          results: [
+            {
+              title: 'BlueBrixx 104000 - Burg Blaustein | BlueBrixx',
+              url: 'https://www.bluebrixx.com/de/burgen/104000/Burg-Blaustein',
+              content: 'Große Burg mit Zugbrücke.',
+              raw_content: 'Burg Blaustein\nArt.-Nr. 104000\nTeileanzahl: 2.345\nPreis 129,95 €',
+              score: 0.8,
+              images: [{ url: 'https://www.bluebrixx.com/img/logo.svg' }, { url: 'https://www.bluebrixx.com/img/104000.jpg', description: '' }],
+            },
+          ],
+        });
+      }
+      if (body.include_domains) return Response.json({ results: [{ title: 'Neuheiten | BlueBrixx', url: 'https://www.bluebrixx.com/de/neu', content: 'Alles neu', score: 0.5 }] });
+      return Response.json({
+        results: [
+          { title: 'Pantasy 999999 Segelschiff – Klemmbausteine Shop', url: 'https://www.klemmshop.example/p/999999', content: 'Segelschiff mit 1.024 Teilen? Nein: 1.024 Teile, 2023', score: 0.6, images: ['https://www.klemmshop.example/img/999999.webp'] },
+          { title: 'Alles über Klemmbausteine', url: 'https://blog.example.org/klemm', content: '50 Steine pro Beutel', score: 0.7 },
+          { title: 'Anleitung 999999', url: 'https://files.example.org/999999.pdf', content: 'PDF', score: 0.9 },
+        ],
+      });
+    }
     return Response.json({
       results: body.include_domains
         ? [{ title: 'Bauanleitung 104000 Testburg', url: 'https://www.bluebrixx.com/de/bauanleitungen/104000', content: 'Download', score: 0.7 }]
@@ -119,6 +144,27 @@ async function main() {
   check((await call({ action: 'fetch', url: 'https://files.example.org/evil-redirect' })).status === 400, 'Weiterleitung auf interne Adresse blockiert');
   check((await call({ action: 'fetch', url: 'https://files.example.org/loop' })).status === 502, 'Weiterleitungsschleife abgebrochen');
   check((await call({ action: 'fetch', url: 'http://127.0.0.1/a.pdf' })).status === 400, 'IP-Adresse blockiert');
+
+  console.log('4b. Set-Info');
+  check(parsePieces('Teileanzahl: 2.345') === 2345, 'Teilezahl „Teileanzahl: 2.345“');
+  check(parsePieces('Ein Set mit 812 Teilen') === 812 && parsePieces('812 Teile, ab 14') === 812 && parsePieces('300 Teilchen') === undefined, 'Teilezahl „812 Teile(n)“');
+  check(parsePieces('Klemmbausteine 60337, 764 pcs', '60337') === 764, 'Setnummer wird nicht als Teilezahl genommen');
+  check(parsePieces('1.234 Stück') === 1234 && parsePieces('Preis 19.99 €') === undefined, 'Stück erkannt, Preise ignoriert');
+  check(cleanName('BlueBrixx 104000 - Burg Blaustein | BlueBrixx', 'BlueBrixx', '104000', 'bluebrixx.com') === 'Burg Blaustein', 'Name ohne Marke, Nummer, Shop');
+  check(cleanName('Segelschiff (999999) – Klemmshop', 'Pantasy', '999999', 'klemmshop.example') === 'Segelschiff', 'Name ohne Klammer-Nummer');
+  tavilyCalls = [];
+  let info = (await (await call({ action: 'info', brand: 'BlueBrixx', setNumber: '104000', domain: 'bluebrixx.com' })).json()) as { candidates: { name: string; pieces?: number; image?: string; official: boolean; match: boolean }[] };
+  const c0 = info.candidates[0];
+  check(c0?.name === 'Burg Blaustein' && c0.pieces === 2345 && c0.official && c0.match, 'Herstellerseite: Name, Teilezahl, Treffer');
+  check(c0?.image === 'https://www.bluebrixx.com/img/104000.jpg', 'Produktbild statt Logo');
+  check(tavilyCalls.length === 1 && tavilyCalls[0].include_domains?.[0] === 'bluebrixx.com' && tavilyCalls[0].include_images === true, 'nur eine Abfrage, auf der Herstellerseite');
+  tavilyCalls = [];
+  info = (await (await call({ action: 'info', brand: 'Pantasy', setNumber: '999999', domain: 'bluebrixx.com' })).json()) as typeof info;
+  check(tavilyCalls.length === 2 && !!tavilyCalls[1].exclude_domains?.includes('amazon.de'), 'ohne Treffer: zweite Suche im Netz ohne Marktplätze');
+  check(info.candidates[0]?.name === 'Segelschiff' && info.candidates[0].pieces === 1024 && info.candidates[0].match, 'bester Treffer aus dem Netz');
+  check(info.candidates[0]?.image === 'https://www.klemmshop.example/img/999999.webp', 'Bild als einfache Adresse');
+  check(!info.candidates.some((c) => /\.pdf/.test((c as { url?: string }).url ?? '')), 'PDFs sind keine Set-Info');
+  check((await call({ action: 'info', brand: 'X' })).status === 400, 'ohne Setnummer abgelehnt');
 
   console.log('5. Adressprüfung');
   for (const bad of ['http://localhost/x', 'http://10.0.0.1/x', 'http://[::1]/x', 'http://intranet/x', 'https://x.supabase.co/x', 'https://a.b:8080/x', 'https://u:p@a.de/x', 'file:///etc/passwd', 'http://printer.local/x']) {

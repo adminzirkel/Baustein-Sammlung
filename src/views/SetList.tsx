@@ -23,7 +23,7 @@ function SetImage({ set }: { set: BrickSet }) {
       </div>
     );
   }
-  return <img class="card-img" src={src} alt="" loading="lazy" onError={() => setFailed(true)} />;
+  return <img class="card-img" src={src} alt="" loading="lazy" referrerpolicy="no-referrer" onError={() => setFailed(true)} />;
 }
 
 export function SetList() {

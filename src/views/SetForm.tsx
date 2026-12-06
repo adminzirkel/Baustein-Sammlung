@@ -1,15 +1,31 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon, TopBar, toast } from '../components/ui';
 import { pick, useCatalog } from '../lib/catalog';
+import { getCloudState, useCloud } from '../lib/cloud';
 import { getSettings, notifyChange, storePromise } from '../lib/db';
+import { findSetInfo, requestAutoSearch, type SetInfo } from '../lib/finder';
 import { useFileUrl } from '../lib/hooks';
 import { loadPartsInBackground } from '../lib/parts';
 import { RebrickableError, lookupSet } from '../lib/rebrickable';
 import { back, navigate } from '../lib/router';
-import { downscaleImage, uuid } from '../lib/util';
+import { downscaleImage, nf, uuid } from '../lib/util';
 import { STATUS_LABEL, type BrickScale, type BrickSet, type SetStatus } from '../types';
 
 type Draft = Omit<BrickSet, 'id' | 'createdAt' | 'updatedAt'>;
+
+/** auto: beim Tippen (eigene Eingaben bleiben), manuell: Knopf (überschreibt), ergaenzen: nur leere Felder */
+type LookupMode = 'auto' | 'manuell' | 'ergaenzen';
+
+interface LookupState {
+  busy: boolean;
+  msg?: string;
+  candidates?: SetInfo[];
+  applied?: string;
+}
+
+// „Daten ergänzen“ aus der Set-Ansicht: Formular öffnet sich und sucht sofort
+const infoRequests = new Set<string>();
+export const requestInfoLookup = (setId: string) => infoRequests.add(setId);
 
 const EMPTY: Draft = {
   manufacturerId: 'lego',
@@ -26,8 +42,32 @@ export function SetForm({ id, fromShare }: { id?: string; fromShare?: boolean })
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const [lookupMsg, setLookupMsg] = useState<string | null>(null);
+  const [look, setLook] = useState<LookupState>({ busy: false });
   const savedPhoto = useFileUrl(orig?.imageFileId);
+  const cloud = useCloud();
+  /** Felder, die der Nutzer selbst eingetippt hat – die automatische Suche lässt sie stehen */
+  const touched = useRef(new Set<keyof Draft>());
+  const lastAuto = useRef('');
+  const reqId = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+  const lookupRef = useRef<(mode: LookupMode) => void>();
+
+  // Neues Set: nach kurzer Tipp-Pause automatisch Daten suchen
+  const nrKey = draft ? `${draft.manufacturerId}|${draft.setNumber.trim()}` : '';
+  useEffect(() => {
+    if (id || !draft) return;
+    const nr = draft.setNumber.trim();
+    if (nr.length < 3 || nrKey === lastAuto.current) return;
+    const t = setTimeout(() => lookupRef.current?.('auto'), 900);
+    return () => clearTimeout(t);
+  }, [nrKey, cloud.phase]);
+
+  // Bestehendes Set: „Daten ergänzen“
+  useEffect(() => {
+    if (id && draft && infoRequests.delete(id)) lookupRef.current?.('ergaenzen');
+  }, [id, !!draft]);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   useEffect(() => {
     if (!id) return;
@@ -49,42 +89,89 @@ export function SetForm({ id, fromShare }: { id?: string; fromShare?: boolean })
 
   if (!draft) return <div class="loading">Lade …</div>;
   const m = pick(catalog, draft.manufacturerId);
-  const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft({ ...draft, [k]: v });
+  const set = <K extends keyof Draft>(k: K, v: Draft[K]) => {
+    touched.current.add(k);
+    setDraft({ ...draft, [k]: v });
+  };
 
   const onManufacturer = (mid: string) => {
     const nm = pick(catalog, mid);
     setDraft({ ...draft, manufacturerId: mid, scale: nm.scale });
-    setLookupMsg(null);
+    setLook({ busy: false });
+    lastAuto.current = '';
   };
 
-  const doLookup = async () => {
-    const settings = await getSettings();
-    if (!settings.rebrickableKey) {
-      setLookupMsg('Für den automatischen Abruf wird ein kostenloser Rebrickable-Schlüssel benötigt (Einstellungen).');
+  /** Gefundene Werte eintragen – je nach Modus ohne eigene Eingaben zu überschreiben. */
+  const apply = (fields: Partial<Draft>, mode: LookupMode) =>
+    setDraft((d) => {
+      if (!d) return d;
+      const next = { ...d } as Record<string, unknown>;
+      for (const [k, v] of Object.entries(fields)) {
+        if (v === undefined || v === null || v === '') continue;
+        const key = k as keyof Draft;
+        const cur = d[key];
+        const empty = cur === undefined || cur === null || cur === '';
+        if (mode === 'manuell' || (mode === 'auto' && !touched.current.has(key)) || (mode === 'ergaenzen' && empty)) next[k] = v;
+      }
+      return next as Draft;
+    });
+
+  const lookup = async (mode: LookupMode) => {
+    const nr = draft.setNumber.trim();
+    if (!nr) {
+      if (mode !== 'auto') setLook({ busy: false, msg: 'Bitte zuerst die Setnummer eingeben.' });
       return;
     }
-    if (!draft.setNumber.trim()) {
-      setLookupMsg('Bitte zuerst die Setnummer eingeben.');
+    const isRebrickable = m.dataSource === 'rebrickable';
+    if (!isRebrickable && getCloudState().phase !== 'bereit') {
+      setLook({ busy: false, msg: 'Mit Online-Konto (Einstellungen) sucht die App Name, Teilezahl und Bild automatisch im Netz.' });
       return;
     }
-    setBusy(true);
-    setLookupMsg(null);
+    lastAuto.current = `${draft.manufacturerId}|${nr}`;
+    abortRef.current?.abort();
+    const ac = new AbortController();
+    abortRef.current = ac;
+    const my = ++reqId.current;
+    const stale = () => my !== reqId.current;
+    if (isRebrickable) {
+      const settings = await getSettings();
+      if (!settings.rebrickableKey) {
+        setLook({ busy: false, msg: 'Für den automatischen Abruf wird ein kostenloser Rebrickable-Schlüssel benötigt (Einstellungen).' });
+        return;
+      }
+      setLook({ busy: true, msg: 'Suche bei Rebrickable …' });
+      try {
+        const r = await lookupSet(nr, settings.rebrickableKey);
+        if (stale()) return;
+        apply({ name: r.name, year: r.year, pieces: r.pieces, theme: r.theme, imageUrl: r.imageUrl }, mode);
+        setLook({ busy: false, msg: `Gefunden bei Rebrickable: ${r.name} (${r.year})` });
+      } catch (e) {
+        if (!stale()) setLook({ busy: false, msg: e instanceof RebrickableError ? e.message : 'Abruf fehlgeschlagen.' });
+      }
+      return;
+    }
+    setLook({ busy: true, msg: 'Suche im Netz …' });
     try {
-      const r = await lookupSet(draft.setNumber, settings.rebrickableKey);
-      setDraft({
-        ...draft,
-        name: r.name,
-        year: r.year,
-        pieces: r.pieces,
-        theme: r.theme ?? draft.theme,
-        imageUrl: r.imageUrl ?? draft.imageUrl,
-      });
-      setLookupMsg(`Gefunden: ${r.name} (${r.year})`);
+      const found = await findSetInfo(m, nr, ac.signal);
+      if (stale()) return;
+      const best = found.find((c) => c.match);
+      if (best) {
+        apply({ name: best.name, pieces: best.pieces, imageUrl: best.image }, mode);
+        setLook({ busy: false, candidates: found, applied: best.url, msg: `Gefunden auf ${best.domain} – bitte kurz prüfen.` });
+      } else if (found.length) {
+        setLook({ busy: false, candidates: found, msg: 'Kein eindeutiger Treffer. Passt einer davon?' });
+      } else {
+        setLook({ busy: false, msg: 'Nichts gefunden – bitte Name selbst eintragen.' });
+      }
     } catch (e) {
-      setLookupMsg(e instanceof RebrickableError ? e.message : 'Abruf fehlgeschlagen.');
-    } finally {
-      setBusy(false);
+      if ((e as Error).name !== 'AbortError' && !stale()) setLook({ busy: false, msg: (e as Error).message });
     }
+  };
+  lookupRef.current = lookup;
+
+  const takeCandidate = (c: SetInfo) => {
+    apply({ name: c.name, pieces: c.pieces, imageUrl: c.image }, 'manuell');
+    setLook({ ...look, applied: c.url, msg: `Übernommen von ${c.domain}.` });
   };
 
   const onPhoto = async (f: File | undefined) => {
@@ -125,6 +212,8 @@ export function SetForm({ id, fromShare }: { id?: string; fromShare?: boolean })
     setBusy(false);
     // Teileliste und Bauideen im Hintergrund holen (LEGO/Duplo mit Schlüssel)
     void loadPartsInBackground(rec, m);
+    // Neues Set: in der Set-Ansicht gleich nach der Anleitung suchen
+    if (!orig && !fromShare) requestAutoSearch(rec.id);
     navigate(fromShare ? `/set/${rec.id}/anleitung/geteilt` : `/set/${rec.id}`, true);
   };
 
@@ -155,13 +244,31 @@ export function SetForm({ id, fromShare }: { id?: string; fromShare?: boolean })
               onInput={(e) => set('setNumber', (e.target as HTMLInputElement).value)}
             />
           </label>
-          {m.dataSource === 'rebrickable' && (
-            <button type="button" class="btn btn-secondary field-btn" onClick={doLookup} disabled={busy}>
-              <Icon name="search" /> Daten laden
-            </button>
-          )}
+          <button type="button" class="btn btn-secondary field-btn" onClick={() => lookup('manuell')} disabled={busy || look.busy}>
+            {look.busy ? <span class="mini-spin" aria-hidden="true" /> : <Icon name="search" />} {id ? 'Daten suchen' : 'Suchen'}
+          </button>
         </div>
-        {lookupMsg && <p class="hint">{lookupMsg}</p>}
+        {look.msg && (
+          <p class={'hint lookup-msg' + (look.busy ? ' busy' : '')} aria-live="polite">
+            {look.msg}
+          </p>
+        )}
+        {!!look.candidates?.length && (
+          <ul class="info-cands">
+            {look.candidates.slice(0, 4).map((c) => (
+              <li>
+                <button type="button" class={'info-cand' + (look.applied === c.url ? ' on' : '')} onClick={() => takeCandidate(c)}>
+                  {c.image ? <img src={c.image} alt="" loading="lazy" referrerpolicy="no-referrer" /> : <span class="info-noimg" />}
+                  <span class="info-text">
+                    <strong>{c.name}</strong>
+                    <small class="muted">{[c.pieces ? `${nf.format(c.pieces)} Teile` : '', c.domain].filter(Boolean).join(' · ')}</small>
+                  </span>
+                  {look.applied === c.url && <Icon name="check" size={20} />}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
 
         <label class="field">
           <span>Name</span>
@@ -222,7 +329,7 @@ export function SetForm({ id, fromShare }: { id?: string; fromShare?: boolean })
         <div class="field">
           <span>Foto</span>
           <div class="photo-row">
-            {preview ? <img class="photo-prev" src={preview} alt="Vorschau" /> : <div class="photo-prev photo-empty" />}
+            {preview ? <img class="photo-prev" src={preview} alt="Vorschau" referrerpolicy="no-referrer" /> : <div class="photo-prev photo-empty" />}
             <label class="btn btn-secondary">
               <Icon name="camera" /> Foto aufnehmen oder wählen
               <input

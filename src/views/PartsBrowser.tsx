@@ -1,33 +1,19 @@
 // Teile durchsuchen: Suchfeld, Farb- und Kategoriefilter, Kachelraster, Detailblatt.
-import { useEffect, useMemo, useState } from "preact/hooks";
-import { Icon, Sheet } from "../components/ui";
-import {
-  categoryName,
-  colorName,
-  getCategories,
-  topColors,
-  type MergedLot,
-} from "../lib/parts";
-import { nf } from "../lib/util";
-import type { BrickSet, PartLot } from "../types";
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { Icon, Sheet } from '../components/ui';
+import { categoryName, colorName, getCategories, topColors, type MergedLot } from '../lib/parts';
+import { nf } from '../lib/util';
+import type { BrickSet, PartLot } from '../types';
 
 const PAGE = 120;
 
-export function Swatch({
-  rgb,
-  trans,
-  size = 14,
-}: {
-  rgb: string;
-  trans?: boolean;
-  size?: number;
-}) {
+export function Swatch({ rgb, trans, size = 14 }: { rgb: string; trans?: boolean; size?: number }) {
   return (
     <span
-      class={"swatch" + (trans ? " swatch-trans" : "")}
+      class={'swatch' + (trans ? ' swatch-trans' : '')}
       style={
         {
-          "--sw": `#${/^[0-9a-f]{6}$/i.test(rgb) ? rgb : "999999"}`,
+          '--sw': `#${/^[0-9a-f]{6}$/i.test(rgb) ? rgb : '999999'}`,
           width: size,
           height: size,
         } as never
@@ -41,10 +27,7 @@ function PartImg({ lot, size }: { lot: PartLot; size: number }) {
   const [failed, setFailed] = useState(false);
   if (!lot.img || failed) {
     return (
-      <span
-        class="part-img part-img-empty"
-        style={{ width: size, height: size }}
-      >
+      <span class="part-img part-img-empty" style={{ width: size, height: size }}>
         <Swatch rgb={lot.rgb} trans={lot.trans} size={size * 0.5} />
       </span>
     );
@@ -64,18 +47,10 @@ function PartImg({ lot, size }: { lot: PartLot; size: number }) {
   );
 }
 
-type Lot = PartLot & Partial<Pick<MergedLot, "sets">>;
+type Lot = PartLot & Partial<Pick<MergedLot, 'sets'>>;
 
-export function PartsBrowser({
-  lots,
-  sets,
-  showSpare,
-}: {
-  lots: Lot[];
-  sets?: Map<string, BrickSet>;
-  showSpare?: boolean;
-}) {
-  const [q, setQ] = useState("");
+export function PartsBrowser({ lots, sets, showSpare }: { lots: Lot[]; sets?: Map<string, BrickSet>; showSpare?: boolean }) {
+  const [q, setQ] = useState('');
   const [color, setColor] = useState<number | null>(null);
   const [cat, setCat] = useState<number | null>(null);
   const [limit, setLimit] = useState(PAGE);
@@ -97,7 +72,7 @@ export function PartsBrowser({
     for (const l of lots) if (l.cat) m.set(l.cat, (m.get(l.cat) ?? 0) + l.qty);
     return [...m.entries()]
       .map(([id, qty]) => ({ id, qty, name: categoryName(cats, id) }))
-      .sort((a, b) => a.name.localeCompare(b.name, "de"));
+      .sort((a, b) => a.name.localeCompare(b.name, 'de'));
   }, [lots, cats]);
 
   const needle = q.trim().toLowerCase();
@@ -127,7 +102,7 @@ export function PartsBrowser({
       <div class="color-row" role="group" aria-label="Farbe">
         {colors.map((c) => (
           <button
-            class={"color-chip" + (color === c.colorId ? " on" : "")}
+            class={'color-chip' + (color === c.colorId ? ' on' : '')}
             onClick={() => setColor(color === c.colorId ? null : c.colorId)}
             aria-pressed={color === c.colorId}
             title={colorName(c.color)}
@@ -141,14 +116,8 @@ export function PartsBrowser({
         <label class="field cat-select">
           <span class="sr-only">Kategorie</span>
           <select
-            value={cat ?? ""}
-            onChange={(e) =>
-              setCat(
-                (e.target as HTMLSelectElement).value
-                  ? Number((e.target as HTMLSelectElement).value)
-                  : null,
-              )
-            }
+            value={cat ?? ''}
+            onChange={(e) => setCat((e.target as HTMLSelectElement).value ? Number((e.target as HTMLSelectElement).value) : null)}
           >
             <option value="">Alle Kategorien</option>
             {catOptions.map((c) => (
@@ -160,11 +129,8 @@ export function PartsBrowser({
         </label>
       )}
       <p class="muted small parts-count">
-        {nf.format(shown.length)}{" "}
-        {shown.length === 1 ? "Teileart" : "Teilearten"} · {nf.format(shownQty)}{" "}
-        Teile
-        {color !== null &&
-          ` · ${colorName(colors.find((c) => c.colorId === color)?.color ?? "")}`}
+        {nf.format(shown.length)} {shown.length === 1 ? 'Teileart' : 'Teilearten'} · {nf.format(shownQty)} Teile
+        {color !== null && ` · ${colorName(colors.find((c) => c.colorId === color)?.color ?? '')}`}
       </p>
       <ul class="part-grid">
         {shown.slice(0, limit).map((l) => (
@@ -182,19 +148,12 @@ export function PartsBrowser({
         ))}
       </ul>
       {shown.length > limit && (
-        <button
-          class="btn btn-secondary btn-wide"
-          onClick={() => setLimit(limit + PAGE * 2)}
-        >
+        <button class="btn btn-secondary btn-wide" onClick={() => setLimit(limit + PAGE * 2)}>
           Mehr anzeigen ({nf.format(shown.length - limit)} weitere)
         </button>
       )}
 
-      <Sheet
-        open={!!open}
-        onClose={() => setOpen(null)}
-        title={open?.name ?? ""}
-      >
+      <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.name ?? ''}>
         {open && (
           <div class="sheet-body part-detail">
             <div class="part-detail-head">
@@ -207,11 +166,9 @@ export function PartsBrowser({
                 </p>
                 <p class="muted small">
                   Teil {open.part}
-                  {open.cat ? ` · ${categoryName(cats, open.cat)}` : ""}
+                  {open.cat ? ` · ${categoryName(cats, open.cat)}` : ''}
                 </p>
-                {showSpare && open.spare ? (
-                  <p class="muted small">+ {open.spare} Ersatzteil(e) im Set</p>
-                ) : null}
+                {showSpare && open.spare ? <p class="muted small">+ {open.spare} Ersatzteil(e) im Set</p> : null}
               </div>
             </div>
             {open.sets && sets && (
@@ -227,10 +184,8 @@ export function PartsBrowser({
                         <li>
                           <a href={`#/set/${x.setId}`}>
                             <span>
-                              <strong>{s?.name ?? "Unbekanntes Set"}</strong>
-                              {s?.setNumber && (
-                                <small class="muted"> {s.setNumber}</small>
-                              )}
+                              <strong>{s?.name ?? 'Unbekanntes Set'}</strong>
+                              {s?.setNumber && <small class="muted"> {s.setNumber}</small>}
                             </span>
                             <span class="pill">{x.qty}×</span>
                           </a>

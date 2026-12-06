@@ -7,14 +7,19 @@ Schritt angezeigt, ohne durch die PDF zu scrollen.
 App: <https://adminzirkel.github.io/Baustein-Sammlung/> (im Browser öffnen, dann „Zum
 Startbildschirm hinzufügen“ bzw. „App installieren“).
 
-## Funktionen (Version 0.4)
+## Funktionen (Version 0.5)
 
 - **Sammlung**: Sets verschiedener Hersteller erfassen (LEGO, LEGO Duplo, BlueBrixx, Kiddicraft,
   Lumibricks, Pantasy, CaDA, Mould King, COBI, MEGA, Reobrix, Xingbao, Wange, Sluban, JMBricklayer,
   Funwhole, Keeppley/Qman, GoBricks und eigene Hersteller). Mit Zustand (originalverpackt, im Bau,
   aufgebaut, zerlegt, ausgestellt), Steingröße, Foto, Preis, Kaufdatum und Notizen.
-- **LEGO/Duplo-Daten automatisch**: Name, Teilezahl, Jahr, Serie und Bild über die
-  Rebrickable-API (kostenloser API-Schlüssel nötig).
+- **Set-Daten automatisch**: Setnummer eintippen, die App füllt den Rest aus. LEGO/Duplo: Name,
+  Teilezahl, Jahr, Serie und Bild über die Rebrickable-API (kostenloser API-Schlüssel nötig).
+  Andere Hersteller (mit Online-Konto): Name, Teilezahl und Bild aus einer Websuche, bevorzugt
+  von der Herstellerseite; mehrere Treffer zur Auswahl. Selbst Eingetipptes wird nicht
+  überschrieben. „Fehlende Daten ergänzen“ für ältere Sets.
+- **Anleitung gleich mitsuchen**: Nach dem Anlegen sucht die App automatisch nach der PDF und
+  zeigt die Treffer direkt in der Set-Ansicht (Treffer werden auf dem Gerät gemerkt).
 - **Anleitungssuche in der App** (mit Online-Konto): Websuche über eine eigene Supabase-Funktion
   (Suchdienst Tavily), Treffer mit Kennzeichnung PDF/Herstellerseite; gefundene PDFs mit einem
   Tipp übernehmen, die Schritterkennung startet sofort. Seiten, die automatische Downloads
