@@ -19,7 +19,7 @@ async function call<T>(path: string, key: string): Promise<T> {
       headers: { Authorization: `key ${key}`, Accept: 'application/json' },
     });
   } catch {
-    throw new RebrickableError('Keine Verbindung zu Rebrickable. In der Vorschau sind Online-Abfragen gesperrt.');
+    throw new RebrickableError('Keine Verbindung zu Rebrickable. Bist du online?');
   }
   if (res.status === 401) throw new RebrickableError('Der Rebrickable-Schlüssel ist ungültig.');
   if (res.status === 404) throw new RebrickableError('Set bei Rebrickable nicht gefunden. Setnummer prüfen.');
