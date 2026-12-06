@@ -7,6 +7,8 @@ import { useData } from '../lib/hooks';
 import { formatBytes } from '../lib/util';
 import { getSettings } from '../lib/db';
 import { cloudAvailable } from '../lib/cloud';
+import { APP_VERSION } from '../version';
+import { BackupSection } from './BackupSection';
 import { CloudSection } from './CloudSection';
 
 export function SettingsView() {
@@ -69,6 +71,8 @@ export function SettingsView() {
       )}
 
       {cloudAvailable && <CloudSection />}
+
+      <BackupSection />
 
       <section class="section">
         <h3 class="section-title">Schritt-Ansicht</h3>
@@ -187,7 +191,10 @@ export function SettingsView() {
             (Rechenzentrum Frankfurt). Zugriff nur mit Passwort und Authenticator-Code; jede Zeile ist per Sicherheitsregel an dein Konto
             gebunden.
           </li>
-          <li>PDF-Anleitungen werden nie hochgeladen.</li>
+          <li>
+            PDF-Anleitungen werden nie hochgeladen. Eine Sicherung ist eine Datei auf deinem Gerät – wohin sie danach kommt, entscheidest
+            du.
+          </li>
           <li>
             Der Rebrickable-Schlüssel wird nur an rebrickable.com gesendet. Mit Online-Konto wird er wie deine Sets in deiner Datenbank
             abgeglichen, damit er auf allen Geräten da ist.
@@ -202,5 +209,3 @@ export function SettingsView() {
     </div>
   );
 }
-
-const APP_VERSION = '0.6.2';

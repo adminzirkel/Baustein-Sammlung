@@ -7,7 +7,7 @@ Schritt angezeigt, ohne durch die PDF zu scrollen.
 App: <https://adminzirkel.github.io/Baustein-Sammlung/> (im Browser öffnen, dann „Zum
 Startbildschirm hinzufügen“ bzw. „App installieren“).
 
-## Funktionen (Version 0.6.2)
+## Funktionen (Version 0.7)
 
 - **Spielzeugladen-Optik**: Markise und Ladenschild auf der Startseite, die Sets stehen als bunte
   Schachteln in Regalen (ein Regal pro Hersteller, zur Seite wischbar), der Zustand hängt als
@@ -68,6 +68,12 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
   Teilelisten und der Rebrickable-Schlüssel.
   PDFs bleiben auf dem Gerät; auf einem zweiten Gerät wird die PDF nur zugeordnet
   (Größenvergleich), die Schritte müssen nicht neu erkannt werden.
+- **Sicherung** (Einstellungen → Sicherung): die ganze Sammlung als eine ZIP-Datei – Sets,
+  Schritt-Aufteilung, Fortschritt, eigene Hersteller, Teilelisten und auf Wunsch alle PDFs und Fotos
+  (mit lesbaren Dateinamen, auch direkt öffenbar). Einspielen fügt nur hinzu: Fehlendes kommt dazu,
+  neuere Stände auf dem Gerät bleiben, es wird nichts gelöscht. So kommen auch alle PDFs auf einmal
+  vom Handy auf den PC. Noppi erinnert auf der Startseite, wenn länger nicht gesichert wurde.
+  Nicht enthalten: Rebrickable-Schlüssel und Anmeldedaten.
 
 Getestet mit einer BlueBrixx-Anleitung (456 Seiten, etwa 94 % der Schritte automatisch getrennt)
 und LEGO-Anleitungen (alle Schritte erkannt).
@@ -79,9 +85,10 @@ npm install        # kopiert auch die pdf.js-Zusatzdateien nach public/pdfjs
 npm run dev        # Entwicklungsserver
 npm run build      # Produktions-Build mit Service Worker (dist/)
 npm run build:preview  # Build ohne Service Worker für die Artefakt-Vorschau (dist-preview/)
-npm test           # alle Tests: Abgleich (zwei simulierte Geräte) und Suchfunktion
+npm test           # alle Tests: Abgleich (zwei simulierte Geräte), Suchfunktion, Sicherung
 npm run test:sync  # nur Abgleich
 npm run test:finder  # nur Suchfunktion (Anmeldung, Adressprüfung, PDF-Abruf)
+npm run test:backup  # nur Sicherung (ZIP wird zusätzlich mit unzip und Python geprüft)
 ```
 
 Jeder Push auf `main` (oder den Arbeitszweig) baut die App und veröffentlicht sie über
@@ -104,6 +111,7 @@ ist von Git ausgeschlossen). Die Ziffernmuster erzeugt `scripts/gen-digit-templa
 | `src/lib/sync.ts` | Abgleich (neuester Stand gewinnt, Löschmarkierungen, Fotos) |
 | `src/lib/cloud.ts` | Supabase: Anmeldung, Authenticator-Code (TOTP), automatischer Abgleich |
 | `src/lib/finder.ts` | Anleitungssuche und PDF-Abruf über die Supabase-Funktion |
+| `src/lib/backup.ts`, `src/lib/zip.ts` | Sicherung erstellen und einspielen; kleines ZIP-Modul (ZIP64, ohne Fremdbibliothek) |
 | `src/lib/rebrickable.ts`, `src/lib/parts.ts` | Set-Daten, Teilelisten, Bauideen; Steine-Übersicht |
 | `supabase/functions/anleitung-suchen/` | Server-Funktion: Tavily-Suche, sicherer PDF-Abruf |
 | `src/config.ts` | Öffentliche Supabase-Adresse und „publishable key“ |
@@ -123,7 +131,7 @@ ist von Git ausgeschlossen). Die Ziffernmuster erzeugt `scripts/gen-digit-templa
 - Die Suchfunktion `anleitung-suchen` prüft selbst, dass die Anfrage von einem mit
   Authenticator-Code angemeldeten Nutzer kommt, und ruft nur öffentliche Adressen ab (keine
   IP-Adressen, keine internen Namen, jede Weiterleitung wird erneut geprüft, nur echte PDFs bis
-  80 MB). Der Tavily-Schlüssel liegt nur in den Supabase-Secrets (`TAVILY_API_KEY`).
+  200 MB). Der Tavily-Schlüssel liegt nur in den Supabase-Secrets (`TAVILY_API_KEY`).
 - `ping()` ist die einzige Funktion ohne Anmeldung; sie gibt nur die Uhrzeit zurück.
 - Im Repository steht nur der öffentliche „publishable key“. Geheime Schlüssel gehören nie hierher.
 
@@ -133,7 +141,7 @@ ist von Git ausgeschlossen). Die Ziffernmuster erzeugt `scripts/gen-digit-templa
    lassen, mit Anzeige der fehlenden Teile.
 2. **Teilelisten für Fremdhersteller** durch Auslesen der Teileliste am Ende der Anleitung
    (KI-Bilderkennung), Zuordnung zu gemeinsamen Teilenummern.
-3. Sicherung/Export der Sammlung, Barcode-Scan beim Erfassen.
+3. Barcode-Scan beim Erfassen.
 
 ## Hinweise
 

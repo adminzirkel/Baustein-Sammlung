@@ -3071,3 +3071,46 @@ body {
 .tag-maybe {
   background: #b26a00;
 }
+
+/* --- Sicherung --- */
+.backup .help-entry {
+  margin-bottom: 8px;
+}
+.backup-last {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 8px 0 2px;
+}
+.backup-job {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+}
+.backup .info-box {
+  margin-top: 12px;
+}
+.backup .info-box h3 {
+  margin: 0 0 6px;
+}
+.backup .info-box .plain-list {
+  margin: 6px 0;
+}
+.backup-ready {
+  border-color: var(--brick-green);
+}
+.backup-reminder {
+  margin-top: 0;
+}
+.backup-reminder .btn-row {
+  justify-content: flex-end;
+  gap: 6px;
+  margin: 2px -6px -4px 0;
+}
+.backup-reminder .btn-small {
+  margin: 0;
+}
+.backup-reminder .btn-primary {
+  color: #fff;
+}
