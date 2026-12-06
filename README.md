@@ -23,14 +23,17 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
   aufgebaut, zerlegt, ausgestellt), Steingröße, Foto, Preis, Kaufdatum und Notizen.
 - **Set-Daten automatisch**: Setnummer eintippen, die App füllt den Rest aus. LEGO/Duplo: Name,
   Teilezahl, Jahr, Serie und Bild über die Rebrickable-API (kostenloser API-Schlüssel nötig).
-  Andere Hersteller (mit Online-Konto): Name, Teilezahl und Bild aus einer Websuche, bevorzugt
-  von der Herstellerseite; mehrere Treffer zur Auswahl. Selbst Eingetipptes wird nicht
+  Andere Hersteller (mit Online-Konto): Name, Teilezahl und Bild – bei BlueBrixx direkt von der
+  Produktseite, sonst aus einer Websuche, bevorzugt von der Herstellerseite; mehrere Treffer zur Auswahl. Selbst Eingetipptes wird nicht
   überschrieben. „Fehlende Daten ergänzen“ für ältere Sets.
 - **Anleitung gleich mitsuchen**: Nach dem Anlegen sucht die App automatisch nach der PDF und
   zeigt die Treffer direkt in der Set-Ansicht (Treffer werden auf dem Gerät gemerkt).
-- **Anleitungssuche in der App** (mit Online-Konto): Websuche über eine eigene Supabase-Funktion
-  (Suchdienst Tavily), Treffer mit Kennzeichnung PDF/Herstellerseite; gefundene PDFs mit einem
-  Tipp übernehmen, die Schritterkennung startet sofort. Seiten, die automatische Downloads
+- **Anleitungssuche in der App** (mit Online-Konto): Bei BlueBrixx liest die Supabase-Funktion
+  zuerst die Produktseite des Sets (Shop-Suche mit der Setnummer) und nimmt die dort verlinkte
+  Anleitungs-PDF – zuverlässig auch bei ganz neuen Sets und ohne Suchkontingent. Sonst Websuche
+  (Suchdienst Tavily) mit Setnummer und Namen; gezeigt werden nur Treffer, in denen Nummer oder
+  Name vorkommen, gefundene Produktseiten des Herstellers werden nach PDFs durchsucht. Gefundene
+  PDFs mit einem Tipp übernehmen, die Schritterkennung startet sofort. Seiten, die automatische Downloads
   sperren, werden respektiert (dann „Öffnen“ und selbst laden). Zusätzlich direkte Suchlinks
   (Herstellerseite, Rebrickable, BlueBrixx, PDF-Suche im Netz).
 - **Teilelisten und Steine-Übersicht** (LEGO/Duplo über Rebrickable): Teileliste je Set,

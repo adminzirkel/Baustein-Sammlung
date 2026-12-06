@@ -139,7 +139,8 @@ export function FinderPanel(props: {
           </div>
           {!results.length && (
             <p class="muted small">
-              {inline ? 'Probier „Anleitung suchen“ mit den Links – oder ergänze Setnummer bzw. Namen.' : 'Probier die Links unten – oder ergänze Setnummer bzw. Namen.'}
+              Keine Anleitung gefunden, in der Setnummer oder Name vorkommen – vielleicht ist sie noch nicht online.{' '}
+              {inline ? 'Probier „Anleitung suchen“ mit den Links' : 'Probier die Links unten'} oder prüfe Setnummer und Namen.
             </p>
           )}
           <ul class="finder-list">
@@ -152,7 +153,13 @@ export function FinderPanel(props: {
                     <strong>{r.title || r.domain}</strong>
                     <span class="found-badges">
                       {r.pdf && <span class="tag tag-pdf">PDF</span>}
-                      {r.official && <span class="tag tag-official">Hersteller</span>}
+                      {r.direct ? (
+                        <span class="tag tag-official">Produktseite</span>
+                      ) : (
+                        r.official && <span class="tag tag-official">Hersteller</span>
+                      )}
+                      {!r.direct && r.match === 'nummer' && <span class="tag tag-match">Nr. passt</span>}
+                      {r.match === 'name' && <span class="tag tag-maybe">nur Name</span>}
                     </span>
                   </div>
                   <small class="muted found-domain">{r.domain}</small>
@@ -187,7 +194,13 @@ export function FinderPanel(props: {
               Alle {results.length} Treffer zeigen
             </button>
           )}
-          <p class="muted small">Treffer kommen aus einer Websuche – bitte prüfen, ob es wirklich die passende Anleitung ist.</p>
+          {results.length > 0 && (
+            <p class="muted small">
+              {results.every((r) => r.direct)
+                ? 'Direkt von der Produktseite des Herstellers.'
+                : 'Gezeigt werden nur Treffer, in denen Setnummer oder Name vorkommen – bitte trotzdem kurz prüfen.'}
+            </p>
+          )}
         </>
       )}
     </div>

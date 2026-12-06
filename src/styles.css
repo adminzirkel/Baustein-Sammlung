@@ -3049,3 +3049,9 @@ body {
 .bricks-body .noppi-tip {
   margin: 0;
 }
+.tag-match {
+  background: #5b6b7a;
+}
+.tag-maybe {
+  background: #b26a00;
+}

@@ -13,6 +13,10 @@ export interface Found {
   official: boolean;
   snippet: string;
   score: number;
+  /** Woran der Treffer als passend erkannt wurde (Setnummer oder Name kommt darin vor) */
+  match?: 'nummer' | 'name';
+  /** Direkt von der Produktseite des Herstellers */
+  direct?: boolean;
 }
 
 export type FinderErrorKind = 'auth' | 'blocked' | 'notPdf' | 'tooLarge' | 'setup' | 'other';
@@ -171,7 +175,9 @@ interface CachedResults {
   at: number;
   results: Found[];
 }
-const cacheKey = (m: Manufacturer, set: Pick<BrickSet, 'setNumber' | 'name'>) => `${m.id}|${set.setNumber.trim()}|${set.setNumber.trim() ? '' : set.name.trim()}`;
+// „v2“: Treffer älterer Versionen (ohne Prüfung auf Nummer/Name) werden verworfen
+const cacheKey = (m: Manufacturer, set: Pick<BrickSet, 'setNumber' | 'name'>) =>
+  `v2|${m.id}|${set.setNumber.trim()}|${set.setNumber.trim() ? '' : set.name.trim()}`;
 
 export async function cachedResults(m: Manufacturer, set: BrickSet): Promise<Found[] | null> {
   const s = await storePromise;
