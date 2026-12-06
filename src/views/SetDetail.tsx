@@ -5,7 +5,7 @@ import { deleteInstruction, deleteSetDeep, notifyChange, storePromise } from '..
 import { useData, useFileUrl } from '../lib/hooks';
 import { back, navigate } from '../lib/router';
 import { formatBytes, formatPrice, nf } from '../lib/util';
-import { STATUS_LABEL, countBuildSteps, flattenSteps, indexOfRef, type SetStatus } from '../types';
+import { STATUS_LABEL, countBuildSteps, flattenSteps, indexOfRef, type Instruction, type SetStatus } from '../types';
 
 const METHOD_LABEL = {
   text: 'Schritte aus dem PDF-Text erkannt',
@@ -20,13 +20,16 @@ export function SetDetail({ id }: { id: string }) {
     const set = await s.sets.get(id);
     const ins = await s.instructions.where('setId', id);
     ins.sort((a, b) => a.createdAt - b.createdAt);
-    return { set, ins };
+    // Anleitungen von einem anderen Gerät: Schritt-Aufteilung ist da, die PDF muss hier zugeordnet werden
+    const missing = new Set<string>();
+    for (const i of ins) if (!(await s.files.get(i.fileId))) missing.add(i.id);
+    return { set, ins, missing };
   }, [id]);
   const photo = useFileUrl(data?.set?.imageFileId);
   const [imgFailed, setImgFailed] = useState(false);
 
   if (!data) return <div class="loading">Lade …</div>;
-  const { set, ins } = data;
+  const { set, ins, missing } = data;
   if (!set) {
     return (
       <div class="view">
@@ -47,7 +50,7 @@ export function SetDetail({ id }: { id: string }) {
   const remove = async () => {
     const ok = await confirmDialog({
       title: 'Set löschen?',
-      text: `„${set.name}“ wird mit allen Anleitungen von diesem Gerät gelöscht.`,
+      text: `„${set.name}“ wird mit allen Anleitungen gelöscht (bei Online-Konto auch auf deinen anderen Geräten).`,
       confirm: 'Löschen',
       danger: true,
     });
@@ -60,6 +63,25 @@ export function SetDetail({ id }: { id: string }) {
   const removeIns = async (insId: string, title: string) => {
     const ok = await confirmDialog({ title: 'Anleitung löschen?', text: `„${title}“ wird entfernt.`, confirm: 'Löschen', danger: true });
     if (ok) await deleteInstruction(insId);
+  };
+
+  const attachPdf = async (i: Instruction, file: File) => {
+    if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) {
+      toast('Bitte eine PDF-Datei wählen.');
+      return;
+    }
+    if (file.size !== i.fileSize) {
+      const ok = await confirmDialog({
+        title: 'Andere Datei?',
+        text: `Die gewählte Datei ist ${formatBytes(file.size)} groß, die ursprüngliche war ${formatBytes(i.fileSize)}. Bei einer anderen Version passt die Schritt-Aufteilung eventuell nicht.`,
+        confirm: 'Trotzdem verwenden',
+      });
+      if (!ok) return;
+    }
+    const s = await storePromise;
+    await s.files.put({ id: i.fileId, name: file.name, type: 'application/pdf', size: file.size, blob: file, createdAt: Date.now() });
+    notifyChange();
+    toast('PDF zugeordnet');
   };
 
   const searchUrl = m.instructionsUrl?.(set.setNumber || set.name);
@@ -162,13 +184,36 @@ export function SetDetail({ id }: { id: string }) {
                   </div>
                 </div>
                 {started && <Progress value={pos + 1} max={steps.length} />}
+                {missing.has(i.id) && (
+                  <p class="ins-missing">
+                    PDF fehlt auf diesem Gerät ({i.fileName}, {formatBytes(i.fileSize)}). Fortschritt und Schritte sind da.
+                  </p>
+                )}
                 <div class="ins-actions">
-                  <button class="btn btn-primary" onClick={() => navigate(`/bauen/${i.id}`)}>
-                    <Icon name="play" /> {started ? 'Weiterbauen' : 'Bauen'}
-                  </button>
-                  <button class="btn btn-ghost" onClick={() => navigate(`/korrigieren/${i.id}`)}>
-                    <Icon name="crop" /> Schritte
-                  </button>
+                  {missing.has(i.id) ? (
+                    <label class="btn btn-primary">
+                      <Icon name="upload" /> PDF zuordnen
+                      <input
+                        type="file"
+                        accept="application/pdf,.pdf"
+                        hidden
+                        onChange={(e) => {
+                          const f = (e.target as HTMLInputElement).files?.[0];
+                          (e.target as HTMLInputElement).value = '';
+                          if (f) attachPdf(i, f);
+                        }}
+                      />
+                    </label>
+                  ) : (
+                    <>
+                      <button class="btn btn-primary" onClick={() => navigate(`/bauen/${i.id}`)}>
+                        <Icon name="play" /> {started ? 'Weiterbauen' : 'Bauen'}
+                      </button>
+                      <button class="btn btn-ghost" onClick={() => navigate(`/korrigieren/${i.id}`)}>
+                        <Icon name="crop" /> Schritte
+                      </button>
+                    </>
+                  )}
                   <button class="icon-btn" onClick={() => removeIns(i.id, i.title)} aria-label="Anleitung löschen">
                     <Icon name="trash" />
                   </button>

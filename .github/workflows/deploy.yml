@@ -1,0 +1,48 @@
+# Baut die App und veröffentlicht sie auf GitHub Pages:
+# https://adminzirkel.github.io/Baustein-Sammlung/
+#
+# Einmalig im Repository einstellen:
+#  1. Settings → Pages → Build and deployment → Source: "GitHub Actions"
+#  2. Settings → Environments → github-pages → Deployment branches and tags:
+#     den Arbeitszweig zusätzlich zu main erlauben (sonst nur main)
+name: App veröffentlichen
+
+on:
+  push:
+    branches: [main, ccr-affb9f13-v381jl]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:sync
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

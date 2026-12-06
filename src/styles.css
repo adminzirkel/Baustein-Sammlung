@@ -1196,3 +1196,69 @@ textarea {
   gap: 8px;
   padding: 0 16px 16px;
 }
+
+/* --- Online-Konto --- */
+.cloud-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+}
+.form-error {
+  color: var(--red);
+  font-weight: 600;
+  margin: 0;
+}
+.code-input {
+  font-size: 1.6rem !important;
+  letter-spacing: 0.25em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.steps-list {
+  margin: 0;
+  padding-left: 1.3em;
+  display: grid;
+  gap: 16px;
+}
+.steps-list li {
+  display: grid;
+  gap: 8px;
+}
+.secret-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.secret {
+  flex: 1;
+  font-size: 0.95rem;
+  word-break: break-all;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  user-select: all;
+}
+.qr {
+  width: 200px;
+  height: 200px;
+  background: #fff;
+  padding: 8px;
+  border-radius: 8px;
+}
+.cloud-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 12px;
+}
+.cloud-status > div {
+  display: grid;
+}
+.ins-missing {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--red);
+  font-size: 0.9rem;
+  font-weight: 600;
+}

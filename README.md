@@ -4,7 +4,10 @@ Web-App (PWA) zur Verwaltung einer Klemmbaustein-Sammlung, optimiert für Androi
 Bauanleitungen als PDF werden automatisch in **einzelne Schritte** zerlegt und Schritt für
 Schritt angezeigt, ohne durch die PDF zu scrollen.
 
-## Funktionen (Version 0.1)
+App: <https://adminzirkel.github.io/Baustein-Sammlung/> (im Browser öffnen, dann „Zum
+Startbildschirm hinzufügen“ bzw. „App installieren“).
+
+## Funktionen (Version 0.2)
 
 - **Sammlung**: Sets verschiedener Hersteller erfassen (LEGO, LEGO Duplo, BlueBrixx, Kiddicraft,
   Lumibricks, Pantasy, CaDA, Mould King, COBI, MEGA, Reobrix, Xingbao, Wange, Sluban, JMBricklayer,
@@ -24,6 +27,10 @@ Schritt angezeigt, ohne durch die PDF zu scrollen.
   gespeichert, einheitlich weißer Hintergrund, Infoseiten ausblendbar, Sprung zu Schrittnummer.
 - **Korrekturmodus**: erkannte Bereiche pro Seite prüfen, löschen, neu aufziehen, Seiten ausblenden.
 - **Offline**: Alle Daten (inkl. PDFs) liegen lokal im Browser (IndexedDB); die App ist installierbar.
+- **Online-Konto (optional)**: Abgleich zwischen Handy und PC über Supabase (Frankfurt).
+  Übertragen werden Sets, eigene Hersteller, Schritt-Aufteilung, Baufortschritt und Fotos.
+  PDFs bleiben auf dem Gerät; auf einem zweiten Gerät wird die PDF nur zugeordnet
+  (Größenvergleich), die Schritte müssen nicht neu erkannt werden.
 
 Getestet mit einer BlueBrixx-Anleitung (456 Seiten, etwa 94 % der Schritte automatisch getrennt)
 und LEGO-Anleitungen (alle Schritte erkannt).
@@ -35,7 +42,11 @@ npm install        # kopiert auch die pdf.js-Zusatzdateien nach public/pdfjs
 npm run dev        # Entwicklungsserver
 npm run build      # Produktions-Build mit Service Worker (dist/)
 npm run build:preview  # Build ohne Service Worker für die Artefakt-Vorschau (dist-preview/)
+npm run test:sync  # Test des Abgleichs mit zwei simulierten Geräten
 ```
+
+Jeder Push auf `main` (oder den Arbeitszweig) baut die App und veröffentlicht sie über
+GitHub Actions auf GitHub Pages (`.github/workflows/deploy.yml`).
 
 Werkzeuge zum Testen der Erkennung liegen in `dev/` (PDFs in `test-pdfs/` ablegen, der Ordner
 ist von Git ausgeschlossen). Die Ziffernmuster erzeugt `scripts/gen-digit-templates.py`.
@@ -48,24 +59,32 @@ ist von Git ausgeschlossen). Die Ziffernmuster erzeugt `scripts/gen-digit-templa
 | `src/pdf/layout.ts` | Bildanalyse: Hintergrund, Inhalt, Fußzeilen, Ziffernerkennung, Seitenaufteilung |
 | `src/pdf/analyze.ts` | Ablauf der Erkennung für ein ganzes Dokument |
 | `src/pdf/stepRenderer.ts` | Rendern und Zwischenspeichern einzelner Schritte |
-| `src/lib/db.ts` | Lokale Datenbank (Dexie/IndexedDB) |
+| `src/lib/db.ts` | Lokale Datenbank (Dexie/IndexedDB) mit Ausgangsliste für den Abgleich |
+| `src/lib/sync.ts` | Abgleich (neuester Stand gewinnt, Löschmarkierungen, Fotos) |
+| `src/lib/cloud.ts` | Supabase: Anmeldung, Authenticator-Code (TOTP), automatischer Abgleich |
+| `src/config.ts` | Öffentliche Supabase-Adresse und „publishable key“ |
+| `supabase/migrations/` | Tabelle, Sicherheitsregeln und Foto-Speicher der Online-Datenbank |
 | `src/data/manufacturers.ts` | Herstellerkatalog |
 | `src/views/` | Ansichten (Sammlung, Set, Import, Schritt-Ansicht, Korrektur, Hersteller, Einstellungen) |
 
-Alle Datensätze haben UUIDs und Zeitstempel, damit sie später mit einer Online-Datenbank
-abgeglichen werden können.
+### Sicherheit der Online-Datenbank
+
+- Jede Zeile in `records` gehört einem Nutzer; Zeilen-Sicherheitsregeln (RLS, erzwungen) erlauben
+  Lesen und Schreiben nur dem Eigentümer und **nur nach Anmeldung mit Authenticator-Code** (`aal2`).
+  Mit Passwort allein sind keine Daten lesbar.
+- Ohne Anmeldung (`anon`) gibt es keinerlei Rechte auf die Tabelle; `TRUNCATE` u. ä. sind entzogen.
+- Fotos liegen im privaten Bucket `photos` unter `<nutzer-id>/…`, mit denselben Regeln.
+- Ein Server-Trigger verhindert, dass ältere Stände neuere überschreiben.
+- Im Repository steht nur der öffentliche „publishable key“. Geheime Schlüssel gehören nie hierher.
 
 ## Geplante nächste Schritte
 
-1. **Online-Datenbank für Handy und PC** (z. B. Supabase, Rechenzentrum in Frankfurt):
-   Anmeldung mit Zwei-Faktor-Schutz, Zeilen-Sicherheitsregeln (nur der Eigentümer sieht seine
-   Daten), private Dateiablage für PDFs und Fotos, API-Schlüssel nur auf dem Server.
-2. **Automatische Anleitungssuche** über eine Server-Funktion (BlueBrixx bietet eine Suche nach
+1. **Automatische Anleitungssuche** über eine Server-Funktion (BlueBrixx bietet eine Suche nach
    Artikelnummer, LEGO PDFs über lego.com), PDF direkt ins Set übernehmen.
-3. **Teilelisten und Steine-Übersicht**: LEGO über Rebrickable; Fremdhersteller durch Auslesen
+2. **Teilelisten und Steine-Übersicht**: LEGO über Rebrickable; Fremdhersteller durch Auslesen
    der Teileliste am Ende der Anleitung (KI-Bilderkennung), Zuordnung zu gemeinsamen Teilenummern.
-4. **Bauvorschläge** aus dem Bestand (nur zerlegte Sets und lose Steine zählen).
-5. Teilen-Ziel für Android („PDF teilen → Baustein-Sammlung“), Barcode-Scan beim Erfassen.
+3. **Bauvorschläge** aus dem Bestand (nur zerlegte Sets und lose Steine zählen).
+4. Teilen-Ziel für Android („PDF teilen → Baustein-Sammlung“), Barcode-Scan beim Erfassen.
 
 ## Hinweise
 

@@ -1,7 +1,7 @@
 {
   "name": "baustein-sammlung",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "Verwaltung einer Klemmbaustein-Sammlung mit Schritt-für-Schritt-Bauanleitungen",
   "scripts": {
@@ -10,9 +10,11 @@
     "build": "tsc --noEmit && vite build",
     "build:preview": "tsc --noEmit && vite build --mode preview --outDir dist-preview",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:sync": "esbuild dev/sync-test.ts --bundle --platform=node --format=esm --log-level=warning --outfile=node_modules/.cache/sync-test.mjs && node node_modules/.cache/sync-test.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "dexie": "^4.4.7",
     "pdfjs-dist": "^6.5.438",
     "preact": "^10.29.8"

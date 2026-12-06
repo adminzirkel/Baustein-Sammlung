@@ -4,6 +4,8 @@ import { saveSettings, storePromise } from '../lib/db';
 import { useData } from '../lib/hooks';
 import { formatBytes } from '../lib/util';
 import { getSettings } from '../lib/db';
+import { cloudAvailable } from '../lib/cloud';
+import { CloudSection } from './CloudSection';
 
 export function SettingsView() {
   const settings = useData(getSettings);
@@ -63,6 +65,8 @@ export function SettingsView() {
           <p>Der Browser erlaubt hier keine Datenbank. Alles bleibt nur bis zum Schließen erhalten.</p>
         </div>
       )}
+
+      {cloudAvailable && <CloudSection />}
 
       <section class="section">
         <h3 class="section-title">Schritt-Ansicht</h3>
@@ -138,9 +142,14 @@ export function SettingsView() {
       <section class="section">
         <h3 class="section-title">Datenschutz</h3>
         <ul class="plain-list">
-          <li>Alle Sets, Fotos und Anleitungen liegen nur auf diesem Gerät.</li>
+          <li>Ohne Online-Konto liegen alle Daten nur auf diesem Gerät.</li>
+          <li>
+            Mit Online-Konto: Sets, Schritt-Aufteilung, Fortschritt und Fotos liegen zusätzlich in deiner eigenen
+            Supabase-Datenbank (Rechenzentrum Frankfurt). Zugriff nur mit Passwort und Authenticator-Code; jede Zeile ist
+            per Sicherheitsregel an dein Konto gebunden.
+          </li>
+          <li>PDF-Anleitungen werden nie hochgeladen.</li>
           <li>Der Rebrickable-Schlüssel wird nur lokal gespeichert und nur an rebrickable.com gesendet.</li>
-          <li>Eine geschützte Online-Datenbank für Handy und PC folgt in einem nächsten Schritt.</li>
         </ul>
         <p class="muted small">Version {APP_VERSION}</p>
       </section>
@@ -148,4 +157,4 @@ export function SettingsView() {
   );
 }
 
-const APP_VERSION = '0.1.0';
+const APP_VERSION = '0.2.0';

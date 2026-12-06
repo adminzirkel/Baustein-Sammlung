@@ -1,10 +1,12 @@
 import { render } from 'preact';
 import { App } from './app';
+import { initCloud } from './lib/cloud';
 import './styles.css';
 
 const root = document.getElementById('app')!;
 root.textContent = '';
 render(<App />, root);
+initCloud();
 
 // Offline-Fähigkeit und Installation (nicht in der Artefakt-Vorschau)
 if (!__PREVIEW_BUILD__ && 'serviceWorker' in navigator && import.meta.env.PROD) {

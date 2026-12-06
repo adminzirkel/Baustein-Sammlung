@@ -1,6 +1,11 @@
 // Lokale Datenbank im Browser (IndexedDB über Dexie).
 // Ist IndexedDB nicht verfügbar (z. B. in manchen Vorschau-Umgebungen),
 // wird ein flüchtiger Speicher im Arbeitsspeicher verwendet.
+//
+// Änderungen an Sets, Anleitungen und eigenen Herstellern werden in einer
+// Ausgangsliste (outbox) vermerkt, damit der Online-Abgleich weiß, was
+// hochgeladen werden muss. Der Abgleich selbst schreibt über `raw`, damit
+// heruntergeladene Daten nicht wieder in der Ausgangsliste landen.
 import Dexie, { type Table as DexieTable } from 'dexie';
 import type { BrickSet, CustomManufacturer, Instruction, Settings, StoredFile } from '../types';
 import { DEFAULT_SETTINGS } from '../types';
@@ -18,12 +23,30 @@ interface KV {
   value: unknown;
 }
 
+/** Synchronisierte Datensatzarten (entspricht `records.kind` online). */
+export type SyncKind = 'set' | 'instruction' | 'manufacturer';
+/** Ausgangsliste: zusätzlich Fotos, die online gelöscht werden müssen. */
+export type OutboxKind = SyncKind | 'photo-del';
+
+export interface OutboxEntry {
+  /** `${kind}:${rid}` */
+  id: string;
+  kind: OutboxKind;
+  rid: string;
+  /** Zeitpunkt der Änderung (für Löschungen der Löschzeitpunkt) */
+  at: number;
+  deleted: boolean;
+  /** Eindeutige Revision, damit eine neuere Änderung während des Hochladens nicht verloren geht */
+  rev: number;
+}
+
 class AppDexie extends Dexie {
   sets!: DexieTable<BrickSet, string>;
   instructions!: DexieTable<Instruction, string>;
   files!: DexieTable<StoredFile, string>;
   manufacturers!: DexieTable<CustomManufacturer, string>;
   kv!: DexieTable<KV, string>;
+  outbox!: DexieTable<OutboxEntry, string>;
   constructor() {
     super('baustein-sammlung');
     this.version(1).stores({
@@ -32,6 +55,9 @@ class AppDexie extends Dexie {
       files: 'id',
       manufacturers: 'id',
       kv: 'id',
+    });
+    this.version(2).stores({
+      outbox: 'id, kind',
     });
   }
 }
@@ -63,6 +89,15 @@ function memoryTable<T extends { id: string }>(): Table<T> {
   };
 }
 
+interface RawTables {
+  sets: Table<BrickSet>;
+  instructions: Table<Instruction>;
+  files: Table<StoredFile>;
+  manufacturers: Table<CustomManufacturer>;
+  kv: Table<KV>;
+  outbox: Table<OutboxEntry>;
+}
+
 export interface Store {
   persistent: boolean;
   sets: Table<BrickSet>;
@@ -70,6 +105,84 @@ export interface Store {
   files: Table<StoredFile>;
   manufacturers: Table<CustomManufacturer>;
   kv: Table<KV>;
+  /** Direkter Zugriff ohne Vermerk in der Ausgangsliste (nur für den Abgleich) */
+  raw: RawTables;
+}
+
+// --- Ausgangsliste ---
+let revCounter = 0;
+function nextRev() {
+  revCounter = (revCounter + 1) % 1000;
+  return Date.now() * 1000 + revCounter;
+}
+
+type WriteListener = () => void;
+const writeListeners = new Set<WriteListener>();
+/** Wird nach jeder lokalen Änderung an synchronisierten Daten aufgerufen. */
+export function onLocalWrite(fn: WriteListener): () => void {
+  writeListeners.add(fn);
+  return () => writeListeners.delete(fn);
+}
+
+export const UPLOADED_PHOTOS_KEY = 'sync-photos';
+
+export async function markOutbox(raw: RawTables, kind: OutboxKind, rid: string, at: number, deleted: boolean) {
+  await raw.outbox.put({ id: `${kind}:${rid}`, kind, rid, at, deleted, rev: nextRev() });
+  for (const fn of writeListeners) fn();
+}
+
+// Eine lokale Änderung muss immer neuer sein als der Stand, auf dem sie aufbaut – auch wenn die Uhr
+// eines anderen Geräts vorgeht. Sonst würde der Abgleich sie als veraltet verwerfen.
+function tracked<T extends { id: string; updatedAt: number }>(raw: RawTables, kind: SyncKind, t: Table<T>): Table<T> {
+  return {
+    ...t,
+    put: async (v) => {
+      const prev = await t.get(v.id);
+      if (prev && !(v.updatedAt > prev.updatedAt)) v.updatedAt = prev.updatedAt + 1;
+      await t.put(v);
+      await markOutbox(raw, kind, v.id, v.updatedAt, false);
+    },
+    delete: async (id) => {
+      const prev = await t.get(id);
+      await t.delete(id);
+      await markOutbox(raw, kind, id, Math.max(Date.now(), (prev?.updatedAt ?? 0) + 1), true);
+    },
+  };
+}
+
+/** Dateien werden nicht abgeglichen, aber hochgeladene Fotos müssen online mitgelöscht werden. */
+function trackedFiles(raw: RawTables): Table<StoredFile> {
+  return {
+    ...raw.files,
+    delete: async (id) => {
+      await raw.files.delete(id);
+      const uploaded = ((await raw.kv.get(UPLOADED_PHOTOS_KEY))?.value as string[] | undefined) ?? [];
+      if (uploaded.includes(id)) await markOutbox(raw, 'photo-del', id, Date.now(), true);
+    },
+  };
+}
+
+function buildStore(persistent: boolean, raw: RawTables): Store {
+  return {
+    persistent,
+    sets: tracked(raw, 'set', raw.sets),
+    instructions: tracked(raw, 'instruction', raw.instructions),
+    files: trackedFiles(raw),
+    manufacturers: tracked(raw, 'manufacturer', raw.manufacturers),
+    kv: raw.kv,
+    raw,
+  };
+}
+
+export function memoryStore(): Store {
+  return buildStore(false, {
+    sets: memoryTable(),
+    instructions: memoryTable(),
+    files: memoryTable(),
+    manufacturers: memoryTable(),
+    kv: memoryTable(),
+    outbox: memoryTable(),
+  });
 }
 
 async function openStore(): Promise<Store> {
@@ -77,24 +190,17 @@ async function openStore(): Promise<Store> {
     if (typeof indexedDB === 'undefined') throw new Error('kein IndexedDB');
     const d = new AppDexie();
     await d.open();
-    return {
-      persistent: true,
+    return buildStore(true, {
       sets: dexieTable(d.sets),
       instructions: dexieTable(d.instructions),
       files: dexieTable(d.files),
       manufacturers: dexieTable(d.manufacturers),
       kv: dexieTable(d.kv),
-    };
+      outbox: dexieTable(d.outbox),
+    });
   } catch (err) {
     console.warn('IndexedDB nicht verfügbar, Daten werden nur vorübergehend gespeichert', err);
-    return {
-      persistent: false,
-      sets: memoryTable(),
-      instructions: memoryTable(),
-      files: memoryTable(),
-      manufacturers: memoryTable(),
-      kv: memoryTable(),
-    };
+    return memoryStore();
   }
 }
 

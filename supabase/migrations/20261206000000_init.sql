@@ -40,6 +40,8 @@ begin
 end;
 $$;
 
+revoke execute on function public.records_before_write() from public, anon, authenticated;
+
 drop trigger if exists records_before_write on public.records;
 create trigger records_before_write
   before insert or update on public.records
@@ -70,8 +72,10 @@ create policy "records_delete_own" on public.records
   for delete to authenticated
   using (user_id = (select auth.uid()) and (select auth.jwt() ->> 'aal') = 'aal2');
 
+-- Standardrechte (auch TRUNCATE, das RLS umgehen würde) entfernen, dann gezielt vergeben
 revoke all on public.records from anon;
 revoke all on public.records from public;
+revoke all on public.records from authenticated;
 grant select, insert, update, delete on public.records to authenticated;
 
 -- ---------------------------------------------------------------------------

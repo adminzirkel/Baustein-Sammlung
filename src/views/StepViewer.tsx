@@ -41,7 +41,7 @@ export function StepViewer({ id }: { id: string }) {
         const i = await s.instructions.get(id);
         if (!i) throw new Error('Anleitung nicht gefunden.');
         const f = await s.files.get(i.fileId);
-        if (!f) throw new Error('Die PDF-Datei dieser Anleitung fehlt auf diesem Gerät.');
+        if (!f) throw new Error('Die PDF-Datei dieser Anleitung fehlt auf diesem Gerät. Ordne sie in der Set-Ansicht über „PDF zuordnen“ zu.');
         const set = await s.sets.get(i.setId);
         const st = await getSettings();
         doc = await openPdf(f.blob);
