@@ -1,0 +1,151 @@
+import { useEffect, useState } from 'preact/hooks';
+import { Icon, Toggle, toast } from '../components/ui';
+import { saveSettings, storePromise } from '../lib/db';
+import { useData } from '../lib/hooks';
+import { formatBytes } from '../lib/util';
+import { getSettings } from '../lib/db';
+
+export function SettingsView() {
+  const settings = useData(getSettings);
+  const store = useData(() => storePromise);
+  const [key, setKey] = useState('');
+  const [showKey, setShowKey] = useState(false);
+  const [storage, setStorage] = useState<{ usage?: number; quota?: number; persisted?: boolean }>({});
+
+  useEffect(() => {
+    if (settings?.rebrickableKey) setKey(settings.rebrickableKey);
+  }, [settings?.rebrickableKey]);
+
+  const refreshStorage = async () => {
+    try {
+      const est = await navigator.storage?.estimate?.();
+      const persisted = await navigator.storage?.persisted?.();
+      setStorage({ usage: est?.usage, quota: est?.quota, persisted });
+    } catch {
+      /* nicht verfügbar */
+    }
+  };
+  useEffect(() => {
+    refreshStorage();
+  }, []);
+
+  const persist = async () => {
+    try {
+      const ok = await navigator.storage?.persist?.();
+      toast(ok ? 'Daten werden dauerhaft gespeichert.' : 'Der Browser hat die dauerhafte Speicherung abgelehnt.');
+    } catch {
+      toast('Nicht unterstützt.');
+    }
+    refreshStorage();
+  };
+
+  if (!settings) return <div class="loading">Lade …</div>;
+
+  return (
+    <div class="view">
+      <header class="hero">
+        <div>
+          <h1>Einstellungen</h1>
+        </div>
+      </header>
+
+      {__PREVIEW_BUILD__ && (
+        <div class="info-box warn section">
+          <h3>Vorschau-Version</h3>
+          <p>
+            Diese Vorschau läuft in einer gesicherten Umgebung: Online-Abfragen (Rebrickable) und Offline-Installation sind
+            gesperrt, und gespeicherte Daten können verloren gehen. Zum Ausprobieren der Schritt-Ansicht reicht sie.
+          </p>
+        </div>
+      )}
+      {store && !store.persistent && (
+        <div class="info-box warn section">
+          <p>Der Browser erlaubt hier keine Datenbank. Alles bleibt nur bis zum Schließen erhalten.</p>
+        </div>
+      )}
+
+      <section class="section">
+        <h3 class="section-title">Schritt-Ansicht</h3>
+        <Toggle
+          label="Einheitlicher Hintergrund"
+          hint="Farbige Seitenhintergründe (z. B. hellblau bei LEGO) werden weiß dargestellt"
+          checked={settings.unifyBackground}
+          onChange={(v) => saveSettings({ unifyBackground: v })}
+        />
+        <Toggle
+          label="Infoseiten überspringen"
+          hint="Seiten ohne Schrittnummer (Deckblatt, Teilelisten) ausblenden"
+          checked={settings.skipInfoPages}
+          onChange={(v) => saveSettings({ skipInfoPages: v })}
+        />
+      </section>
+
+      <section class="section">
+        <h3 class="section-title">Set-Daten für LEGO und Duplo</h3>
+        <p class="muted">
+          Name, Teilezahl, Jahr und Bild kommen von Rebrickable. Dafür brauchst du einen kostenlosen API-Schlüssel: Konto
+          auf rebrickable.com anlegen, dann unter Profil → Einstellungen → API einen Schlüssel erzeugen.
+        </p>
+        <form
+          class="field-row"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            await saveSettings({ rebrickableKey: key.trim() || undefined });
+            toast(key.trim() ? 'Schlüssel gespeichert' : 'Schlüssel entfernt');
+          }}
+        >
+          <label class="field grow">
+            <span>Rebrickable-API-Schlüssel</span>
+            <input
+              type={showKey ? 'text' : 'password'}
+              autoComplete="off"
+              spellcheck={false}
+              value={key}
+              onInput={(e) => setKey((e.target as HTMLInputElement).value)}
+            />
+          </label>
+          <button type="button" class="icon-btn field-btn" onClick={() => setShowKey(!showKey)} aria-label="Schlüssel anzeigen">
+            <Icon name={showKey ? 'eyeOff' : 'eye'} />
+          </button>
+          <button type="submit" class="btn btn-secondary field-btn">
+            Speichern
+          </button>
+        </form>
+        <a href="https://rebrickable.com/api/" target="_blank" rel="noopener noreferrer" class="small">
+          rebrickable.com/api
+        </a>
+      </section>
+
+      <section class="section">
+        <h3 class="section-title">Speicher</h3>
+        <p>
+          {storage.usage != null
+            ? `Belegt: ${formatBytes(storage.usage)}${storage.quota ? ` von ca. ${formatBytes(storage.quota)}` : ''}`
+            : 'Speicherbelegung unbekannt'}
+        </p>
+        <p class="muted">
+          {storage.persisted
+            ? 'Daten sind vor automatischem Löschen durch den Browser geschützt.'
+            : 'Android kann Browser-Daten bei Platzmangel löschen. Dauerhafte Speicherung verhindert das.'}
+        </p>
+        {!storage.persisted && (
+          <button class="btn btn-secondary" onClick={persist}>
+            <Icon name="shield" /> Dauerhaft speichern
+          </button>
+        )}
+      </section>
+
+      <section class="section">
+        <h3 class="section-title">Datenschutz</h3>
+        <ul class="plain-list">
+          <li>Alle Sets, Fotos und Anleitungen liegen nur auf diesem Gerät.</li>
+          <li>Der Rebrickable-Schlüssel wird nur lokal gespeichert und nur an rebrickable.com gesendet.</li>
+          <li>Eine geschützte Online-Datenbank für Handy und PC folgt in einem nächsten Schritt.</li>
+        </ul>
+        <p class="muted small">Version {APP_VERSION}</p>
+      </section>
+    </div>
+  );
+}
+
+const APP_VERSION = '0.1.0';
