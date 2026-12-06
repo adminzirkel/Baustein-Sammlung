@@ -1,7 +1,7 @@
 {
   "name": "baustein-sammlung",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.6.2",
   "type": "module",
   "description": "Verwaltung einer Klemmbaustein-Sammlung mit Schritt-für-Schritt-Bauanleitungen",
   "scripts": {

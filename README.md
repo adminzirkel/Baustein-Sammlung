@@ -7,7 +7,7 @@ Schritt angezeigt, ohne durch die PDF zu scrollen.
 App: <https://adminzirkel.github.io/Baustein-Sammlung/> (im Browser öffnen, dann „Zum
 Startbildschirm hinzufügen“ bzw. „App installieren“).
 
-## Funktionen (Version 0.6)
+## Funktionen (Version 0.6.2)
 
 - **Spielzeugladen-Optik**: Markise und Ladenschild auf der Startseite, die Sets stehen als bunte
   Schachteln in Regalen (ein Regal pro Hersteller, zur Seite wischbar), der Zustand hängt als
@@ -23,14 +23,25 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
   aufgebaut, zerlegt, ausgestellt), Steingröße, Foto, Preis, Kaufdatum und Notizen.
 - **Set-Daten automatisch**: Setnummer eintippen, die App füllt den Rest aus. LEGO/Duplo: Name,
   Teilezahl, Jahr, Serie und Bild über die Rebrickable-API (kostenloser API-Schlüssel nötig).
-  Andere Hersteller (mit Online-Konto): Name, Teilezahl und Bild aus einer Websuche, bevorzugt
-  von der Herstellerseite; mehrere Treffer zur Auswahl. Selbst Eingetipptes wird nicht
+  Andere Hersteller (mit Online-Konto): Name, Teilezahl und Bild – bei BlueBrixx und Kiddicraft
+  direkt von der Produktseite, bei Pantasy und Lumibricks/Funwhole aus der öffentlichen
+  Produktliste des Shops, sonst aus einer Websuche, bevorzugt von der Herstellerseite; mehrere
+  Treffer zur Auswahl. Selbst Eingetipptes wird nicht
   überschrieben. „Fehlende Daten ergänzen“ für ältere Sets.
 - **Anleitung gleich mitsuchen**: Nach dem Anlegen sucht die App automatisch nach der PDF und
   zeigt die Treffer direkt in der Set-Ansicht (Treffer werden auf dem Gerät gemerkt).
-- **Anleitungssuche in der App** (mit Online-Konto): Websuche über eine eigene Supabase-Funktion
-  (Suchdienst Tavily), Treffer mit Kennzeichnung PDF/Herstellerseite; gefundene PDFs mit einem
-  Tipp übernehmen, die Schritterkennung startet sofort. Seiten, die automatische Downloads
+- **Anleitungssuche in der App** (mit Online-Konto): Zuerst direkt beim Hersteller, zuverlässig
+  auch bei ganz neuen Sets und ohne Suchkontingent:
+  - BlueBrixx: Produktseite des Sets (Shop-Suche mit der Setnummer), dort verlinkte PDF.
+  - Lumibricks/Funwhole: offizielle PDF-Liste (manuals.lumibricks.com), ältere Sets über die
+    Anleitungsseite mit Google-Drive-Links.
+  - Pantasy: offizielle Anleitungsseite (Google-Drive-Links).
+
+  Google-Drive-Links werden nur angezeigt (Drive erlaubt keine automatischen Downloads): öffnen,
+  dort laden und über „PDF hinzufügen“ oder „Teilen“ in die App holen. Sonst Websuche
+  (Suchdienst Tavily) mit Setnummer und Namen; gezeigt werden nur Treffer, in denen Nummer oder
+  Name vorkommen, gefundene Produktseiten des Herstellers werden nach PDFs durchsucht. Gefundene
+  PDFs mit einem Tipp übernehmen, die Schritterkennung startet sofort. Seiten, die automatische Downloads
   sperren, werden respektiert (dann „Öffnen“ und selbst laden). Zusätzlich direkte Suchlinks
   (Herstellerseite, Rebrickable, BlueBrixx, PDF-Suche im Netz).
 - **Teilelisten und Steine-Übersicht** (LEGO/Duplo über Rebrickable): Teileliste je Set,
