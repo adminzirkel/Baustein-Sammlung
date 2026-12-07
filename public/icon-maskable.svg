@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- randlos für Android: der Stein liegt im sicheren Kreis (80 %), der Rest ist Hintergrund -->
+  <rect width="512" height="512" fill="#c8102e"/>
+  <g transform="translate(256 256) scale(0.92) translate(-256 -276)">
+    <rect x="96" y="176" width="320" height="216" rx="28" fill="#a50d26"/>
+    <rect x="96" y="160" width="320" height="200" rx="28" fill="#e52a45"/>
+    <g fill="#f2b705">
+      <circle cx="176" cy="236" r="44"/><circle cx="336" cy="236" r="44"/>
+    </g>
+    <g fill="#ffd34d">
+      <circle cx="176" cy="226" r="44"/><circle cx="336" cy="226" r="44"/>
+    </g>
+    <rect x="136" y="300" width="240" height="22" rx="11" fill="#fff" opacity=".9"/>
+  </g>
+</svg>
