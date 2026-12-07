@@ -14,6 +14,8 @@ import { isOwned, type BrickSet, type MissingPart, type PartLot } from '../types
 import { AltList } from './BricksView';
 import { PartsBrowser } from './PartsBrowser';
 
+import { LOCALE, t } from '../i18n';
+
 export function SetParts({ id }: { id: string }) {
   const data = useData(async () => {
     const s = await storePromise;
@@ -22,7 +24,7 @@ export function SetParts({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   const [localMiss, setLocalMiss] = useState<MissingPart[] | null>(null);
 
-  if (!data) return <div class="loading">Lade …</div>;
+  if (!data) return <div class="loading">{t('Lade …')}</div>;
   const { set, list } = data;
   const missing = localMiss ?? set?.missing;
   const canMark = !!set && isOwned(set);
@@ -47,7 +49,7 @@ export function SetParts({ id }: { id: string }) {
     setBusy(true);
     try {
       await loadParts(set);
-      toast('Teileliste aktualisiert');
+      toast(t('Teileliste aktualisiert'));
     } catch (e) {
       toast((e as Error).message);
     } finally {
@@ -61,7 +63,7 @@ export function SetParts({ id }: { id: string }) {
   return (
     <div class="view">
       <TopBar
-        title={set ? `Teile: ${set.name}` : 'Teile'}
+        title={set ? t('Teile: {0}', [set.name]) : t('Teile')}
         onBack={() => back(`/set/${id}`)}
         actions={
           set && (
@@ -69,7 +71,7 @@ export function SetParts({ id }: { id: string }) {
               class="icon-btn"
               onClick={reload}
               disabled={busy}
-              aria-label={fromPdf ? 'Teileliste neu lesen' : 'Teileliste neu laden'}
+              aria-label={fromPdf ? t('Teileliste neu lesen') : t('Teileliste neu laden')}
             >
               <Icon name="refresh" />
             </button>
@@ -78,23 +80,27 @@ export function SetParts({ id }: { id: string }) {
       />
       {!list ? (
         <section class="section">
-          <p>Für dieses Set gibt es noch keine Teileliste.</p>
+          <p>{t('Für dieses Set gibt es noch keine Teileliste.')}</p>
           <a class="btn btn-secondary" href={`#/set/${id}/teile-lesen`}>
-            <Icon name="page" size={18} /> Aus der Anleitung lesen
+            <Icon name="page" size={18} /> {t('Aus der Anleitung lesen')}
           </a>
         </section>
       ) : (
         <section class="section">
           <p class="muted small">
-            {nf.format(list.lots.length)} Teilearten · {nf.format(total)} Teile
-            {spare ? ` · dazu ${nf.format(spare)} Ersatzteile` : ''} · Stand {new Date(list.fetchedAt).toLocaleDateString('de-DE')} ·{' '}
-            {fromPdf ? 'aus der Anleitung gelesen (Erkennung: Brickognize)' : 'Daten: Rebrickable'}
+            {t('{0} Teilearten · {1} Teile{2} · Stand {3} · {4}', [
+              nf.format(list.lots.length),
+              nf.format(total),
+              spare ? t(' · dazu {0} Ersatzteile', [nf.format(spare)]) : '',
+              new Date(list.fetchedAt).toLocaleDateString(LOCALE),
+              fromPdf ? t('aus der Anleitung gelesen (Erkennung: Brickognize)') : t('Daten: Rebrickable'),
+            ])}
           </p>
           {canMark && (
             <p class="muted small">
               {missingTotal(missing)
-                ? `Es fehlen ${nf.format(missingTotal(missing))} Teile – sie stehen auch in der Set-Ansicht unter „Fehlteile“.`
-                : 'Fehlt dir ein Teil? Tippe es an und zähle es unter „Fehlt mir“ hoch.'}
+                ? t('Es fehlen {0} Teile – sie stehen auch in der Set-Ansicht unter „Fehlteile“.', [nf.format(missingTotal(missing))])
+                : t('Fehlt dir ein Teil? Tippe es an und zähle es unter „Fehlt mir“ hoch.')}
             </p>
           )}
           <PartsBrowser lots={list.lots} showSpare missing={missing} onMissing={canMark ? onMissing : undefined} />
@@ -134,30 +140,31 @@ export function SetPartsSection({ set, m }: { set: BrickSet; m: Manufacturer }) 
 
   const readLink = data.hasPdf && (
     <a class={'btn ' + (rebrickable && data.hasKey ? 'btn-ghost' : 'btn-secondary')} href={`#/set/${set.id}/teile-lesen`}>
-      <Icon name="page" size={18} /> {data.draft ? 'Teileliste weiter lesen' : 'Teileliste aus der Anleitung lesen'}
+      <Icon name="page" size={18} /> {data.draft ? t('Teileliste weiter lesen') : t('Teileliste aus der Anleitung lesen')}
     </a>
   );
 
   if (!list) {
     return (
       <section class="section">
-        <h3 class="section-title">Teile &amp; Bauideen</h3>
+        <h3 class="section-title">{t('Teile & Bauideen')}</h3>
         {rebrickable &&
           (data.hasKey ? (
             <button class="btn btn-secondary" onClick={load} disabled={busy}>
-              {busy ? <span class="mini-spin" aria-hidden="true" /> : <Icon name="download" size={18} />} Teileliste laden
+              {busy ? <span class="mini-spin" aria-hidden="true" /> : <Icon name="download" size={18} />} {t('Teileliste laden')}
             </button>
           ) : (
             <p class="muted small">
-              Mit einem kostenlosen Rebrickable-Schlüssel lädt die App die Teileliste und alternative Modelle.{' '}
-              <a href="#/rebrickable">So bekommst du ihn</a>
+              {t('Mit einem kostenlosen Rebrickable-Schlüssel lädt die App die Teileliste und alternative Modelle.')}{' '}
+              <a href="#/rebrickable">{t('So bekommst du ihn')}</a>
             </p>
           ))}
         {readLink}
         {!rebrickable && (
           <p class="muted small">
-            Ich suche die Teileübersicht am Ende der Anleitung und lasse die Teile erkennen. Dann zählen sie im Tab „Steine“ und bei den
-            Bauvorschlägen mit.
+            {t(
+              'Ich suche die Teileübersicht am Ende der Anleitung und lasse die Teile erkennen. Dann zählen sie im Tab „Steine“ und bei den Bauvorschlägen mit.',
+            )}
           </p>
         )}
       </section>
@@ -167,14 +174,17 @@ export function SetPartsSection({ set, m }: { set: BrickSet; m: Manufacturer }) 
   const alts = list.alternates ?? [];
   return (
     <section class="section">
-      <h3 class="section-title">Teile &amp; Bauideen</h3>
+      <h3 class="section-title">{t('Teile & Bauideen')}</h3>
       <a class="source" href={`#/set/${set.id}/teile`}>
         <Icon name="grid" />
         <span>
-          <strong>Teileliste</strong>
+          <strong>{t('Teileliste')}</strong>
           <small class="muted">
-            {nf.format(list.lots.length)} Teilearten · {nf.format(total)} Teile
-            {list.source === 'anleitung' ? ' · aus der Anleitung' : ''}
+            {t('{0} Teilearten · {1} Teile{2}', [
+              nf.format(list.lots.length),
+              nf.format(total),
+              list.source === 'anleitung' ? t(' · aus der Anleitung') : '',
+            ])}
           </small>
         </span>
         <Icon name="next" />
@@ -182,12 +192,12 @@ export function SetPartsSection({ set, m }: { set: BrickSet; m: Manufacturer }) 
       {alts.length > 0 && (
         <>
           <p class="muted small alt-intro">
-            {alts.length === 1 ? '1 alternatives Modell' : `${alts.length} alternative Modelle`} aus diesen Teilen:
+            {t('{0} aus diesen Teilen:', [alts.length === 1 ? t('1 alternatives Modell') : t('{0} alternative Modelle', [alts.length])])}
           </p>
           <AltList alts={alts.slice(0, 6)} />
           {alts.length > 6 && (
             <a class="btn btn-ghost btn-small" href="#/steine">
-              Alle im Tab „Steine“ → Bauideen
+              {t('Alle im Tab „Steine“ → Bauideen')}
             </a>
           )}
         </>

@@ -16,6 +16,8 @@ import { IDEA_SETS, cachedExtraIdeas, loadExtraIdeas, type ExtraIdeas } from '..
 import { PartsBrowser } from './PartsBrowser';
 import { PhotoPartSearch } from './PhotoPartSearch';
 
+import { t, tx } from '../i18n';
+
 type Mode = 'steine' | 'ideen';
 
 export function BricksView() {
@@ -53,7 +55,7 @@ export function BricksView() {
   const inv = useMemo(() => mergeInventory(current, chosenIds), [current, chosenIds]);
   const fullInv = useMemo(() => (chosenIds ? mergeInventory(current) : inv), [current, chosenIds, inv]);
 
-  if (!data) return <div class="loading">Lade Steine …</div>;
+  if (!data) return <div class="loading">{t('Lade Steine …')}</div>;
 
   const withList = new Set(current.map((l) => l.setId));
   const owned = data.sets.filter(isOwned);
@@ -72,8 +74,8 @@ export function BricksView() {
         ac.signal,
       );
       if (r.failed.length)
-        toast(`${r.loaded} geladen, ${r.failed.length} nicht gefunden (${r.failed.map((f) => f.set.setNumber).join(', ')})`);
-      else if (r.loaded) toast(r.loaded === 1 ? 'Teileliste geladen' : `${r.loaded} Teilelisten geladen`);
+        toast(t('{0} geladen, {1} nicht gefunden ({2})', [r.loaded, r.failed.length, r.failed.map((f) => f.set.setNumber).join(', ')]));
+      else if (r.loaded) toast(r.loaded === 1 ? t('Teileliste geladen') : t('{0} Teilelisten geladen', [r.loaded]));
     } catch (e) {
       toast((e as Error).message);
     } finally {
@@ -86,11 +88,15 @@ export function BricksView() {
     <div class="view">
       <header class="hero hero-toy">
         <div>
-          <ToyTitle text="Meine Steine" />
+          <ToyTitle text={t('Meine Steine')} />
           <p class="hero-sub">
             {inv.setCount
-              ? `${nf.format(inv.totalQty)} Teile · ${nf.format(inv.lots.length)} Teilearten · aus ${inv.setCount === 1 ? '1 Set' : `${nf.format(inv.setCount)} Sets`}`
-              : 'Alle Teile deiner Sets auf einen Blick'}
+              ? t('{0} Teile · {1} Teilearten · aus {2}', [
+                  nf.format(inv.totalQty),
+                  nf.format(inv.lots.length),
+                  inv.setCount === 1 ? t('1 Set') : t('{0} Sets', [nf.format(inv.setCount)]),
+                ])
+              : t('Alle Teile deiner Sets auf einen Blick')}
           </p>
         </div>
       </header>
@@ -107,13 +113,14 @@ export function BricksView() {
         />
         {!data.hasKey && eligible.length > 0 && (
           <div class="info-box">
-            <h3>Rebrickable-Schlüssel fehlt</h3>
+            <h3>{t('Rebrickable-Schlüssel fehlt')}</h3>
             <p>
-              Teilelisten und Bauideen für LEGO- und Duplo-Sets kommen von Rebrickable. Dafür brauchst du einen kostenlosen Schlüssel –
-              Noppi zeigt dir Schritt für Schritt, wie du ihn bekommst.
+              {t(
+                'Teilelisten und Bauideen für LEGO- und Duplo-Sets kommen von Rebrickable. Dafür brauchst du einen kostenlosen Schlüssel – Noppi zeigt dir Schritt für Schritt, wie du ihn bekommst.',
+              )}
             </p>
             <button class="btn btn-secondary" onClick={() => navigate('/rebrickable')}>
-              <Icon name="key" size={18} /> Schlüssel holen
+              <Icon name="key" size={18} /> {t('Schlüssel holen')}
             </button>
           </div>
         )}
@@ -123,25 +130,23 @@ export function BricksView() {
             {loading ? (
               <>
                 <p>
-                  <strong>
-                    Lade Teilelisten … {loading.done} von {loading.total}
-                  </strong>
+                  <strong>{t('Lade Teilelisten … {0} von {1}', [loading.done, loading.total])}</strong>
                   {loading.current && <span class="muted small"> · {loading.current}</span>}
                 </p>
                 <Progress value={loading.done} max={loading.total || 1} />
                 <button class="btn btn-ghost btn-small" onClick={() => abortRef.current?.abort()}>
-                  Anhalten
+                  {t('Anhalten')}
                 </button>
               </>
             ) : (
               <>
                 <p>
-                  <strong>{missing.length === 1 ? '1 Set' : `${missing.length} Sets`} ohne Teileliste</strong>
+                  <strong>{t('{0} ohne Teileliste', [missing.length === 1 ? t('1 Set') : t('{0} Sets', [missing.length])])}</strong>
                   <br />
-                  <span class="muted small">Rebrickable erlaubt etwa eine Abfrage pro Sekunde – das dauert kurz.</span>
+                  <span class="muted small">{t('Rebrickable erlaubt etwa eine Abfrage pro Sekunde – das dauert kurz.')}</span>
                 </p>
                 <button class="btn btn-primary" onClick={loadAll}>
-                  <Icon name="download" size={18} /> Jetzt laden
+                  <Icon name="download" size={18} /> {t('Jetzt laden')}
                 </button>
               </>
             )}
@@ -151,35 +156,41 @@ export function BricksView() {
         {current.length === 0 ? (
           <div class="empty">
             <BrickStack />
-            <h2>Noch keine Teilelisten</h2>
+            <h2>{t('Noch keine Teilelisten')}</h2>
             <p>
               {eligible.length
-                ? 'Lade die Teilelisten deiner LEGO- und Duplo-Sets, dann siehst du hier alle Steine – sortiert, durchsuchbar und nach Farben gefiltert.'
-                : 'Teilelisten gibt es automatisch für LEGO- und Duplo-Sets (über Rebrickable). Bei anderen Herstellern lese ich die Teileliste aus der PDF-Anleitung – in der Set-Ansicht unter „Teile & Bauideen“.'}
+                ? t(
+                    'Lade die Teilelisten deiner LEGO- und Duplo-Sets, dann siehst du hier alle Steine – sortiert, durchsuchbar und nach Farben gefiltert.',
+                  )
+                : t(
+                    'Teilelisten gibt es automatisch für LEGO- und Duplo-Sets (über Rebrickable). Bei anderen Herstellern lese ich die Teileliste aus der PDF-Anleitung – in der Set-Ansicht unter „Teile & Bauideen“.',
+                  )}
             </p>
           </div>
         ) : (
           <>
             <NoppiTip id="steine" pose="think">
-              Hier liegen alle Teile deiner Sets. Tippe auf ein Teil für Details. Unter <b>„Bauideen“</b> prüfe ich, welche anderen Modelle
-              du aus deinen Steinen bauen kannst – auch aus mehreren Sets zusammen – und was dafür noch fehlt.
+              {tx(
+                'Hier liegen alle Teile deiner Sets. Tippe auf ein Teil für Details. Unter {0} prüfe ich, welche anderen Modelle du aus deinen Steinen bauen kannst – auch aus mehreren Sets zusammen – und was dafür noch fehlt.',
+                <b>{t('„Bauideen“')}</b>,
+              )}
             </NoppiTip>
-            <div class="segmented seg-main" role="tablist" aria-label="Ansicht">
+            <div class="segmented seg-main" role="tablist" aria-label={t('Ansicht')}>
               <button role="tab" class={mode === 'steine' ? 'on' : ''} aria-selected={mode === 'steine'} onClick={() => setMode('steine')}>
-                <Icon name="grid" size={18} /> Steine
+                <Icon name="grid" size={18} /> {t('Steine')}
               </button>
               <button role="tab" class={mode === 'ideen' ? 'on' : ''} aria-selected={mode === 'ideen'} onClick={() => setMode('ideen')}>
-                <Icon name="bulb" size={18} /> Bauideen
+                <Icon name="bulb" size={18} /> {t('Bauideen')}
               </button>
             </div>
             <label class="check-row">
               <input type="checkbox" checked={freeOnly} onChange={(e) => setFreeOnly((e.target as HTMLInputElement).checked)} />
               <span>
-                Nur Steine aus <strong>zerlegten</strong> Sets
-                <small class="muted"> – was gerade frei zum Bauen ist</small>
+                {tx('Nur Steine aus {0} Sets', <strong>{t('zerlegten')}</strong>)}
+                <small class="muted"> {t('– was gerade frei zum Bauen ist')}</small>
               </span>
             </label>
-            {freeOnly && !chosenIds?.size && <p class="muted">Kein Set mit Teileliste hat gerade den Status „Zerlegt“.</p>}
+            {freeOnly && !chosenIds?.size && <p class="muted">{t('Kein Set mit Teileliste hat gerade den Status „Zerlegt“.')}</p>}
             {mode === 'steine' ? (
               inv.lots.length > 0 && <PartsBrowser lots={inv.lots} sets={setMap} search={search} />
             ) : (
@@ -189,8 +200,11 @@ export function BricksView() {
         )}
         {others > 0 && current.length > 0 && (
           <p class="muted small others-note">
-            {others === 1 ? '1 Set' : `${others} Sets`} anderer Hersteller {others === 1 ? 'hat' : 'haben'} noch keine Teileliste. Die kann
-            ich in der Set-Ansicht aus der PDF-Anleitung lesen.
+            {others === 1
+              ? t('1 Set anderer Hersteller hat noch keine Teileliste. Die kann ich in der Set-Ansicht aus der PDF-Anleitung lesen.')
+              : t('{0} Sets anderer Hersteller haben noch keine Teileliste. Die kann ich in der Set-Ansicht aus der PDF-Anleitung lesen.', [
+                  others,
+                ])}
           </p>
         )}
       </div>
@@ -226,7 +240,7 @@ function ExtraIdeasBox({
       if (g.length) {
         onLoaded(g);
         setOn(true);
-      } else if (!ac.signal.aborted) toast('Rebrickable hat gerade keine Bauideen geliefert – später noch mal versuchen.');
+      } else if (!ac.signal.aborted) toast(t('Rebrickable hat gerade keine Bauideen geliefert – später noch mal versuchen.'));
     } catch (e) {
       toast((e as Error).message);
     } finally {
@@ -240,8 +254,11 @@ function ExtraIdeasBox({
       <label class="check-row extra-row">
         <input type="checkbox" checked={on} onChange={(e) => setOn((e.target as HTMLInputElement).checked)} />
         <span>
-          Auch Bauideen zu <strong>beliebten LEGO-Sets</strong> prüfen
-          <small class="muted"> – {nf.format(count)} Ideen zu Classic-Kisten und Creator 3-in-1, gebaut aus deinen Steinen</small>
+          {tx('Auch Bauideen zu {0} prüfen', <strong>{t('beliebten LEGO-Sets')}</strong>)}
+          <small class="muted">
+            {' '}
+            {t('– {0} Ideen zu Classic-Kisten und Creator 3-in-1, gebaut aus deinen Steinen', [nf.format(count)])}
+          </small>
         </span>
       </label>
     );
@@ -251,27 +268,26 @@ function ExtraIdeasBox({
       {run ? (
         <>
           <p>
-            <strong>
-              Hole Bauideen … {run.done} von {run.total}
-            </strong>
+            <strong>{t('Hole Bauideen … {0} von {1}', [run.done, run.total])}</strong>
           </p>
           <Progress value={run.done} max={run.total || 1} />
           <button class="btn btn-ghost btn-small" onClick={() => abortRef.current?.abort()}>
-            Anhalten
+            {t('Anhalten')}
           </button>
         </>
       ) : (
         <>
           <p>
-            <strong>Mehr Bauideen</strong>
+            <strong>{t('Mehr Bauideen')}</strong>
             <br />
             <span class="muted small">
-              Für LEGO-Classic-Kisten und Creator-3-in-1-Sets gibt es viele Modelle aus Grundsteinen. Ich prüfe sie gegen deine Steine –
-              auch gegen Steine von BlueBrixx &amp; Co. Dauert etwa 15 Sekunden.
+              {t(
+                'Für LEGO-Classic-Kisten und Creator-3-in-1-Sets gibt es viele Modelle aus Grundsteinen. Ich prüfe sie gegen deine Steine – auch gegen Steine von BlueBrixx & Co. Dauert etwa 15 Sekunden.',
+              )}
             </span>
           </p>
           <button class="btn btn-secondary" onClick={load}>
-            <Icon name="bulb" size={18} /> Ideen holen
+            <Icon name="bulb" size={18} /> {t('Ideen holen')}
           </button>
         </>
       )}
@@ -300,19 +316,20 @@ function Ideas({ lists, sets, freeOnly }: { lists: PartsList[]; sets: Map<string
       <ExtraIdeasBox extra={extra} on={extraOn} setOn={setExtraOn} onLoaded={setExtra} />
       {(groups.length > 0 || useExtra) && <BuildFinder lists={lists} sets={sets} freeOnly={freeOnly} extra={useExtra ? extra : NO_EXTRA} />}
       {!groups.length && !useExtra && (
-        <p class="muted">Für diese Sets kennt Rebrickable keine alternativen Modelle – hol dir oben Ideen zu beliebten LEGO-Sets.</p>
+        <p class="muted">{t('Für diese Sets kennt Rebrickable keine alternativen Modelle – hol dir oben Ideen zu beliebten LEGO-Sets.')}</p>
       )}
-      {groups.length > 0 && <h3 class="section-title">Alle Bauideen je Set</h3>}
+      {groups.length > 0 && <h3 class="section-title">{t('Alle Bauideen je Set')}</h3>}
       {groups.length > 0 && (
         <p class="muted small">
-          Alternative Modelle, die sich (fast) nur aus den Teilen eines Sets bauen lassen. Die Anleitungen gibt es bei Rebrickable – manche
-          kostenlos, manche gegen Gebühr der Designer.
+          {t(
+            'Alternative Modelle, die sich (fast) nur aus den Teilen eines Sets bauen lassen. Die Anleitungen gibt es bei Rebrickable – manche kostenlos, manche gegen Gebühr der Designer.',
+          )}
         </p>
       )}
       {groups.map((g) => (
         <section class="idea-group">
           <h3 class="section-title">
-            Aus „{g.set.name}“ <span class="muted small">({g.alts.length})</span>
+            {t('Aus „{0}“', [g.set.name])} <span class="muted small">({g.alts.length})</span>
           </h3>
           <AltList alts={g.alts} />
         </section>
@@ -336,9 +353,7 @@ export function AltList({ alts }: { alts: AltModel[] }) {
             <span class="alt-text">
               <strong>{a.name}</strong>
               <small class="muted">
-                {nf.format(a.pieces)} Teile
-                {a.designer ? ` · ${a.designer}` : ''}
-                {a.year ? ` · ${a.year}` : ''}
+                {t('{0} Teile{1}{2}', [nf.format(a.pieces), a.designer ? ` · ${a.designer}` : '', a.year ? ` · ${a.year}` : ''])}
               </small>
             </span>
           </a>

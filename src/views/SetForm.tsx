@@ -11,8 +11,10 @@ import { useFileUrl } from '../lib/hooks';
 import { loadPartsInBackground } from '../lib/parts';
 import { RebrickableError, lookupSet } from '../lib/rebrickable';
 import { back, navigate } from '../lib/router';
-import { downscaleImage, nf, uuid } from '../lib/util';
+import { decimalText, downscaleImage, nf, uuid } from '../lib/util';
 import { STATUS_LABEL, isOwned, type BrickScale, type BrickSet, type SetStatus } from '../types';
+
+import { LOCALE, t, tx } from '../i18n';
 
 type Draft = Omit<BrickSet, 'id' | 'createdAt' | 'updatedAt'>;
 
@@ -79,7 +81,7 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
         const p = x.location?.trim();
         if (p && !seen.has(p.toLowerCase())) seen.set(p.toLowerCase(), p);
       }
-      setPlaces([...seen.values()].sort((a, b) => a.localeCompare(b, 'de', { numeric: true })));
+      setPlaces([...seen.values()].sort((a, b) => a.localeCompare(b, LOCALE, { numeric: true })));
     });
   }, []);
 
@@ -141,7 +143,7 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
     return () => URL.revokeObjectURL(u);
   }, [photo]);
 
-  if (!draft) return <div class="loading">Lade …</div>;
+  if (!draft) return <div class="loading">{t('Lade …')}</div>;
   const m = pick(catalog, draft.manufacturerId);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => {
     touched.current.add(k);
@@ -173,12 +175,12 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
   const lookup = async (mode: LookupMode) => {
     const nr = draft.setNumber.trim();
     if (!nr) {
-      if (mode !== 'auto') setLook({ busy: false, msg: 'Bitte zuerst die Setnummer eingeben.' });
+      if (mode !== 'auto') setLook({ busy: false, msg: t('Bitte zuerst die Setnummer eingeben.') });
       return;
     }
     const isRebrickable = m.dataSource === 'rebrickable';
     if (!isRebrickable && getCloudState().phase !== 'bereit') {
-      setLook({ busy: false, msg: 'Mit Online-Konto (Einstellungen) sucht die App Name, Teilezahl und Bild automatisch im Netz.' });
+      setLook({ busy: false, msg: t('Mit Online-Konto (Einstellungen) sucht die App Name, Teilezahl und Bild automatisch im Netz.') });
       return;
     }
     lastAuto.current = `${draft.manufacturerId}|${nr}`;
@@ -190,32 +192,32 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
     if (isRebrickable) {
       const settings = await getSettings();
       if (!settings.rebrickableKey) {
-        setLook({ busy: false, needKey: true, msg: 'Für den automatischen Abruf brauchst du einen kostenlosen Rebrickable-Schlüssel.' });
+        setLook({ busy: false, needKey: true, msg: t('Für den automatischen Abruf brauchst du einen kostenlosen Rebrickable-Schlüssel.') });
         return;
       }
-      setLook({ busy: true, msg: 'Suche bei Rebrickable …' });
+      setLook({ busy: true, msg: t('Suche bei Rebrickable …') });
       try {
         const r = await lookupSet(nr, settings.rebrickableKey);
         if (stale()) return;
         apply({ name: r.name, year: r.year, pieces: r.pieces, theme: r.theme, imageUrl: r.imageUrl }, mode);
-        setLook({ busy: false, msg: `Gefunden bei Rebrickable: ${r.name} (${r.year})` });
+        setLook({ busy: false, msg: t('Gefunden bei Rebrickable: {0} ({1})', [r.name, r.year]) });
       } catch (e) {
-        if (!stale()) setLook({ busy: false, msg: e instanceof RebrickableError ? e.message : 'Abruf fehlgeschlagen.' });
+        if (!stale()) setLook({ busy: false, msg: e instanceof RebrickableError ? e.message : t('Abruf fehlgeschlagen.') });
       }
       return;
     }
-    setLook({ busy: true, msg: 'Suche im Netz …' });
+    setLook({ busy: true, msg: t('Suche im Netz …') });
     try {
       const found = await findSetInfo(m, nr, ac.signal);
       if (stale()) return;
       const best = found.find((c) => c.match);
       if (best) {
         apply({ name: best.name, pieces: best.pieces, imageUrl: best.image }, mode);
-        setLook({ busy: false, candidates: found, applied: best.url, msg: `Gefunden auf ${best.domain} – bitte kurz prüfen.` });
+        setLook({ busy: false, candidates: found, applied: best.url, msg: t('Gefunden auf {0} – bitte kurz prüfen.', [best.domain]) });
       } else if (found.length) {
-        setLook({ busy: false, candidates: found, msg: 'Kein eindeutiger Treffer. Passt einer davon?' });
+        setLook({ busy: false, candidates: found, msg: t('Kein eindeutiger Treffer. Passt einer davon?') });
       } else {
-        setLook({ busy: false, msg: 'Nichts gefunden – bitte Name selbst eintragen.' });
+        setLook({ busy: false, msg: t('Nichts gefunden – bitte Name selbst eintragen.') });
       }
     } catch (e) {
       if ((e as Error).name !== 'AbortError' && !stale()) setLook({ busy: false, msg: (e as Error).message });
@@ -225,7 +227,7 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
 
   const takeCandidate = (c: SetInfo) => {
     apply({ name: c.name, pieces: c.pieces, imageUrl: c.image }, 'manuell');
-    setLook({ ...look, applied: c.url, msg: `Übernommen von ${c.domain}.` });
+    setLook({ ...look, applied: c.url, msg: t('Übernommen von {0}.', [c.domain]) });
   };
 
   /** Treffer zum Strichcode übernehmen: Hersteller, Nummer und gefundene Daten (überschreibt, denn Scannen ist eine bewusste Aktion). */
@@ -250,9 +252,13 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
         : d,
     );
     const where =
-      hit.source === 'datenbank' ? 'in der LEGO-Datenbank Brickset' : hit.source === 'shop' ? `im ${hit.brand}-Shop` : `auf ${hit.domain}`;
-    const brandNote = nm.id === 'sonstige' && hit.brand ? ` Marke laut Fundstelle: ${hit.brand}.` : '';
-    return `${nm.id === 'sonstige' ? 'Set' : nm.name} ${hit.setNumber} ${where} gefunden.${brandNote}`;
+      hit.source === 'datenbank'
+        ? t('in der LEGO-Datenbank Brickset')
+        : hit.source === 'shop'
+          ? t('im {0}-Shop', [hit.brand])
+          : t('auf {0}', [hit.domain]);
+    const brandNote = nm.id === 'sonstige' && hit.brand ? t(' Marke laut Fundstelle: {0}.', [hit.brand]) : '';
+    return t('{0} {1} {2} gefunden.', [nm.id === 'sonstige' ? t('Set') : nm.name, hit.setNumber, where]) + brandNote;
   };
 
   const onEan = async (ean: string) => {
@@ -261,7 +267,10 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
     if (getCloudState().phase !== 'bereit') {
       setLook({
         busy: false,
-        msg: `Strichcode ${ean} gelesen. Zum Nachschlagen braucht die App das Online-Konto (Einstellungen) – bis dahin bitte Hersteller und Setnummer eintippen.`,
+        msg: t(
+          'Strichcode {0} gelesen. Zum Nachschlagen braucht die App das Online-Konto (Einstellungen) – bis dahin bitte Hersteller und Setnummer eintippen.',
+          [ean],
+        ),
       });
       return;
     }
@@ -269,15 +278,15 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
     const ac = new AbortController();
     abortRef.current = ac;
     const my = ++reqId.current;
-    setLook({ busy: true, msg: `Strichcode ${ean} – ich suche das Set …` });
+    setLook({ busy: true, msg: t('Strichcode {0} – ich suche das Set …', [ean]) });
     try {
       const r = await findByEan(ean, ac.signal);
       if (my !== reqId.current) return;
       const direct = r.hits.filter((h) => h.source !== 'web');
       if (direct.length) {
-        setLook({ busy: false, msg: takeEanHit(direct[0], r.ean) + (direct[0].name ? ' Bitte kurz prüfen.' : '') });
+        setLook({ busy: false, msg: takeEanHit(direct[0], r.ean) + (direct[0].name ? t(' Bitte kurz prüfen.') : '') });
       } else if (r.hits.length) {
-        setLook({ busy: false, eanHits: r.hits, msg: 'Im Netz habe ich das hier gefunden – welches ist es?' });
+        setLook({ busy: false, eanHits: r.hits, msg: t('Im Netz habe ich das hier gefunden – welches ist es?') });
       } else {
         const guess = r.brandGuess ? matchManufacturer(catalog, r.brandGuess) : undefined;
         if (guess) {
@@ -286,7 +295,12 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
         }
         setLook({
           busy: false,
-          msg: `Zum Strichcode ${r.ean} habe ich ${guess ? `nur „${guess.name}“ erkannt` : 'nichts gefunden'}${r.note ? ` (${r.note})` : ''}. Bitte ${guess ? '' : 'Hersteller und '}Setnummer eintippen.`,
+          msg: t('Zum Strichcode {0} habe ich {1}{2}. Bitte {3}Setnummer eintippen.', [
+            r.ean,
+            guess ? t('nur „{0}“ erkannt', [guess.name]) : t('nichts gefunden'),
+            r.note ? ` (${r.note})` : '',
+            guess ? '' : t('Hersteller und '),
+          ]),
         });
       }
     } catch (e) {
@@ -296,7 +310,7 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
 
   const pickEanHit = (hit: EanHit) => {
     const msg = takeEanHit(hit, draft.ean ?? '');
-    setLook({ busy: false, eanHits: look.eanHits, applied: hit.url, msg: `${msg} Bitte kurz prüfen.` });
+    setLook({ busy: false, eanHits: look.eanHits, applied: hit.url, msg: t('{0} Bitte kurz prüfen.', [msg]) });
   };
 
   const onPhoto = async (f: File | undefined) => {
@@ -304,14 +318,14 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
     try {
       setPhoto(await downscaleImage(f));
     } catch {
-      toast('Das Foto konnte nicht gelesen werden.');
+      toast(t('Das Foto konnte nicht gelesen werden.'));
     }
   };
 
   const save = async (e: Event) => {
     e.preventDefault();
     if (!draft.name.trim()) {
-      toast('Bitte einen Namen eingeben.');
+      toast(t('Bitte einen Namen eingeben.'));
       return;
     }
     setBusy(true);
@@ -351,29 +365,34 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
 
   return (
     <div class="view">
-      <TopBar title={id ? 'Set bearbeiten' : wish ? 'Auf die Wunschliste' : 'Neues Set'} onBack={() => back(id ? `/set/${id}` : '/')} />
+      <TopBar
+        title={id ? t('Set bearbeiten') : wish ? t('Auf die Wunschliste') : t('Neues Set')}
+        onBack={() => back(id ? `/set/${id}` : '/')}
+      />
       <form class="form" onSubmit={save}>
         {!id && (
           <NoppiTip id="neues-set">
             {canScan ? (
               <>
-                Scanne den <b>Strichcode</b> auf dem Karton – oder wähle den Hersteller und tippe die <b>Setnummer</b> ein.
+                {tx(
+                  'Scanne den {0} auf dem Karton – oder wähle den Hersteller und tippe die {1} ein.',
+                  <b>{t('Strichcode')}</b>,
+                  <b>{t('Setnummer||im Satz')}</b>,
+                )}
               </>
             ) : (
-              <>
-                Wähle den Hersteller und tippe die <b>Setnummer</b> ein.
-              </>
+              <>{tx('Wähle den Hersteller und tippe die {0} ein.', <b>{t('Setnummer||im Satz')}</b>)}</>
             )}{' '}
-            Name, Teilezahl und Bild suche ich dann von selbst – und nach dem Speichern auch die Bauanleitung.
+            {t('Name, Teilezahl und Bild suche ich dann von selbst – und nach dem Speichern auch die Bauanleitung.')}
           </NoppiTip>
         )}
         {canScan && (
           <button type="button" class="btn btn-secondary btn-wide scan-btn" onClick={() => setScanning(true)} disabled={busy || look.busy}>
-            <Icon name="barcode" /> Strichcode scannen
+            <Icon name="barcode" /> {t('Strichcode scannen')}
           </button>
         )}
         <label class="field">
-          <span>Hersteller</span>
+          <span>{t('Hersteller')}</span>
           <select value={draft.manufacturerId} onChange={(e) => onManufacturer((e.target as HTMLSelectElement).value)}>
             {catalog.map((c) => (
               <option value={c.id}>{c.name}</option>
@@ -383,17 +402,17 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
 
         <div class="field-row">
           <label class="field grow">
-            <span>Setnummer</span>
+            <span>{t('Setnummer')}</span>
             <input
               value={draft.setNumber}
               inputMode="text"
               autoComplete="off"
-              placeholder={m.numberHint ?? 'Nummer auf dem Karton'}
+              placeholder={m.numberHint ?? t('Nummer auf dem Karton')}
               onInput={(e) => set('setNumber', (e.target as HTMLInputElement).value)}
             />
           </label>
           <button type="button" class="btn btn-secondary field-btn" onClick={() => lookup('manuell')} disabled={busy || look.busy}>
-            {look.busy ? <span class="mini-spin" aria-hidden="true" /> : <Icon name="search" />} {id ? 'Daten suchen' : 'Suchen'}
+            {look.busy ? <span class="mini-spin" aria-hidden="true" /> : <Icon name="search" />} {id ? t('Daten suchen') : t('Suchen')}
           </button>
         </div>
         {look.msg && (
@@ -402,7 +421,7 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
             {look.needKey && (
               <>
                 {' '}
-                <a href="#/rebrickable">So bekommst du ihn</a>
+                <a href="#/rebrickable">{t('So bekommst du ihn')}</a>
               </>
             )}
           </p>
@@ -415,7 +434,9 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
                   {c.image ? <img src={c.image} alt="" loading="lazy" referrerpolicy="no-referrer" /> : <span class="info-noimg" />}
                   <span class="info-text">
                     <strong>{c.name}</strong>
-                    <small class="muted">{[c.pieces ? `${nf.format(c.pieces)} Teile` : '', c.domain].filter(Boolean).join(' · ')}</small>
+                    <small class="muted">
+                      {[c.pieces ? t('{0} Teile', [nf.format(c.pieces)]) : '', c.domain].filter(Boolean).join(' · ')}
+                    </small>
                   </span>
                   {look.applied === c.url && <Icon name="check" size={20} />}
                 </button>
@@ -432,7 +453,7 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
                   <span class="info-text">
                     <strong>{[h.brand, h.setNumber].filter(Boolean).join(' ')}</strong>
                     <small class="muted">
-                      {[h.name, h.pieces ? `${nf.format(h.pieces)} Teile` : '', h.domain].filter(Boolean).join(' · ')}
+                      {[h.name, h.pieces ? t('{0} Teile', [nf.format(h.pieces)]) : '', h.domain].filter(Boolean).join(' · ')}
                     </small>
                   </span>
                   {look.applied === h.url && <Icon name="check" size={20} />}
@@ -446,26 +467,26 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
             <Icon name="bulb" size={18} />
             {dupe.status === 'wunsch' ? (
               <span>
-                Das Set steht schon auf deiner Wunschliste: <a href={`#/set/${dupe.id}`}>{dupe.name || dupe.setNumber}</a>. Dort kannst du
-                es mit „Gekauft!“ in die Sammlung übernehmen.
+                {t('Das Set steht schon auf deiner Wunschliste:')} <a href={`#/set/${dupe.id}`}>{dupe.name || dupe.setNumber}</a>
+                {t('. Dort kannst du es mit „Gekauft!“ in die Sammlung übernehmen.')}
               </span>
             ) : (
               <span>
-                Das Set hast du schon: <a href={`#/set/${dupe.id}`}>{dupe.name || dupe.setNumber}</a>. Speichern legt ein weiteres Exemplar
-                an.
+                {t('Das Set hast du schon:')} <a href={`#/set/${dupe.id}`}>{dupe.name || dupe.setNumber}</a>
+                {t('. Speichern legt ein weiteres Exemplar an.')}
               </span>
             )}
           </p>
         )}
 
         <label class="field">
-          <span>Name</span>
+          <span>{t('Name')}</span>
           <input value={draft.name} required onInput={(e) => set('name', (e.target as HTMLInputElement).value)} />
         </label>
 
         <div class="field-row">
           <label class="field grow">
-            <span>Teile</span>
+            <span>{t('Teile')}</span>
             <input
               inputMode="numeric"
               value={draft.pieces ?? ''}
@@ -473,18 +494,18 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
             />
           </label>
           <label class="field grow">
-            <span>Jahr</span>
+            <span>{t('Jahr')}</span>
             <input inputMode="numeric" value={draft.year ?? ''} onInput={(e) => set('year', num((e.target as HTMLInputElement).value))} />
           </label>
         </div>
 
         <label class="field">
-          <span>Thema / Serie</span>
+          <span>{t('Thema / Serie')}</span>
           <input value={draft.theme ?? ''} onInput={(e) => set('theme', (e.target as HTMLInputElement).value || undefined)} />
         </label>
 
         <fieldset class="field">
-          <legend>Zustand</legend>
+          <legend>{t('Zustand')}</legend>
           <div class="segmented">
             {(Object.keys(STATUS_LABEL) as SetStatus[]).map((st) => (
               <button type="button" class={draft.status === st ? 'on' : ''} onClick={() => set('status', st)}>
@@ -495,12 +516,12 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
         </fieldset>
 
         <fieldset class="field">
-          <legend>Steingröße</legend>
+          <legend>{t('Steingröße')}</legend>
           <div class="segmented">
             {(
               [
                 ['system', 'Normal'],
-                ['gross', 'Groß (Duplo-Format)'],
+                ['gross', t('Groß (Duplo-Format)')],
               ] as [BrickScale, string][]
             ).map(([v, l]) => (
               <button type="button" class={draft.scale === v ? 'on' : ''} onClick={() => set('scale', v)}>
@@ -511,15 +532,15 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
         </fieldset>
 
         <div class="field">
-          <span>Foto</span>
+          <span>{t('Foto')}</span>
           <div class="photo-row">
             {preview ? (
-              <img class="photo-prev" src={preview} alt="Vorschau" referrerpolicy="no-referrer" />
+              <img class="photo-prev" src={preview} alt={t('Vorschau')} referrerpolicy="no-referrer" />
             ) : (
               <div class="photo-prev photo-empty" />
             )}
             <label class="btn btn-secondary">
-              <Icon name="camera" /> Foto aufnehmen oder wählen
+              <Icon name="camera" /> {t('Foto aufnehmen oder wählen')}
               <input
                 type="file"
                 accept="image/*"
@@ -533,11 +554,11 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
 
         {draft.status === 'wunsch' ? (
           <label class="field">
-            <span>Wunschpreis (€)</span>
+            <span>{t('Wunschpreis (€)')}</span>
             <input
               inputMode="decimal"
-              placeholder="So viel darf es höchstens kosten"
-              value={draft.wishPrice != null ? String(draft.wishPrice).replace('.', ',') : ''}
+              placeholder={t('So viel darf es höchstens kosten')}
+              value={decimalText(draft.wishPrice)}
               onInput={(e) => set('wishPrice', num((e.target as HTMLInputElement).value))}
             />
           </label>
@@ -545,7 +566,7 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
           <>
             <div class="field-row">
               <label class="field grow">
-                <span>Kaufdatum</span>
+                <span>{t('Kaufdatum')}</span>
                 <input
                   type="date"
                   value={draft.purchaseDate ?? ''}
@@ -553,21 +574,21 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
                 />
               </label>
               <label class="field grow">
-                <span>Preis (€)</span>
+                <span>{t('Preis (€)')}</span>
                 <input
                   inputMode="decimal"
-                  value={draft.price != null ? String(draft.price).replace('.', ',') : ''}
+                  value={decimalText(draft.price)}
                   onInput={(e) => set('price', num((e.target as HTMLInputElement).value))}
                 />
               </label>
             </div>
             <label class="field">
-              <span>Aufbewahrungsort</span>
+              <span>{t('Aufbewahrungsort')}</span>
               <input
                 value={draft.location ?? ''}
                 list="place-list"
                 autoComplete="off"
-                placeholder="z. B. Regal Wohnzimmer, Kiste 3"
+                placeholder={t('z. B. Regal Wohnzimmer, Kiste 3')}
                 onInput={(e) => set('location', (e.target as HTMLInputElement).value || undefined)}
               />
               <datalist id="place-list">
@@ -578,7 +599,7 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
             </label>
             {(draft.status === 'gebaut' || draft.status === 'ausgestellt' || draft.status === 'zerlegt' || draft.builtAt) && (
               <label class="field">
-                <span>Fertig gebaut am</span>
+                <span>{t('Fertig gebaut am')}</span>
                 <input
                   type="date"
                   value={draft.builtAt ?? ''}
@@ -590,7 +611,7 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
         )}
 
         <label class="field">
-          <span>Notizen</span>
+          <span>{t('Notizen')}</span>
           <textarea
             rows={3}
             value={draft.notes ?? ''}
@@ -600,7 +621,7 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
 
         <div class="form-actions">
           <button type="submit" class="btn btn-primary btn-wide" disabled={busy}>
-            <Icon name="check" /> Speichern
+            <Icon name="check" /> {t('Speichern')}
           </button>
         </div>
       </form>

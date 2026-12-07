@@ -10,6 +10,7 @@ import Dexie, { type Table as DexieTable } from 'dexie';
 import type { BrickSet, CustomManufacturer, Instruction, PartsList, Settings, StoredFile, SyncedSettings } from '../types';
 import { DEFAULT_SETTINGS, setFileIds } from '../types';
 
+
 export interface Table<T extends { id: string }> {
   all(): Promise<T[]>;
   get(id: string): Promise<T | undefined>;

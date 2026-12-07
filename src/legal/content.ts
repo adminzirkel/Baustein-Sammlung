@@ -1,7 +1,9 @@
 // Texte für Datenschutzerklärung und Impressum. Werden in der App angezeigt und beim Bauen zusätzlich
-// als eigenständige Seiten (datenschutz.html, impressum.html) geschrieben – die braucht der Play Store.
+// als eigenständige Seiten (datenschutz.html, impressum.html, englisch: privacy.html, legal-notice.html)
+// geschrieben – die braucht der Play Store. Englische Fassung: content-en.ts.
 // Links im Text: [Linktext](https://…)
 
+import { imprintDocEn, privacyDocEn } from './content-en';
 import { operatorComplete, type Operator } from './operator';
 
 export const LEGAL_UPDATED = '7. Dezember 2026';
@@ -12,6 +14,7 @@ export interface Section {
   blocks: Block[];
 }
 export interface LegalDoc {
+  lang?: 'de' | 'en';
   title: string;
   intro?: string;
   sections: Section[];
@@ -147,6 +150,12 @@ export function imprintDoc(op: Operator): LegalDoc {
   };
 }
 
+/** Datenschutzerklärung oder Impressum in der gewünschten Sprache */
+export function legalDoc(kind: 'datenschutz' | 'impressum', op: Operator, lang: 'de' | 'en' = 'de'): LegalDoc {
+  if (lang === 'en') return kind === 'datenschutz' ? privacyDocEn(op) : imprintDocEn(op);
+  return kind === 'datenschutz' ? privacyDoc(op) : imprintDoc(op);
+}
+
 // --- Darstellung als Text mit Links ---
 
 export type Inline = { text: string } | { text: string; href: string };
@@ -174,8 +183,9 @@ function inlineHtml(s: string): string {
     .replace(/\n/g, '<br>');
 }
 
-/** Eigenständige HTML-Seite (ohne JavaScript), z. B. für den Eintrag im Play Store. */
-export function legalHtml(doc: LegalDoc, appHref = './'): string {
+/** Eigenständige HTML-Seite (ohne JavaScript), z. B. für den Eintrag im Play Store. `other`: Link zur anderen Sprache. */
+export function legalHtml(doc: LegalDoc, appHref = './', other?: { href: string; label: string; lang: string }): string {
+  const en = doc.lang === 'en';
   const body = doc.sections
     .map(
       (s) =>
@@ -188,7 +198,7 @@ export function legalHtml(doc: LegalDoc, appHref = './'): string {
     )
     .join('\n');
   return `<!DOCTYPE html>
-<html lang="de">
+<html lang="${en ? 'en' : 'de'}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -205,7 +215,7 @@ p,li{overflow-wrap:anywhere}.muted{color:var(--muted)}a{color:var(--link)}
 </head>
 <body>
 <main>
-<p><a href="${esc(appHref)}">← Zur App</a></p>
+<p><a href="${esc(appHref)}">${en ? '← Back to the app' : '← Zur App'}</a>${other ? ` · <a href="${esc(other.href)}" hreflang="${esc(other.lang)}" lang="${esc(other.lang)}">${esc(other.label)}</a>` : ''}</p>
 <h1>${esc(doc.title)}</h1>
 ${doc.intro ? `<p class="muted">${inlineHtml(doc.intro)}</p>` : ''}
 ${body}

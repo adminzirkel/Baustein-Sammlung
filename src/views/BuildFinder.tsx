@@ -22,6 +22,8 @@ import { nf } from '../lib/util';
 import type { BrickSet, PartLot, PartsList } from '../types';
 import { PartImg, Swatch } from './PartsBrowser';
 
+import { t } from '../i18n';
+
 /** Höchstens so viele Teilelisten auf einmal laden (≈ 1 Abfrage pro Sekunde) */
 const BATCH = 40;
 const SHOW = 12;
@@ -114,7 +116,7 @@ export function BuildFinder({
         (done, t, cur) => setRun({ done, total: t, current: cur && names.get(cur) }),
         ac.signal,
       );
-      if (r.failed) toast(`${r.failed} Bauidee(n) konnte ich gerade nicht laden – später noch mal versuchen.`);
+      if (r.failed) toast(t('{0} Bauidee(n) konnte ich gerade nicht laden – später noch mal versuchen.', [r.failed]));
     } catch (e) {
       toast((e as Error).message);
     } finally {
@@ -128,47 +130,57 @@ export function BuildFinder({
   return (
     <section class="build-finder">
       <NoppiSays pose="think" size={56}>
-        <strong>Was kann ich daraus bauen?</strong>
+        <strong>{t('Was kann ich daraus bauen?')}</strong>
         <br />
         {lists.length === 1
-          ? `Ich prüfe die Bauideen gegen die Steine ${freeOnly ? 'deines zerlegten Sets' : 'deines Sets'}.`
-          : `Ich lege die Steine ${freeOnly ? `deiner ${nf.format(lists.length)} zerlegten Sets` : `aller ${nf.format(lists.length)} Sets`} zusammen und prüfe die Bauideen dagegen. Fehlt einem Modell etwas, schaue ich in den anderen Sets nach.`}
+          ? t('Ich prüfe die Bauideen gegen die Steine {0}.', [freeOnly ? t('deines zerlegten Sets') : t('deines Sets')])
+          : t(
+              'Ich lege die Steine {0} zusammen und prüfe die Bauideen dagegen. Fehlt einem Modell etwas, schaue ich in den anderen Sets nach.',
+              [freeOnly ? t('deiner {0} zerlegten Sets', [nf.format(lists.length)]) : t('aller {0} Sets', [nf.format(lists.length)])],
+            )}
       </NoppiSays>
 
       {cands.length === 0 && (
         <p class="muted">
-          Keine passenden Bauideen: Entweder kennt Rebrickable für diese Sets keine, oder sie brauchen deutlich mehr Teile, als hier
-          zusammenkommen.
+          {t(
+            'Keine passenden Bauideen: Entweder kennt Rebrickable für diese Sets keine, oder sie brauchen deutlich mehr Teile, als hier zusammenkommen.',
+          )}
         </p>
       )}
 
       {run ? (
         <div class="info-box load-box">
           <p>
-            <strong>
-              Prüfe Bauideen … {run.done} von {run.total}
-            </strong>
+            <strong>{t('Prüfe Bauideen … {0} von {1}', [run.done, run.total])}</strong>
             {run.current && <span class="muted small"> · {run.current}</span>}
           </p>
           <Progress value={run.done} max={run.total || 1} />
           <button class="btn btn-ghost btn-small" onClick={() => abortRef.current?.abort()}>
-            Anhalten
+            {t('Anhalten')}
           </button>
         </div>
       ) : (
         unchecked.length > 0 && (
           <div class="info-box load-box">
             <p>
-              <strong>{results.length ? `Noch ${ideas(unchecked.length)} ungeprüft` : `${ideas(unchecked.length)} zum Prüfen`}</strong>
+              <strong>
+                {results.length ? t('Noch {0} ungeprüft', [ideas(unchecked.length)]) : t('{0} zum Prüfen', [ideas(unchecked.length)])}
+              </strong>
               <br />
               <span class="muted small">
-                Dafür lade ich ihre Teilelisten von Rebrickable (etwa eine pro Sekunde, ca. {minutes} Min.). Sie bleiben auf diesem Gerät
-                gespeichert.
+                {t(
+                  'Dafür lade ich ihre Teilelisten von Rebrickable (etwa eine pro Sekunde, ca. {0} Min.). Sie bleiben auf diesem Gerät gespeichert.',
+                  [minutes],
+                )}
               </span>
             </p>
             <button class="btn btn-primary" onClick={start}>
               <Icon name="search" size={18} />{' '}
-              {unchecked.length > BATCH ? `${BATCH} prüfen` : unchecked.length === 1 ? '1 prüfen' : `${nf.format(unchecked.length)} prüfen`}
+              {unchecked.length > BATCH
+                ? t('{0} prüfen', [BATCH])
+                : unchecked.length === 1
+                  ? t('1 prüfen')
+                  : t('{0} prüfen', [nf.format(unchecked.length)])}
             </button>
           </div>
         )
@@ -178,29 +190,30 @@ export function BuildFinder({
         <>
           <h3 class="section-title build-title">
             {ready.length
-              ? `${ready.length === 1 ? '1 Modell' : `${nf.format(ready.length)} Modelle`} komplett baubar`
-              : 'Am nächsten dran'}
+              ? `${ready.length === 1 ? t('1 Modell') : t('{0} Modelle', [nf.format(ready.length)])} komplett baubar`
+              : t('Am nächsten dran')}
           </h3>
           <ul class="build-list">
             {ready.map((x) => (
               <BuildItem key={x.c.setNum} x={x} sets={sets} />
             ))}
-            {ready.length > 0 && shown.length > 0 && <li class="build-sep">Fast baubar – es fehlen ein paar Teile:</li>}
+            {ready.length > 0 && shown.length > 0 && <li class="build-sep">{t('Fast baubar – es fehlen ein paar Teile:')}</li>}
             {shown.map((x) => (
               <BuildItem key={x.c.setNum} x={x} sets={sets} />
             ))}
           </ul>
           {!showAll && almost.length > shown.length && (
             <button class="btn btn-secondary btn-wide" onClick={() => setShowAll(true)}>
-              Alle {nf.format(results.length)} geprüften Modelle zeigen
+              {t('Alle {0} geprüften Modelle zeigen', [nf.format(results.length)])}
             </button>
           )}
         </>
       )}
       {unavailable > 0 && (
         <p class="muted small">
-          {unavailable === 1 ? 'Bei 1 Bauidee' : `Bei ${nf.format(unavailable)} Bauideen`} gibt Rebrickable die Teileliste nicht heraus
-          (meist Anleitungen gegen Gebühr).
+          {t('{0} gibt Rebrickable die Teileliste nicht heraus (meist Anleitungen gegen Gebühr).', [
+            unavailable === 1 ? t('Bei 1 Bauidee') : t('Bei {0} Bauideen', [nf.format(unavailable)]),
+          ])}
         </p>
       )}
     </section>
@@ -217,9 +230,9 @@ function BuildItem({ x, sets }: { x: Result; sets: Map<string, BrickSet> }) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(missingText(c.name, r.missing, colorName));
-      toast('Fehlliste kopiert');
+      toast(t('Fehlliste kopiert'));
     } catch {
-      toast('Kopieren ging nicht – bitte die CSV-Datei nehmen.');
+      toast(t('Kopieren ging nicht – bitte die CSV-Datei nehmen.'));
     }
   };
   const download = () => {
@@ -236,13 +249,11 @@ function BuildItem({ x, sets }: { x: Result; sets: Map<string, BrickSet> }) {
         {c.img ? <img src={c.img} alt="" loading="lazy" referrerpolicy="no-referrer" /> : <span class="alt-noimg" />}
         <span class="build-text">
           <strong>{c.name}</strong>
-          <small class="muted">
-            {nf.format(r.need)} Teile{c.designer ? ` · ${c.designer}` : ''}
-          </small>
+          <small class="muted">{t('{0} Teile{1}', [nf.format(r.need), c.designer ? ` · ${c.designer}` : ''])}</small>
           <span class={'build-badge ' + (r.missingQty ? 'some' : 'all')}>
-            {r.missingQty ? `Es fehlen ${nf.format(r.missingQty)} Teile` : 'Alles da!'}
+            {r.missingQty ? t('Es fehlen {0} Teile', [nf.format(r.missingQty)]) : t('Alles da!')}
           </span>
-          <span class="build-meter" aria-label={`${pct} % der Teile vorhanden`}>
+          <span class="build-meter" aria-label={t('{0} % der Teile vorhanden', [pct])}>
             <span style={{ width: `${pct}%` }} />
           </span>
         </span>
@@ -252,30 +263,31 @@ function BuildItem({ x, sets }: { x: Result; sets: Map<string, BrickSet> }) {
         <div class="build-body">
           {c.via && (
             <p class="small muted">
-              Bauidee zum LEGO-Set {c.via.replace(/-1$/, '')}
-              {IDEA_SETS.find((x) => x.setNum === c.via) ? ` (${IDEA_SETS.find((x) => x.setNum === c.via)!.name})` : ''} – gebaut wird aus
-              deinen Steinen.
+              {t('Bauidee zum LEGO-Set {0}{1} – gebaut wird aus deinen Steinen.', [
+                c.via.replace(/-1$/, ''),
+                IDEA_SETS.find((x) => x.setNum === c.via) ? ` (${IDEA_SETS.find((x) => x.setNum === c.via)!.name})` : '',
+              ])}
             </p>
           )}
           <p class="small">
-            <strong>Steine aus:</strong>{' '}
+            <strong>{t('Steine aus:')}</strong>{' '}
             {r.fromSets.map((f, i) => (
               <span>
                 {i > 0 && ', '}
-                {sets.get(f.setId)?.name ?? 'Set'} <span class="muted">({nf.format(f.qty)})</span>
+                {sets.get(f.setId)?.name ?? t('Set')} <span class="muted">({nf.format(f.qty)})</span>
               </span>
             ))}
           </p>
           {r.otherColor > 0 && (
             <p class="small muted">
-              {r.otherColor === r.missingQty ? 'Alle fehlenden Teile' : `${nf.format(r.otherColor)} der fehlenden Teile`} hast du in einer
-              anderen Farbe – ist dir die Farbe egal,{' '}
-              {r.otherColor === r.missingQty
-                ? 'ist alles da'
-                : r.missingQty - r.otherColor === 1
-                  ? 'fehlt nur 1 Teil'
-                  : `fehlen nur ${nf.format(r.missingQty - r.otherColor)}`}
-              .
+              {t('{0} hast du in einer anderen Farbe – ist dir die Farbe egal, {1}.', [
+                r.otherColor === r.missingQty ? t('Alle fehlenden Teile') : t('{0} der fehlenden Teile', [nf.format(r.otherColor)]),
+                r.otherColor === r.missingQty
+                  ? t('ist alles da')
+                  : r.missingQty - r.otherColor === 1
+                    ? t('fehlt nur 1 Teil')
+                    : t('fehlen nur {0}', [nf.format(r.missingQty - r.otherColor)]),
+              ])}
             </p>
           )}
           {r.missing.length > 0 && (
@@ -290,7 +302,7 @@ function BuildItem({ x, sets }: { x: Result; sets: Map<string, BrickSet> }) {
                       <Swatch rgb={m.rgb} trans={m.trans} size={11} /> {colorName(m.color)} · {m.part}
                       {m.otherColor > 0 && (
                         <span class="tag tag-swap">
-                          {m.otherColor < m.qty ? `${nf.format(m.otherColor)} in anderer Farbe da` : 'in anderer Farbe da'}
+                          {m.otherColor < m.qty ? t('{0} in anderer Farbe da', [nf.format(m.otherColor)]) : t('in anderer Farbe da')}
                         </span>
                       )}
                     </small>
@@ -301,20 +313,20 @@ function BuildItem({ x, sets }: { x: Result; sets: Map<string, BrickSet> }) {
           )}
           {!allMissing && r.missing.length > MISSING_SHOW && (
             <button class="btn btn-ghost btn-small" onClick={() => setAllMissing(true)}>
-              Alle {nf.format(r.missing.length)} fehlenden Teilearten zeigen
+              {t('Alle {0} fehlenden Teilearten zeigen', [nf.format(r.missing.length)])}
             </button>
           )}
           <div class="btn-row">
             <a class="btn btn-secondary btn-small" href={url} target="_blank" rel="noopener noreferrer">
-              <Icon name="link" size={16} /> Anleitung bei Rebrickable
+              <Icon name="link" size={16} /> {t('Anleitung bei Rebrickable')}
             </a>
             {r.missing.length > 0 && (
               <>
                 <button class="btn btn-secondary btn-small" onClick={copy}>
-                  <Icon name="copy" size={16} /> Fehlliste kopieren
+                  <Icon name="copy" size={16} /> {t('Fehlliste kopieren')}
                 </button>
                 <button class="btn btn-secondary btn-small" onClick={download}>
-                  <Icon name="download" size={16} /> CSV für Rebrickable
+                  <Icon name="download" size={16} /> {t('CSV für Rebrickable')}
                 </button>
               </>
             )}

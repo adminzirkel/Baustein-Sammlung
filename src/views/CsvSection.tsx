@@ -10,6 +10,8 @@ import { RebrickableError, lookupSet, toSetNum } from '../lib/rebrickable';
 import { nf, today, uuid } from '../lib/util';
 import { isOwned, type BrickSet } from '../types';
 
+import { t } from '../i18n';
+
 function save(text: string, name: string) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
@@ -34,15 +36,15 @@ export function CsvSection() {
 
   const exportCollection = async () => {
     const sets = await (await storePromise).sets.all();
-    if (!sets.length) return toast('Noch keine Sets in der Sammlung.');
-    save(collectionCsv(sets, brand), `sammlung-${today()}.csv`);
+    if (!sets.length) return toast(t('Noch keine Sets in der Sammlung.'));
+    save(collectionCsv(sets, brand), `${t('sammlung')}-${today()}.csv`);
   };
   const exportRebrickableSets = async () => {
     const sets = (await (await storePromise).sets.all()).filter(
       (s) => isOwned(s) && pick(catalog, s.manufacturerId).dataSource === 'rebrickable',
     );
     const { csv, count } = rebrickableSetsCsv(sets);
-    if (!count) return toast('Keine LEGO- oder Duplo-Sets in der Sammlung.');
+    if (!count) return toast(t('Keine LEGO- oder Duplo-Sets in der Sammlung.'));
     save(csv, `rebrickable-sets-${today()}.csv`);
   };
   const exportParts = async () => {
@@ -56,19 +58,19 @@ export function CsvSection() {
       })
       .map((l) => applyMissing(l, byId.get(l.setId)?.missing));
     const inv = mergeInventory(current);
-    if (!inv.lots.length) return toast('Noch keine Teilelisten – erst im Tab „Steine“ laden.');
-    save(partsListCsv(inv.lots), `steine-${today()}.csv`);
+    if (!inv.lots.length) return toast(t('Noch keine Teilelisten – erst im Tab „Steine“ laden.'));
+    save(partsListCsv(inv.lots), `${t('steine')}-${today()}.csv`);
   };
 
   const onFile = async (f: File | undefined) => {
     setError('');
     setPlan(null);
     if (!f) return;
-    if (f.size > 5_000_000) return setError('Die Datei ist zu groß (höchstens 5 MB).');
+    if (f.size > 5_000_000) return setError(t('Die Datei ist zu groß (höchstens 5 MB).'));
     try {
       const sets = await (await storePromise).sets.all();
       const p = planImport(await f.text(), catalog, sets);
-      if (!p.rows.length && !p.duplicates) setError('In der Datei habe ich keine Sets gefunden.');
+      if (!p.rows.length && !p.duplicates) setError(t('In der Datei habe ich keine Sets gefunden.'));
       setPlan(p);
     } catch (e) {
       setError((e as Error).message);
@@ -106,14 +108,14 @@ export function CsvSection() {
       if (!r.name && r.setNumber && m.dataSource === 'rebrickable') needData.push(id);
     }
     notifyChange();
-    toast(`${setsWord(plan.rows.length)} übernommen`);
+    toast(t('{0} übernommen', [setsWord(plan.rows.length)]));
     setPlan(null);
     setFill(needData);
   };
 
   const fillData = async () => {
     const key = (await getSettings()).rebrickableKey;
-    if (!key) return toast('Dafür brauche ich einen Rebrickable-Schlüssel (weiter unten).');
+    if (!key) return toast(t('Dafür brauche ich einen Rebrickable-Schlüssel (weiter unten).'));
     stopRef.current = false;
     const ids = [...fill];
     setJob({ done: 0, total: ids.length });
@@ -138,7 +140,7 @@ export function CsvSection() {
           notifyChange();
         } catch (e) {
           failed++;
-          if (e instanceof RebrickableError && /Schlüssel/.test(e.message)) {
+          if (e instanceof RebrickableError && e.code === 'key') {
             toast(e.message);
             break;
           }
@@ -148,33 +150,34 @@ export function CsvSection() {
       setJob({ done: i + 1, total: ids.length });
     }
     setJob(null);
-    if (failed) toast(`${setsWord(failed)} nicht gefunden – Setnummer prüfen.`);
-    else if (!stopRef.current) toast('Set-Daten ergänzt');
+    if (failed) toast(t('{0} nicht gefunden – Setnummer prüfen.', [setsWord(failed)]));
+    else if (!stopRef.current) toast(t('Set-Daten ergänzt'));
   };
 
   return (
     <section class="section">
-      <h3 class="section-title">Tabelle (CSV)</h3>
-      <p class="muted small">Für Excel, LibreOffice oder Rebrickable. Fotos und Anleitungen gehören in die Sicherung oben.</p>
+      <h3 class="section-title">{t('Tabelle (CSV)')}</h3>
+      <p class="muted small">{t('Für Excel, LibreOffice oder Rebrickable. Fotos und Anleitungen gehören in die Sicherung oben.')}</p>
       <div class="btn-col">
         <button class="btn btn-secondary" onClick={exportCollection}>
-          <Icon name="download" size={18} /> Sammlung als Tabelle
+          <Icon name="download" size={18} /> {t('Sammlung als Tabelle')}
         </button>
         <button class="btn btn-ghost" onClick={exportRebrickableSets}>
-          <Icon name="download" size={18} /> LEGO-Sets für Rebrickable
+          <Icon name="download" size={18} /> {t('LEGO-Sets für Rebrickable')}
         </button>
         <button class="btn btn-ghost" onClick={exportParts}>
-          <Icon name="download" size={18} /> Alle Steine für Rebrickable
+          <Icon name="download" size={18} /> {t('Alle Steine für Rebrickable')}
         </button>
       </div>
 
-      <h4 class="sheet-sub">Sets aus einer Tabelle übernehmen</h4>
+      <h4 class="sheet-sub">{t('Sets aus einer Tabelle übernehmen')}</h4>
       <p class="muted small">
-        Eine Tabelle aus dieser App oder eine Setliste von Rebrickable (Spalten „Set Number“ und „Quantity“). Sets, die schon da sind,
-        überspringe ich.
+        {t(
+          'Eine Tabelle aus dieser App oder eine Setliste von Rebrickable (Spalten „Set Number“ und „Quantity“). Sets, die schon da sind, überspringe ich.',
+        )}
       </p>
       <label class="btn btn-secondary">
-        <Icon name="upload" size={18} /> CSV-Datei wählen
+        <Icon name="upload" size={18} /> {t('CSV-Datei wählen')}
         <input
           type="file"
           accept=".csv,text/csv,text/plain"
@@ -190,27 +193,28 @@ export function CsvSection() {
       {error && <p class="form-error">{error}</p>}
       {plan && (plan.rows.length > 0 || plan.duplicates > 0) && (
         <div class="info-box csv-plan">
-          <h3>{plan.format === 'rebrickable' ? 'Setliste von Rebrickable' : 'Tabelle'}</h3>
+          <h3>{plan.format === 'rebrickable' ? t('Setliste von Rebrickable') : t('Tabelle')}</h3>
           <ul class="small">
             <li>
-              <strong>{setsWord(plan.rows.length)}</strong> neu
+              <strong>{setsWord(plan.rows.length)}</strong> {t('neu')}
             </li>
-            {plan.duplicates > 0 && <li>{setsWord(plan.duplicates)} schon in der Sammlung</li>}
-            {plan.invalid > 0 && <li>{plan.invalid} Zeile(n) ohne Setnummer übersprungen</li>}
+            {plan.duplicates > 0 && <li>{t('{0} schon in der Sammlung', [setsWord(plan.duplicates)])}</li>}
+            {plan.invalid > 0 && <li>{t('{0} Zeile(n) ohne Setnummer übersprungen', [plan.invalid])}</li>}
             {plan.unknownBrands.length > 0 && (
               <li>
-                Unbekannte Hersteller (übersprungen): {plan.unknownBrands.join(', ')} – unter „Hersteller“ anlegen und die Datei nochmal
-                wählen.
+                {t('Unbekannte Hersteller (übersprungen): {0} – unter „Hersteller“ anlegen und die Datei nochmal wählen.', [
+                  plan.unknownBrands.join(', '),
+                ])}
               </li>
             )}
           </ul>
           {plan.rows.length > 0 && (
             <div class="btn-row">
               <button class="btn btn-primary" onClick={runImport}>
-                <Icon name="check" /> Übernehmen
+                <Icon name="check" /> {t('Übernehmen')}
               </button>
               <button class="btn btn-ghost" onClick={() => setPlan(null)}>
-                Abbrechen
+                {t('Abbrechen')}
               </button>
             </div>
           )}
@@ -221,24 +225,22 @@ export function CsvSection() {
           {job ? (
             <>
               <p>
-                <strong>
-                  Lade Set-Daten … {job.done} von {job.total}
-                </strong>
+                <strong>{t('Lade Set-Daten … {0} von {1}', [job.done, job.total])}</strong>
               </p>
               <Progress value={job.done} max={job.total || 1} />
               <button class="btn btn-ghost btn-small" onClick={() => (stopRef.current = true)}>
-                Anhalten
+                {t('Anhalten')}
               </button>
             </>
           ) : (
             <>
               <p>
-                <strong>{setsWord(fill.length)} ohne Namen und Bild.</strong>
+                <strong>{t('{0} ohne Namen und Bild.', [setsWord(fill.length)])}</strong>
                 <br />
-                <span class="muted small">Rebrickable liefert Name, Teilezahl, Jahr und Bild – etwa 2 Sekunden pro Set.</span>
+                <span class="muted small">{t('Rebrickable liefert Name, Teilezahl, Jahr und Bild – etwa 2 Sekunden pro Set.')}</span>
               </p>
               <button class="btn btn-primary" onClick={fillData}>
-                <Icon name="download" size={18} /> Set-Daten laden
+                <Icon name="download" size={18} /> {t('Set-Daten laden')}
               </button>
             </>
           )}

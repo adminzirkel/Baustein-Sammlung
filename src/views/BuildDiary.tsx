@@ -6,8 +6,10 @@ import { useFileUrl } from '../lib/hooks';
 import { downscaleImage, formatDuration, uuid } from '../lib/util';
 import { isOwned, type BrickSet, type BuildPhoto, type Instruction } from '../types';
 
+import { LOCALE, t } from '../i18n';
+
 const MAX_PHOTOS = 200;
-const dateDe = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString('de-DE');
+const dateDe = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString(LOCALE);
 
 /** Bauzeit und Beginn über alle Teile der Anleitung */
 export function buildSummary(ins: Instruction[]) {
@@ -24,7 +26,7 @@ function Thumb({ p, onOpen }: { p: BuildPhoto; onOpen: () => void }) {
         type="button"
         class="diary-thumb"
         onClick={onOpen}
-        aria-label={`Foto vom ${new Date(p.at).toLocaleDateString('de-DE')} öffnen`}
+        aria-label={t('Foto vom {0} öffnen', [new Date(p.at).toLocaleDateString(LOCALE)])}
       >
         {url ? <img src={url} alt="" loading="lazy" decoding="async" /> : <Icon name="camera" />}
       </button>
@@ -37,7 +39,7 @@ function BigPhoto({ p }: { p: BuildPhoto }) {
   return url ? (
     <img class="diary-big" src={url} alt="" />
   ) : (
-    <p class="muted small">Das Foto ist auf diesem Gerät (noch) nicht da – es kommt mit dem nächsten Abgleich.</p>
+    <p class="muted small">{t('Das Foto ist auf diesem Gerät (noch) nicht da – es kommt mit dem nächsten Abgleich.')}</p>
   );
 }
 
@@ -58,7 +60,7 @@ export function BuildDiary({ set, ins }: { set: BrickSet; ins: Instruction[] }) 
       const added: BuildPhoto[] = [];
       for (const f of files) {
         if (photos.length + added.length >= MAX_PHOTOS) {
-          toast(`Höchstens ${MAX_PHOTOS} Fotos pro Set.`);
+          toast(t('Höchstens {0} Fotos pro Set.', [MAX_PHOTOS]));
           break;
         }
         try {
@@ -67,7 +69,7 @@ export function BuildDiary({ set, ins }: { set: BrickSet; ins: Instruction[] }) 
           await s.files.put({ id, name: 'bau-foto.jpg', type: 'image/jpeg', size: blob.size, blob, createdAt: Date.now() });
           added.push({ fileId: id, at: f.lastModified && f.lastModified < Date.now() ? f.lastModified : Date.now() });
         } catch {
-          toast('Ein Foto konnte nicht gelesen werden.');
+          toast(t('Ein Foto konnte nicht gelesen werden.'));
         }
       }
       if (!added.length) return;
@@ -75,7 +77,7 @@ export function BuildDiary({ set, ins }: { set: BrickSet; ins: Instruction[] }) 
       const next = [...(cur.photos ?? []), ...added].sort((a, b) => a.at - b.at);
       await s.sets.put({ ...cur, photos: next, updatedAt: Date.now() });
       notifyChange();
-      toast(added.length === 1 ? 'Foto gespeichert' : `${added.length} Fotos gespeichert`);
+      toast(added.length === 1 ? t('Foto gespeichert') : t('{0} Fotos gespeichert', [added.length]));
     } finally {
       setBusy(false);
     }
@@ -83,9 +85,9 @@ export function BuildDiary({ set, ins }: { set: BrickSet; ins: Instruction[] }) 
 
   const removePhoto = async (p: BuildPhoto) => {
     const ok = await confirmDialog({
-      title: 'Foto löschen?',
-      text: 'Das Foto wird aus dem Bau-Tagebuch entfernt.',
-      confirm: 'Löschen',
+      title: t('Foto löschen?'),
+      text: t('Das Foto wird aus dem Bau-Tagebuch entfernt.'),
+      confirm: t('Löschen'),
       danger: true,
     });
     if (!ok) return;
@@ -97,7 +99,7 @@ export function BuildDiary({ set, ins }: { set: BrickSet; ins: Instruction[] }) 
     // Set-Foto nicht mitlöschen, falls dieselbe Datei
     if (cur.imageFileId !== p.fileId) await s.files.delete(p.fileId);
     setOpen(null);
-    toast('Foto gelöscht');
+    toast(t('Foto gelöscht'));
   };
 
   const makeCover = async (p: BuildPhoto) => {
@@ -109,29 +111,29 @@ export function BuildDiary({ set, ins }: { set: BrickSet; ins: Instruction[] }) 
     // altes Set-Foto aufräumen, wenn es nicht im Tagebuch steht
     if (old && old !== p.fileId && !(cur.photos ?? []).some((x) => x.fileId === old)) await s.files.delete(old);
     setOpen(null);
-    toast('Als Set-Foto übernommen');
+    toast(t('Als Set-Foto übernommen'));
   };
 
   return (
     <section class="section">
-      <h3 class="section-title">Bau-Tagebuch</h3>
+      <h3 class="section-title">{t('Bau-Tagebuch')}</h3>
       {(startedAt || ms > 0 || set.builtAt) && (
         <dl class="facts">
           {startedAt && (
             <div>
-              <dt>Angefangen</dt>
-              <dd>{new Date(startedAt).toLocaleDateString('de-DE')}</dd>
+              <dt>{t('Angefangen')}</dt>
+              <dd>{new Date(startedAt).toLocaleDateString(LOCALE)}</dd>
             </div>
           )}
           {ms > 0 && (
             <div>
-              <dt>Bauzeit</dt>
+              <dt>{t('Bauzeit')}</dt>
               <dd>{formatDuration(ms)}</dd>
             </div>
           )}
           {set.builtAt && (
             <div>
-              <dt>Fertig gebaut</dt>
+              <dt>{t('Fertig gebaut')}</dt>
               <dd>{dateDe(set.builtAt)}</dd>
             </div>
           )}
@@ -145,10 +147,12 @@ export function BuildDiary({ set, ins }: { set: BrickSet; ins: Instruction[] }) 
         </ul>
       )}
       {!hasData && (
-        <p class="muted small">Halte deinen Baufortschritt mit Fotos fest. Die Bauzeit zählt die App beim Bauen mit der Anleitung mit.</p>
+        <p class="muted small">
+          {t('Halte deinen Baufortschritt mit Fotos fest. Die Bauzeit zählt die App beim Bauen mit der Anleitung mit.')}
+        </p>
       )}
       <label class={'btn btn-secondary' + (busy ? ' disabled' : '')}>
-        {busy ? <span class="mini-spin" aria-hidden="true" /> : <Icon name="camera" />} Foto hinzufügen
+        {busy ? <span class="mini-spin" aria-hidden="true" /> : <Icon name="camera" />} {t('Foto hinzufügen')}
         <input
           type="file"
           accept="image/*"
@@ -164,18 +168,18 @@ export function BuildDiary({ set, ins }: { set: BrickSet; ins: Instruction[] }) 
         />
       </label>
 
-      <Sheet open={!!open} onClose={() => setOpen(null)} title={open ? new Date(open.at).toLocaleDateString('de-DE') : ''}>
+      <Sheet open={!!open} onClose={() => setOpen(null)} title={open ? new Date(open.at).toLocaleDateString(LOCALE) : ''}>
         {open && (
           <div class="sheet-body diary-sheet">
             <BigPhoto p={open} />
             <div class="btn-row">
               {set.imageFileId !== open.fileId && (
                 <button class="btn btn-secondary" onClick={() => makeCover(open)}>
-                  <Icon name="check" /> Als Set-Foto
+                  <Icon name="check" /> {t('Als Set-Foto')}
                 </button>
               )}
               <button class="btn btn-danger-ghost" onClick={() => removePhoto(open)}>
-                <Icon name="trash" /> Löschen
+                <Icon name="trash" /> {t('Löschen')}
               </button>
             </div>
           </div>

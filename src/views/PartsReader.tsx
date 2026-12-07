@@ -32,6 +32,8 @@ import { ColorPicker } from './ColorPicker';
 import { BRICKOGNIZE_CONSENT_KEY } from './PhotoPartSearch';
 import { PartImg, Swatch } from './PartsBrowser';
 
+import { LOCALE, t } from '../i18n';
+
 const CONSENT_KEY = BRICKOGNIZE_CONSENT_KEY;
 const PAGE = 60;
 const GAP_MS = 250;
@@ -51,10 +53,10 @@ const pageKey = (f: Found) => `${f.ins}|${f.page}`;
 
 type Filter = 'alle' | 'pruefen' | 'fehlt';
 
-const DOUBT_LABEL: Record<Doubt, string> = { teil: 'Teil prüfen', farbe: 'Farbe prüfen', menge: 'Menge prüfen' };
+const DOUBT_LABEL: Record<Doubt, string> = { teil: t('Teil prüfen'), farbe: t('Farbe prüfen'), menge: t('Menge prüfen') };
 
-const parts = (n: number) => (n === 1 ? '1 Teil' : `${nf.format(n)} Teile`);
-const kinds = (n: number) => (n === 1 ? '1 Teileart' : `${nf.format(n)} Teilearten`);
+const parts = (n: number) => (n === 1 ? t('1 Teil') : t('{0} Teile', [nf.format(n)]));
+const kinds = (n: number) => (n === 1 ? t('1 Teileart') : t('{0} Teilearten', [nf.format(n)]));
 const isAbort = (e: unknown) => (e as Error)?.name === 'AbortError';
 
 export function PartsReader({ id }: { id: string }) {
@@ -94,15 +96,15 @@ export function PartsReader({ id }: { id: string }) {
     setDraftState(d);
   };
 
-  if (!data) return <div class="loading">Lade …</div>;
+  if (!data) return <div class="loading">{t('Lade …')}</div>;
   const { set, ins } = data;
-  const title = set ? `Teileliste lesen: ${set.name}` : 'Teileliste lesen';
+  const title = set ? t('Teileliste lesen: {0}', [set.name]) : t('Teileliste lesen');
   const topBar = <TopBar title={title} onBack={() => back(`/set/${id}`)} />;
   if (!set) {
     return (
       <div class="view">
         {topBar}
-        <p class="pad">Set nicht gefunden.</p>
+        <p class="pad">{t('Set nicht gefunden.')}</p>
       </div>
     );
   }
@@ -112,11 +114,12 @@ export function PartsReader({ id }: { id: string }) {
         {topBar}
         <section class="section">
           <NoppiSays pose="think">
-            Dafür brauche ich die PDF-Anleitung des Sets. Füge sie zuerst in der Set-Ansicht hinzu – dann lese ich die Teileliste am Ende
-            der Anleitung aus.
+            {t(
+              'Dafür brauche ich die PDF-Anleitung des Sets. Füge sie zuerst in der Set-Ansicht hinzu – dann lese ich die Teileliste am Ende der Anleitung aus.',
+            )}
           </NoppiSays>
           <a class="btn btn-secondary" href={`#/set/${id}`}>
-            Zum Set
+            {t('Zum Set')}
           </a>
         </section>
       </div>
@@ -133,7 +136,7 @@ export function PartsReader({ id }: { id: string }) {
     const f = await s.files.get(i.fileId);
     if (!f)
       throw new Error(
-        multi ? `Die PDF von „${i.title}“ fehlt auf diesem Gerät.` : 'Die PDF-Datei dieser Anleitung fehlt auf diesem Gerät.',
+        multi ? t('Die PDF von „{0}“ fehlt auf diesem Gerät.', [i.title]) : t('Die PDF-Datei dieser Anleitung fehlt auf diesem Gerät.'),
       );
     const doc = await openPdf(f.blob);
     docsRef.current.set(i.id, doc);
@@ -168,7 +171,7 @@ export function PartsReader({ id }: { id: string }) {
         const res = await findPartsPages(doc, i, (_checked, page) => setPhase({ k: 'scan', part: k, page }), ac.signal);
         found.push(...res.map((f) => ({ ...f, ins: i.id })));
       }
-      if (missing.length === ins.length) throw new Error('Die PDF-Dateien dieser Anleitung fehlen auf diesem Gerät.');
+      if (missing.length === ins.length) throw new Error(t('Die PDF-Dateien dieser Anleitung fehlen auf diesem Gerät.'));
       setManual((m) => ({ ...m, ins: m.ins || ins.find((i) => !missing.includes(i.title))!.id }));
       setPhase({ k: 'pages', found, off: new Set(), missing });
     } catch (e) {
@@ -280,16 +283,16 @@ export function PartsReader({ id }: { id: string }) {
     if (!d) return;
     const list = draftToList(d, toSetNum(set.setNumber));
     if (!list.lots.length) {
-      toast('Noch kein Teil erkannt – starte zuerst die Erkennung.');
+      toast(t('Noch kein Teil erkannt – starte zuerst die Erkennung.'));
       return;
     }
     const s = await storePromise;
     const old = await s.parts.get(id);
     if (old?.source === 'rebrickable' && old.setNum === list.setNum) {
       const ok = await confirmDialog({
-        title: 'Teileliste ersetzen?',
-        text: 'Für dieses Set gibt es schon eine Teileliste von Rebrickable. Sie wird durch die gelesene Liste ersetzt.',
-        confirm: 'Ersetzen',
+        title: t('Teileliste ersetzen?'),
+        text: t('Für dieses Set gibt es schon eine Teileliste von Rebrickable. Sie wird durch die gelesene Liste ersetzt.'),
+        confirm: t('Ersetzen'),
       });
       if (!ok) return;
     }
@@ -297,15 +300,15 @@ export function PartsReader({ id }: { id: string }) {
     // Zwischenstand bleibt auf dem Gerät, damit sich die Liste später noch korrigieren lässt
     await saveDraft(s, d);
     notifyChange();
-    toast(`Teileliste gespeichert: ${kinds(list.lots.length)}`);
+    toast(t('Teileliste gespeichert: {0}', [kinds(list.lots.length)]));
     navigate(`/set/${id}/teile`, true);
   };
 
   const discard = async () => {
     const ok = await confirmDialog({
-      title: 'Zwischenstand verwerfen?',
-      text: 'Ausgeschnittene und erkannte Teile gehen verloren.',
-      confirm: 'Verwerfen',
+      title: t('Zwischenstand verwerfen?'),
+      text: t('Ausgeschnittene und erkannte Teile gehen verloren.'),
+      confirm: t('Verwerfen'),
       danger: true,
     });
     if (!ok) return;
@@ -328,45 +331,53 @@ export function PartsReader({ id }: { id: string }) {
       {phase.k === 'start' && (
         <section class="section reader">
           <NoppiSays pose="point">
-            Viele Anleitungen zeigen am Ende alle Teile mit einer Menge wie <b>„12x“</b>. Ich suche diese Seiten, schneide jedes Teil aus
-            und lasse es erkennen. Danach schaust du die Liste kurz durch – fertig ist die Teileliste.
-            {multi && <> Deine Anleitung hat {ins.length} Teile – ich schaue in allen nach.</>}
+            {t('Viele Anleitungen zeigen am Ende alle Teile mit einer Menge wie')} <b>„12x“</b>
+            {t(
+              '. Ich suche diese Seiten, schneide jedes Teil aus und lasse es erkennen. Danach schaust du die Liste kurz durch – fertig ist die Teileliste.',
+            )}
+            {multi && <> {t('Deine Anleitung hat {0} Teile – ich schaue in allen nach.', [ins.length])}</>}
           </NoppiSays>
           {data.draft && !draft && (
             <div class="info-box">
               <h3>
-                {data.list?.source === 'anleitung' ? 'Gespeicherte Erkennung' : 'Zwischenstand'} vom{' '}
-                {new Date(data.draft.updatedAt).toLocaleDateString('de-DE')}
+                {t('{0} vom {1}', [
+                  data.list?.source === 'anleitung' ? t('Gespeicherte Erkennung') : t('Zwischenstand'),
+                  new Date(data.draft.updatedAt).toLocaleDateString(LOCALE),
+                ])}
               </h3>
               <p>
-                {kinds(data.draft.parts.length)} ausgeschnitten, davon {nf.format(data.draft.parts.filter((p) => p.result).length)} erkannt.
+                {t('{0} ausgeschnitten, davon {1} erkannt.', [
+                  kinds(data.draft.parts.length),
+                  nf.format(data.draft.parts.filter((p) => p.result).length),
+                ])}
               </p>
               <button class="btn btn-primary" onClick={resume}>
-                {data.list?.source === 'anleitung' ? 'Ansehen und korrigieren' : 'Weitermachen'}
+                {data.list?.source === 'anleitung' ? t('Ansehen und korrigieren') : t('Weitermachen')}
               </button>
             </div>
           )}
           {data.list?.source === 'rebrickable' && (
-            <p class="muted small">Dieses Set hat schon eine Teileliste von Rebrickable. Eine gelesene Liste würde sie ersetzen.</p>
+            <p class="muted small">{t('Dieses Set hat schon eine Teileliste von Rebrickable. Eine gelesene Liste würde sie ersetzen.')}</p>
           )}
           <button class={'btn ' + (data.draft ? 'btn-secondary' : 'btn-primary')} onClick={scan}>
-            <Icon name="search" size={18} /> {data.draft ? 'Neu beginnen' : 'Teileliste suchen'}
+            <Icon name="search" size={18} /> {data.draft ? t('Neu beginnen') : t('Teileliste suchen')}
           </button>
-          <p class="muted small">Die Seiten werden auf diesem Gerät untersucht – die PDF verlässt das Gerät nicht.</p>
+          <p class="muted small">{t('Die Seiten werden auf diesem Gerät untersucht – die PDF verlässt das Gerät nicht.')}</p>
         </section>
       )}
 
       {phase.k === 'scan' && (
         <section class="section reader">
           <p>
-            <strong>Suche die Teileliste …</strong>{' '}
+            <strong>{t('Suche die Teileliste …')}</strong>{' '}
             <span class="muted small">
-              {multi && `${ins[phase.part]?.title} · `}Seite {phase.page + 1}
+              {multi && `${ins[phase.part]?.title} · `}
+              {t('Seite {0}', [phase.page + 1])}
             </span>
           </p>
           <div class="mini-spin" aria-hidden="true" />
           <button class="btn btn-ghost btn-small" onClick={() => abortRef.current?.abort()}>
-            Abbrechen
+            {t('Abbrechen')}
           </button>
         </section>
       )}
@@ -378,14 +389,12 @@ export function PartsReader({ id }: { id: string }) {
       {phase.k === 'cut' && (
         <section class="section reader">
           <p>
-            <strong>Schneide die Teile aus …</strong>{' '}
-            <span class="muted small">
-              Seite {Math.min(phase.done + 1, phase.total)} von {phase.total}
-            </span>
+            <strong>{t('Schneide die Teile aus …')}</strong>{' '}
+            <span class="muted small">{t('Seite {0} von {1}', [Math.min(phase.done + 1, phase.total), phase.total])}</span>
           </p>
           <Progress value={phase.done} max={phase.total || 1} />
           <button class="btn btn-ghost btn-small" onClick={() => abortRef.current?.abort()}>
-            Abbrechen
+            {t('Abbrechen')}
           </button>
         </section>
       )}
@@ -408,7 +417,7 @@ export function PartsReader({ id }: { id: string }) {
 
 /** Seitenbereich, z. B. „S. 60–62“. */
 const range = (pages: Found[]) =>
-  pages.length === 1 ? `Seite ${pages[0].page + 1}` : `Seite ${pages[0].page + 1} bis ${pages[pages.length - 1].page + 1}`;
+  pages.length === 1 ? t('Seite {0}', [pages[0].page + 1]) : t('Seite {0} bis {1}', [pages[0].page + 1, pages[pages.length - 1].page + 1]);
 
 function PagePicker(props: {
   phase: PagesPhase;
@@ -438,11 +447,11 @@ function PagePicker(props: {
     const a = parseInt(props.manual.from, 10),
       b = parseInt(props.manual.to || props.manual.from, 10);
     if (!a || !b || b < a) {
-      toast('Bitte Seitenzahlen von–bis eingeben.');
+      toast(t('Bitte Seitenzahlen von–bis eingeben.'));
       return;
     }
     if (b - a > 59) {
-      toast('Höchstens 60 Seiten auf einmal.');
+      toast(t('Höchstens 60 Seiten auf einmal.'));
       return;
     }
     props.onAdd(
@@ -455,19 +464,21 @@ function PagePicker(props: {
     <section class="section reader">
       {withPages.length ? (
         <NoppiSays pose="happy">
-          Gefunden!{' '}
+          {t('Gefunden!')}{' '}
           {withPages.length === 1 ? (
             <>
-              Die Teileliste steht {multi && `in „${withPages[0].i.title}“ `}auf {range(withPages[0].pages)}.
+              {multi
+                ? t('Die Teileliste steht in „{0}“ auf {1}.', [withPages[0].i.title, range(withPages[0].pages)])
+                : t('Die Teileliste steht auf {0}.', [range(withPages[0].pages)])}
             </>
           ) : (
-            <>Teilelisten stehen in {withPages.map((g) => `„${g.i.title}“ (${range(g.pages)})`).join(' und ')}.</>
+            <>{t('Teilelisten stehen in {0}.', [withPages.map((g) => t('„{0}“ ({1})', [g.i.title, range(g.pages)])).join(t(' und '))])}</>
           )}{' '}
-          Tippe eine Seite an, um sie auszulassen.
+          {t('Tippe eine Seite an, um sie auszulassen.')}
         </NoppiSays>
       ) : (
         <NoppiSays pose="think">
-          Ich habe keine Teileliste gefunden. Wenn du weißt, auf welchen Seiten sie steht, gib sie unten ein.
+          {t('Ich habe keine Teileliste gefunden. Wenn du weißt, auf welchen Seiten sie steht, gib sie unten ein.')}
         </NoppiSays>
       )}
       {withPages.map((g) => (
@@ -481,9 +492,9 @@ function PagePicker(props: {
                   onClick={() => toggle(f)}
                   aria-pressed={!off.has(pageKey(f))}
                 >
-                  <img src={f.thumb} alt={`Seite ${f.page + 1}`} />
+                  <img src={f.thumb} alt={t('Seite {0}', [f.page + 1])} />
                   <span>
-                    S. {f.page + 1} · {f.count ? kinds(f.count) : 'keine Mengen'}
+                    S. {f.page + 1} · {f.count ? kinds(f.count) : t('keine Mengen')}
                   </span>
                 </button>
               </li>
@@ -491,21 +502,25 @@ function PagePicker(props: {
           </ul>
           {g.pages[0].page > 0 && (
             <button class="btn btn-ghost btn-small" onClick={() => props.onAdd(g.i.id, [g.pages[0].page - 1], phase)}>
-              <Icon name="plus" size={16} /> Seite {g.pages[0].page} davor dazunehmen
+              <Icon name="plus" size={16} /> {t('Seite {0} davor dazunehmen', [g.pages[0].page])}
             </button>
           )}
         </div>
       ))}
       {multi && withPages.length > 0 && without.length > 0 && (
-        <p class="muted small">In {without.map((g) => `„${g.i.title}“`).join(' und ')} habe ich keine Teileliste gefunden.</p>
+        <p class="muted small">
+          {t('In {0} habe ich keine Teileliste gefunden.', [without.map((g) => `„${g.i.title}“`).join(t(' und '))])}
+        </p>
       )}
       {missing.length > 0 && (
-        <p class="muted small">Die PDF von {missing.map((t) => `„${t}“`).join(' und ')} fehlt auf diesem Gerät und wurde übersprungen.</p>
+        <p class="muted small">
+          {t('Die PDF von {0} fehlt auf diesem Gerät und wurde übersprungen.', [missing.map((m) => `„${m}“`).join(t(' und '))])}
+        </p>
       )}
       <div class="field-row page-range">
         {multi && (
           <label class="field">
-            <span>in</span>
+            <span>{t('in')}</span>
             <select
               value={props.manual.ins}
               onChange={(e) => props.setManual({ ...props.manual, ins: (e.target as HTMLSelectElement).value })}
@@ -519,7 +534,7 @@ function PagePicker(props: {
           </label>
         )}
         <label class="field">
-          <span>Seite von</span>
+          <span>{t('Seite von')}</span>
           <input
             inputMode="numeric"
             value={props.manual.from}
@@ -527,7 +542,7 @@ function PagePicker(props: {
           />
         </label>
         <label class="field">
-          <span>bis</span>
+          <span>{t('bis')}</span>
           <input
             inputMode="numeric"
             value={props.manual.to}
@@ -535,15 +550,15 @@ function PagePicker(props: {
           />
         </label>
         <button class="btn btn-secondary btn-small" onClick={addRange}>
-          Hinzufügen
+          {t('Hinzufügen')}
         </button>
       </div>
       <div class="reader-actions">
         <button class="btn btn-primary" disabled={!on.length} onClick={() => props.onCut(on)}>
-          <Icon name="grid" size={18} /> {on.length ? `${kinds(total)} ausschneiden` : 'Erst Seiten wählen'}
+          <Icon name="grid" size={18} /> {on.length ? `${kinds(total)} ausschneiden` : t('Erst Seiten wählen')}
         </button>
         <button class="btn btn-ghost" onClick={() => props.onChange({ k: 'start' })}>
-          Zurück
+          {t('Zurück')}
         </button>
       </div>
     </section>
@@ -601,39 +616,42 @@ function Work(props: {
     <>
       <section class="section reader">
         <p class="muted small">
-          {kinds(draft.parts.length)} von {draft.pages.length === 1 ? '1 Seite' : `${draft.pages.length} Seiten`} ausgeschnitten
-          {lots.length ? ` · erkannt: ${kinds(lots.length)}, ${parts(pieces)}` : ''}
+          {t('{0} von {1} ausgeschnitten{2}', [
+            kinds(draft.parts.length),
+            draft.pages.length === 1 ? t('1 Seite') : t('{0} Seiten', [draft.pages.length]),
+            lots.length ? t(' · erkannt: {0}, {1}', [kinds(lots.length), parts(pieces)]) : '',
+          ])}
         </p>
         {run ? (
           <div class="info-box">
             <p>
-              <strong>
-                Erkenne Teile … {nf.format(run.done)} von {nf.format(run.total)}
-              </strong>
+              <strong>{t('Erkenne Teile … {0} von {1}', [nf.format(run.done), nf.format(run.total)])}</strong>
             </p>
             <Progress value={run.done} max={run.total || 1} />
             <button class="btn btn-ghost btn-small" onClick={props.onStop}>
-              Anhalten
+              {t('Anhalten')}
             </button>
           </div>
         ) : (
           open_ > 0 && (
             <div class="info-box">
-              <h3>{open_ === draft.parts.length ? 'Teile erkennen' : `Noch ${kinds(open_)} zu erkennen`}</h3>
+              <h3>{open_ === draft.parts.length ? t('Teile erkennen') : t('Noch {0} zu erkennen', [kinds(open_)])}</h3>
               {!props.consent && (
                 <p class="small">
-                  Zum Erkennen schickt die App die kleinen Teilebilder – keine Seiten, keine PDF – an den kostenlosen Dienst{' '}
+                  {t('Zum Erkennen schickt die App die kleinen Teilebilder – keine Seiten, keine PDF – an den kostenlosen Dienst')}{' '}
                   <a href="https://brickognize.com/" target="_blank" rel="noopener noreferrer">
-                    Brickognize
+                    {t('Brickognize')}
                   </a>
-                  . Andere Daten werden nicht übertragen.
+                  {t('. Andere Daten werden nicht übertragen.')}
                 </p>
               )}
               <p class="muted small">
-                Dauert etwa {minutes === 1 ? '1 Minute' : `${minutes} Minuten`}. Du kannst jederzeit anhalten und später weitermachen.
+                {t('Dauert etwa {0}. Du kannst jederzeit anhalten und später weitermachen.', [
+                  minutes === 1 ? t('1 Minute') : t('{0} Minuten', [minutes]),
+                ])}
               </p>
               <button class="btn btn-primary" onClick={props.onRecognize}>
-                <Icon name="search" size={18} /> {props.consent ? 'Erkennung starten' : 'Einverstanden, Teile erkennen'}
+                <Icon name="search" size={18} /> {props.consent ? t('Erkennung starten') : t('Einverstanden, Teile erkennen')}
               </button>
             </div>
           )
@@ -641,9 +659,9 @@ function Work(props: {
       </section>
 
       <section class="section">
-        <div class="segmented segmented-scroll" role="tablist" aria-label="Filter">
+        <div class="segmented segmented-scroll" role="tablist" aria-label={t('Filter')}>
           <button role="tab" class={filter === 'alle' ? 'on' : ''} aria-selected={filter === 'alle'} onClick={() => setFilter('alle')}>
-            Alle ({nf.format(draft.parts.length)})
+            {t('Alle ({0})', [nf.format(draft.parts.length)])}
           </button>
           <button
             role="tab"
@@ -651,15 +669,15 @@ function Work(props: {
             aria-selected={filter === 'pruefen'}
             onClick={() => setFilter('pruefen')}
           >
-            Bitte prüfen ({nf.format(check)})
+            {t('Bitte prüfen ({0})', [nf.format(check)])}
           </button>
           <button role="tab" class={filter === 'fehlt' ? 'on' : ''} aria-selected={filter === 'fehlt'} onClick={() => setFilter('fehlt')}>
-            Ohne Treffer ({nf.format(failed + draft.parts.filter((p) => p.removed).length)})
+            {t('Ohne Treffer ({0})', [nf.format(failed + draft.parts.filter((p) => p.removed).length)])}
           </button>
         </div>
         {filter === 'pruefen' && check > 0 && (
           <p class="muted small">
-            Hier ist die Erkennung unsicher. Tippe auf ein Teil, um einen anderen Vorschlag oder eine andere Farbe zu wählen.
+            {t('Hier ist die Erkennung unsicher. Tippe auf ein Teil, um einen anderen Vorschlag oder eine andere Farbe zu wählen.')}
           </p>
         )}
         <ul class="reader-list">
@@ -677,23 +695,25 @@ function Work(props: {
         </ul>
         {shown.length > limit && (
           <button class="btn btn-ghost" onClick={() => setLimit(limit + PAGE)}>
-            Weitere {nf.format(Math.min(PAGE, shown.length - limit))} zeigen
+            {t('Weitere {0} zeigen', [nf.format(Math.min(PAGE, shown.length - limit))])}
           </button>
         )}
-        {!shown.length && <p class="muted">Nichts in dieser Ansicht.</p>}
+        {!shown.length && <p class="muted">{t('Nichts in dieser Ansicht.')}</p>}
       </section>
 
       <section class="section reader-save">
         {(open_ > 0 || failed > 0) && lots.length > 0 && (
           <p class="muted small">
-            {kinds(open_ + failed)} ohne Erkennung {open_ + failed === 1 ? 'wird' : 'werden'} nicht übernommen.
+            {open_ + failed === 1
+              ? t('1 Teileart ohne Erkennung wird nicht übernommen.')
+              : t('{0} Teilearten ohne Erkennung werden nicht übernommen.', [nf.format(open_ + failed)])}
           </p>
         )}
         <button class="btn btn-primary" disabled={!lots.length || !!run} onClick={props.onSave}>
-          <Icon name="check" size={18} /> Teileliste speichern{lots.length ? ` (${kinds(lots.length)})` : ''}
+          <Icon name="check" size={18} /> {t('Teileliste speichern{0}', [lots.length ? ` (${kinds(lots.length)})` : ''])}
         </button>
         <button class="btn btn-ghost btn-small" onClick={props.onDiscard}>
-          Zwischenstand verwerfen
+          {t('Zwischenstand verwerfen')}
         </button>
       </section>
     </>
@@ -723,7 +743,7 @@ function ReaderRow(props: {
     <li class={`reader-row st-${state}${p.removed ? ' removed' : ''}${props.open ? ' open' : ''}`}>
       <div class="reader-head">
         {props.crop ? (
-          <img class="reader-crop" src={props.crop} alt="Ausschnitt aus der Anleitung" />
+          <img class="reader-crop" src={props.crop} alt={t('Ausschnitt aus der Anleitung')} />
         ) : (
           <span class="reader-crop empty">?</span>
         )}
@@ -734,7 +754,7 @@ function ReaderRow(props: {
             max={9999}
             value={p.qty}
             onChange={(e) => setQty((e.target as HTMLInputElement).value)}
-            aria-label="Menge"
+            aria-label={t('Menge')}
           />
           <span>×</span>
         </label>
@@ -748,26 +768,26 @@ function ReaderRow(props: {
             </>
           ) : (
             <strong class="muted">
-              {state === 'offen' ? 'Noch nicht erkannt' : p.error ? 'Fehler bei der Erkennung' : 'Kein Teil erkannt'}
+              {state === 'offen' ? t('Noch nicht erkannt') : p.error ? t('Fehler bei der Erkennung') : t('Kein Teil erkannt')}
             </strong>
           )}
           {state === 'unsicher' && !p.removed && (
-            <span class="tag tag-check">{doubts.length === 1 ? DOUBT_LABEL[doubts[0]] : 'Bitte prüfen'}</span>
+            <span class="tag tag-check">{doubts.length === 1 ? DOUBT_LABEL[doubts[0]] : t('Bitte prüfen')}</span>
           )}
         </button>
         {lot && <PartImg lot={lot} size={48} />}
         <button
           class="icon-btn"
           onClick={() => props.onUpdate(p.id, (x) => ({ ...x, removed: !x.removed }))}
-          aria-label={p.removed ? 'Wieder aufnehmen' : 'Entfernen'}
-          title={p.removed ? 'Wieder aufnehmen' : 'Entfernen'}
+          aria-label={p.removed ? t('Wieder aufnehmen') : t('Entfernen')}
+          title={p.removed ? t('Wieder aufnehmen') : t('Entfernen')}
         >
           <Icon name={p.removed ? 'refresh' : 'trash'} size={18} />
         </button>
       </div>
       {props.open && item && (
         <div class="reader-body">
-          <p class="small muted">Welches Teil ist es?</p>
+          <p class="small muted">{t('Welches Teil ist es?')}</p>
           <div class="reader-alts">
             {items.map((it, i) => (
               <button

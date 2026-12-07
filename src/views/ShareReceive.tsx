@@ -7,6 +7,8 @@ import { navigate } from '../lib/router';
 import { clearShared, getShared, numberHints, type SharedFileInfo, type SharedMeta } from '../lib/shared';
 import { formatBytes } from '../lib/util';
 
+import { t } from '../i18n';
+
 const STATUS_ORDER: Record<string, number> = { 'im-bau': 0, ovp: 1, zerlegt: 2, gebaut: 3, ausgestellt: 4, wunsch: 5 };
 
 /** Empfang über „Teilen → Noppi Bricks“: Set auswählen, dann startet der Import. */
@@ -39,7 +41,7 @@ export function ShareReceive() {
       );
   }, [sets, q, hints]);
 
-  if (!shared || !sets) return <div class="loading">Lade …</div>;
+  if (!shared || !sets) return <div class="loading">{t('Lade …')}</div>;
 
   const discard = async () => {
     await clearShared();
@@ -50,25 +52,19 @@ export function ShareReceive() {
     const link = [shared.meta?.url, shared.meta?.text].map((t) => t?.match(/https?:\/\/\S+/)?.[0]).find(Boolean);
     return (
       <div class="view">
-        <TopBar title="Geteilt" onBack={() => navigate('/', true)} />
+        <TopBar title={t('Geteilt')} onBack={() => navigate('/', true)} />
         <div class="pad stack-gap">
           {link ? (
             <>
-              <p>Es wurde ein Link geteilt, aber keine Datei.</p>
-              <p class="muted">
-                Öffne den Link, lade dort die PDF herunter und teile danach die heruntergeladene Datei (z. B. aus „Downloads“
-                oder der Download-Meldung) an Noppi Bricks.
-              </p>
+              <p>{t('Es wurde ein Link geteilt, aber keine Datei.')}</p>
+              <p class="muted">{t('Öffne den Link, lade dort die PDF herunter und teile danach die heruntergeladene Datei (z. B. aus „Downloads“ oder der Download-Meldung) an Noppi Bricks.')}</p>
               <a class="btn btn-primary" href={link} target="_blank" rel="noopener noreferrer">
-                <Icon name="link" /> Link öffnen
-              </a>
+                <Icon name="link" />{' '}{t('Link öffnen')}</a>
             </>
           ) : (
-            <p>Es wurde keine Datei empfangen.</p>
+            <p>{t('Es wurde keine Datei empfangen.')}</p>
           )}
-          <button class="btn btn-ghost" onClick={discard}>
-            Zur Sammlung
-          </button>
+          <button class="btn btn-ghost" onClick={discard}>{t('Zur Sammlung')}</button>
         </div>
       </div>
     );
@@ -76,7 +72,7 @@ export function ShareReceive() {
 
   return (
     <div class="view">
-      <TopBar title="Anleitung empfangen" onBack={discard} />
+      <TopBar title={t('Anleitung empfangen')} onBack={discard} />
       <div class="pad stack-gap">
         <ul class="shared-files">
           {shared.files.map((f) => (
@@ -89,11 +85,11 @@ export function ShareReceive() {
             </li>
           ))}
         </ul>
-        <h2 class="section-title">Zu welchem Set gehört {shared.files.length > 1 ? 'sie' : 'die Anleitung'}?</h2>
+        <h2 class="section-title">{shared.files.length > 1 ? t('Zu welchem Set gehören die Anleitungen?') : t('Zu welchem Set gehört die Anleitung?')}</h2>
         {sets.length > 5 && (
           <div class="searchbar">
             <Icon name="search" />
-            <input type="search" placeholder="Set suchen" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} />
+            <input type="search" placeholder={t('Set suchen')} value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} />
           </div>
         )}
         <ul class="pick-list">
@@ -109,7 +105,7 @@ export function ShareReceive() {
                     <small class="muted">
                       {m.name}
                       {s.setNumber && ` · ${s.setNumber}`}
-                      {likely && ' · passt zum Dateinamen'}
+                      {likely && t(' · passt zum Dateinamen')}
                     </small>
                   </span>
                   <Icon name="next" />
@@ -119,11 +115,8 @@ export function ShareReceive() {
           })}
         </ul>
         <button class="btn btn-secondary" onClick={() => navigate('/neu/geteilt', true)}>
-          <Icon name="plus" /> Neues Set anlegen
-        </button>
-        <button class="btn btn-ghost" onClick={discard}>
-          Verwerfen
-        </button>
+          <Icon name="plus" />{' '}{t('Neues Set anlegen')}</button>
+        <button class="btn btn-ghost" onClick={discard}>{t('Verwerfen')}</button>
       </div>
     </div>
   );

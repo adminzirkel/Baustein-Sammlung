@@ -21,6 +21,8 @@ import { notifyChange, storePromise } from '../lib/db';
 import { navigate } from '../lib/router';
 import { formatBytes, nf } from '../lib/util';
 
+import { LOCALE, t } from '../i18n';
+
 const GOTO_KEY = 'bs-goto';
 const SNOOZE_KEY = 'bs-backup-snooze';
 const REMIND_DAYS = 30;
@@ -29,20 +31,20 @@ const SNOOZE_DAYS = 14;
 type Job = { label: string; done: number; total: number } | null;
 
 const dateTime = (at: number) =>
-  new Date(at).toLocaleString('de-DE', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  new Date(at).toLocaleString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 function since(at: number): string {
   const days = Math.floor((Date.now() - at) / 864e5);
-  if (days <= 0) return 'heute';
-  if (days === 1) return 'gestern';
-  return `vor ${days} Tagen`;
+  if (days <= 0) return t('heute');
+  if (days === 1) return t('gestern');
+  return t('vor {0} Tagen', [days]);
 }
 
 function countLine(label: string, c: Counts): string | null {
   const parts = [
-    c.neu && `${nf.format(c.neu)} neu`,
-    c.neuer && `${nf.format(c.neuer)} aktualisiert`,
-    c.aktuell && `${nf.format(c.aktuell)} schon aktuell`,
+    c.neu && t('{0} neu', [nf.format(c.neu)]),
+    c.neuer && t('{0} aktualisiert', [nf.format(c.neuer)]),
+    c.aktuell && t('{0} schon aktuell', [nf.format(c.aktuell)]),
   ].filter(Boolean);
   return parts.length ? `${label}: ${parts.join(', ')}` : null;
 }
@@ -108,17 +110,17 @@ export function BackupSection() {
     setError('');
     const ac = new AbortController();
     abortRef.current = ac;
-    setJob({ label: 'Sicherung wird erstellt', done: 0, total: 1 });
+    setJob({ label: t('Sicherung wird erstellt'), done: 0, total: 1 });
     try {
       const s = await storePromise;
       const made = await createBackup(s, {
         withFiles,
         signal: ac.signal,
-        onProgress: (done, total) => setJob({ label: 'Dateien werden geprüft', done, total }),
+        onProgress: (done, total) => setJob({ label: t('Dateien werden geprüft'), done, total }),
       });
       setReady(made);
     } catch (e) {
-      if ((e as Error).name !== 'AbortError') setError('Die Sicherung konnte nicht erstellt werden. Ist genug Speicher frei?');
+      if ((e as Error).name !== 'AbortError') setError(t('Die Sicherung konnte nicht erstellt werden. Ist genug Speicher frei?'));
     } finally {
       setJob(null);
       abortRef.current = null;
@@ -131,7 +133,7 @@ export function BackupSection() {
     urlRef.current = download(ready.blob, ready.fileName);
     await markBackupSaved(await storePromise, ready.info);
     setLast(ready.info);
-    toast('Sicherung gespeichert (Ordner „Downloads“).');
+    toast(t('Sicherung gespeichert (Ordner „Downloads“).'));
   };
 
   const shareFile = ready ? new File([ready.blob], ready.fileName, { type: 'application/zip' }) : null;
@@ -143,7 +145,7 @@ export function BackupSection() {
       await markBackupSaved(await storePromise, ready.info);
       setLast(ready.info);
     } catch (e) {
-      if ((e as Error).name !== 'AbortError') toast('Teilen hat nicht geklappt – bitte „Speichern“ nutzen.');
+      if ((e as Error).name !== 'AbortError') toast(t('Teilen hat nicht geklappt – bitte „Speichern“ nutzen.'));
     }
   };
 
@@ -152,7 +154,7 @@ export function BackupSection() {
     setResult(null);
     setPreview(null);
     setError('');
-    setJob({ label: 'Sicherung wird gelesen', done: 0, total: 0 });
+    setJob({ label: t('Sicherung wird gelesen'), done: 0, total: 0 });
     try {
       const p = await inspectBackup(await storePromise, file);
       setPreview(p);
@@ -163,7 +165,7 @@ export function BackupSection() {
         setSpace(null);
       }
     } catch (e) {
-      setError(e instanceof BackupError ? e.message : 'Die Datei kann nicht gelesen werden.');
+      setError(e instanceof BackupError ? e.message : t('Die Datei kann nicht gelesen werden.'));
     } finally {
       setJob(null);
     }
@@ -172,10 +174,10 @@ export function BackupSection() {
   const apply = async () => {
     if (!preview) return;
     setError('');
-    setJob({ label: 'Sicherung wird eingespielt', done: 0, total: preview.addBytes });
+    setJob({ label: t('Sicherung wird eingespielt'), done: 0, total: preview.addBytes });
     try {
       const r = await importBackup(await storePromise, preview, (done, total) =>
-        setJob({ label: 'Dateien werden übernommen', done, total }),
+        setJob({ label: t('Dateien werden übernommen'), done, total }),
       );
       setResult(r);
       setPreview(null);
@@ -183,7 +185,7 @@ export function BackupSection() {
       await refresh();
     } catch {
       setError(
-        'Beim Einspielen ist ein Fehler aufgetreten. Bereits Übernommenes bleibt erhalten; du kannst es einfach noch einmal versuchen.',
+        t('Beim Einspielen ist ein Fehler aufgetreten. Bereits Übernommenes bleibt erhalten; du kannst es einfach noch einmal versuchen.'),
       );
     } finally {
       setJob(null);
@@ -202,49 +204,55 @@ export function BackupSection() {
 
   return (
     <section class="section backup" id="sicherung" ref={sectionRef}>
-      <h3 class="section-title">Sicherung</h3>
+      <h3 class="section-title">{t('Sicherung')}</h3>
       <div class="help-entry">
         <Noppi pose="point" size={64} bob={false} />
         <div class="help-entry-text">
           <p>
-            Speichere deine ganze Sammlung als eine Datei – mit allen PDF-Anleitungen, Fotos, Schritten und deinem Fortschritt. Damit kannst
-            du auch PDFs vom Handy auf den PC bringen: Sicherung dort einspielen.
+            {t(
+              'Speichere deine ganze Sammlung als eine Datei – mit allen PDF-Anleitungen, Fotos, Schritten und deinem Fortschritt. Damit kannst du auch PDFs vom Handy auf den PC bringen: Sicherung dort einspielen.',
+            )}
           </p>
         </div>
       </div>
 
       <p class="backup-last">
-        <Icon name="shield" size={18} /> Letzte Sicherung:{' '}
+        <Icon name="shield" size={18} /> {t('Letzte Sicherung:')}{' '}
         {last ? (
           <strong>
             {since(last.at)} ({formatBytes(last.size)}
-            {last.withFiles ? '' : ', ohne Dateien'})
+            {last.withFiles ? '' : t(', ohne Dateien')})
           </strong>
         ) : (
-          <strong>noch keine</strong>
+          <strong>{t('noch keine')}</strong>
         )}
       </p>
 
-      {plan && plan.sets === 0 && <p class="muted small">Noch keine Sets auf diesem Gerät – du kannst aber eine Sicherung einspielen.</p>}
+      {plan && plan.sets === 0 && (
+        <p class="muted small">{t('Noch keine Sets auf diesem Gerät – du kannst aber eine Sicherung einspielen.')}</p>
+      )}
       {plan && plan.sets > 0 && (
         <p class="muted small">
-          {nf.format(plan.sets)} {plan.sets === 1 ? 'Set' : 'Sets'} · {nf.format(plan.pdfs)} {plan.pdfs === 1 ? 'PDF' : 'PDFs'}
-          {plan.photos ? ` · ${nf.format(plan.photos)} ${plan.photos === 1 ? 'Foto' : 'Fotos'}` : ''}
+          {nf.format(plan.sets)} {plan.sets === 1 ? t('Set||Anzahl') : t('Sets||Anzahl')} · {nf.format(plan.pdfs)}{' '}
+          {plan.pdfs === 1 ? t('PDF') : t('PDFs')}
+          {plan.photos ? ` · ${nf.format(plan.photos)} ${plan.photos === 1 ? t('Foto') : t('Fotos')}` : ''}
           {fileBytes ? ` · ${formatBytes(fileBytes)}` : ''}
           {plan.missingPdfs > 0 &&
-            ` · ${plan.missingPdfs === 1 ? '1 PDF fehlt' : `${plan.missingPdfs} PDFs fehlen`} auf diesem Gerät und ${plan.missingPdfs === 1 ? 'kann' : 'können'} nicht mitgesichert werden`}
+            (plan.missingPdfs === 1
+              ? t(' · 1 PDF fehlt auf diesem Gerät und kann nicht mitgesichert werden')
+              : t(' · {0} PDFs fehlen auf diesem Gerät und können nicht mitgesichert werden', [plan.missingPdfs]))}
         </p>
       )}
 
       {plan && plan.sets > 0 && (
         <Toggle
-          label="PDFs und Fotos mitsichern"
+          label={t('PDFs und Fotos mitsichern')}
           hint={
             !withFiles
-              ? 'Nur Daten (Sets, Schritte, Fortschritt) – die Datei bleibt klein.'
+              ? t('Nur Daten (Sets, Schritte, Fortschritt) – die Datei bleibt klein.')
               : fileBytes
-                ? `Datei wird etwa ${formatBytes(fileBytes)} groß.`
-                : 'Auf diesem Gerät gibt es noch keine PDFs oder Fotos.'
+                ? t('Datei wird etwa {0} groß.', [formatBytes(fileBytes)])
+                : t('Auf diesem Gerät gibt es noch keine PDFs oder Fotos.')
           }
           checked={withFiles}
           onChange={(v) => {
@@ -261,7 +269,7 @@ export function BackupSection() {
             {pct !== null ? ` … ${pct} %` : ' …'}
             {abortRef.current && (
               <button class="btn btn-ghost btn-small" onClick={() => abortRef.current?.abort()}>
-                Abbrechen
+                {t('Abbrechen')}
               </button>
             )}
           </div>
@@ -270,10 +278,10 @@ export function BackupSection() {
       ) : (
         <div class="btn-row">
           <button class="btn btn-primary" onClick={create} disabled={!plan || plan.sets === 0}>
-            <Icon name="download" /> Sicherung erstellen
+            <Icon name="download" /> {t('Sicherung erstellen')}
           </button>
           <label class="btn btn-secondary">
-            <Icon name="upload" /> Sicherung einspielen
+            <Icon name="upload" /> {t('Sicherung einspielen')}
             <input
               type="file"
               accept=".zip,application/zip,application/x-zip-compressed"
@@ -292,39 +300,40 @@ export function BackupSection() {
 
       {ready && !job && (
         <div class="info-box backup-ready">
-          <h3>Sicherung fertig</h3>
+          <h3>{t('Sicherung fertig')}</h3>
           <p>
             <strong>{ready.fileName}</strong> · {formatBytes(ready.blob.size)}
           </p>
           <div class="btn-row">
             <button class="btn btn-primary" onClick={save}>
-              <Icon name="download" /> Speichern
+              <Icon name="download" /> {t('Speichern')}
             </button>
             {canShare && (
               <button class="btn btn-secondary" onClick={share}>
-                <Icon name="link" /> Teilen …
+                <Icon name="link" /> {t('Teilen …')}
               </button>
             )}
           </div>
           <p class="muted small">
-            Die Datei landet im Ordner „Downloads“. Am besten danach zusätzlich woanders ablegen, z. B. in Google Drive oder auf dem PC –
-            dann ist sie auch sicher, wenn das Handy verloren geht.
+            {t(
+              'Die Datei landet im Ordner „Downloads“. Am besten danach zusätzlich woanders ablegen, z. B. in Google Drive oder auf dem PC – dann ist sie auch sicher, wenn das Handy verloren geht.',
+            )}
           </p>
         </div>
       )}
 
       {preview && !job && (
         <div class="info-box backup-preview">
-          <h3>Sicherung vom {preview.manifest.exportedAt ? dateTime(preview.manifest.exportedAt) : 'unbekannten Datum'}</h3>
+          <h3>{t('Sicherung vom {0}', [preview.manifest.exportedAt ? dateTime(preview.manifest.exportedAt) : t('unbekannten Datum')])}</h3>
           {nothingToDo ? (
-            <p>Alles aus dieser Sicherung ist schon auf diesem Gerät. Es gibt nichts zu tun.</p>
+            <p>{t('Alles aus dieser Sicherung ist schon auf diesem Gerät. Es gibt nichts zu tun.')}</p>
           ) : (
             <ul class="plain-list">
               {[
-                countLine('Sets', preview.sets),
-                countLine('Anleitungen', preview.instructions),
-                countLine('Eigene Hersteller', preview.manufacturers),
-                countLine('Teilelisten', preview.parts),
+                countLine(t('Sets'), preview.sets),
+                countLine(t('Anleitungen'), preview.instructions),
+                countLine(t('Eigene Hersteller'), preview.manufacturers),
+                countLine(t('Teilelisten'), preview.parts),
               ]
                 .filter(Boolean)
                 .map((line) => (
@@ -333,27 +342,30 @@ export function BackupSection() {
               {preview.addFiles.length > 0 && (
                 <li>
                   <strong>
-                    {nf.format(preview.addFiles.length)} {preview.addFiles.length === 1 ? 'Datei' : 'Dateien'} (PDFs/Fotos) werden ergänzt ·{' '}
-                    {formatBytes(preview.addBytes)}
+                    {t('{0} {1} (PDFs/Fotos) werden ergänzt · {2}', [
+                      nf.format(preview.addFiles.length),
+                      preview.addFiles.length === 1 ? t('Datei') : t('Dateien'),
+                      formatBytes(preview.addBytes),
+                    ])}
                   </strong>
                 </li>
               )}
-              {!preview.manifest.withFiles && <li>Diese Sicherung enthält keine PDFs.</li>}
+              {!preview.manifest.withFiles && <li>{t('Diese Sicherung enthält keine PDFs.')}</li>}
             </ul>
           )}
-          {preview.invalid > 0 && <p class="muted small">{preview.invalid} unvollständige Einträge werden übersprungen.</p>}
+          {preview.invalid > 0 && <p class="muted small">{t('{0} unvollständige Einträge werden übersprungen.', [preview.invalid])}</p>}
           {space !== null && preview.addBytes > space * 0.9 && (
-            <p class="form-error">Auf dem Gerät ist vermutlich nicht genug Platz frei ({formatBytes(space)} verfügbar).</p>
+            <p class="form-error">{t('Auf dem Gerät ist vermutlich nicht genug Platz frei ({0} verfügbar).', [formatBytes(space)])}</p>
           )}
-          <p class="muted small">Es wird nichts gelöscht: Fehlendes kommt dazu, neuere Stände auf diesem Gerät bleiben erhalten.</p>
+          <p class="muted small">{t('Es wird nichts gelöscht: Fehlendes kommt dazu, neuere Stände auf diesem Gerät bleiben erhalten.')}</p>
           <div class="btn-row">
             {!nothingToDo && (
               <button class="btn btn-primary" onClick={apply}>
-                <Icon name="check" /> Einspielen
+                <Icon name="check" /> {t('Einspielen')}
               </button>
             )}
             <button class="btn btn-ghost" onClick={() => setPreview(null)}>
-              {nothingToDo ? 'Schließen' : 'Abbrechen'}
+              {nothingToDo ? t('Schließen') : t('Abbrechen')}
             </button>
           </div>
         </div>
@@ -361,14 +373,20 @@ export function BackupSection() {
 
       {result && !job && (
         <div class="info-box backup-done">
-          <h3>Fertig!</h3>
+          <h3>{t('Fertig!')}</h3>
           <p>
-            Übernommen: {nf.format(result.sets)} Sets, {nf.format(result.instructions)} Anleitungen, {nf.format(result.pdfs)} PDFs
-            {result.photos ? `, ${nf.format(result.photos)} Fotos` : ''}.
+            {t('Übernommen: {0} Sets, {1} Anleitungen, {2} PDFs{3}.', [
+              nf.format(result.sets),
+              nf.format(result.instructions),
+              nf.format(result.pdfs),
+              result.photos ? t(', {0} Fotos', [nf.format(result.photos)]) : '',
+            ])}
           </p>
           {result.badFiles > 0 && (
             <p class="form-error">
-              {result.badFiles === 1 ? 'Eine Datei war beschädigt' : `${result.badFiles} Dateien waren beschädigt`} und wurde übersprungen.
+              {result.badFiles === 1
+                ? t('Eine Datei war beschädigt und wurde übersprungen.')
+                : t('{0} Dateien waren beschädigt und wurden übersprungen.', [result.badFiles])}
             </p>
           )}
         </div>
@@ -425,13 +443,13 @@ export function BackupReminder() {
     <div class="noppi-tip backup-reminder" role="note">
       <Noppi pose="think" size={56} bob={false} />
       <div class="bubble">
-        <p>Deine PDF-Anleitungen liegen nur auf diesem Gerät. Mach mal wieder eine Sicherung – dann gehen sie nicht verloren!</p>
+        <p>{t('Deine PDF-Anleitungen liegen nur auf diesem Gerät. Mach mal wieder eine Sicherung – dann gehen sie nicht verloren!')}</p>
         <div class="btn-row">
           <button class="btn btn-ghost btn-small" onClick={later}>
-            Später
+            {t('Später')}
           </button>
           <button class="btn btn-primary btn-small" onClick={go}>
-            Jetzt sichern
+            {t('Jetzt sichern')}
           </button>
         </div>
       </div>

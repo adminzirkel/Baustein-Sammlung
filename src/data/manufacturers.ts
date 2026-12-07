@@ -2,6 +2,8 @@
 // Eigene Hersteller können in der App ergänzt werden.
 import type { BrickScale } from '../types';
 
+import { t } from '../i18n';
+
 export type DataSource = 'rebrickable' | 'manuell';
 
 export interface Manufacturer {
@@ -37,8 +39,8 @@ export const MANUFACTURERS: Manufacturer[] = [
     website: 'https://www.lego.com/de-de',
     scale: 'system',
     dataSource: 'rebrickable',
-    numberHint: 'z. B. 60367',
-    instructionsNote: 'Offizielle PDF-Anleitungen auf lego.com, Set-Daten und Teilelisten über Rebrickable.',
+    numberHint: t('z. B. {0}', ['60367']),
+    instructionsNote: t('Offizielle PDF-Anleitungen auf lego.com, Set-Daten und Teilelisten über Rebrickable.'),
     instructionsUrl: (n) => `https://www.lego.com/de-de/service/building-instructions/${encodeURIComponent(n)}`,
   },
   {
@@ -49,8 +51,8 @@ export const MANUFACTURERS: Manufacturer[] = [
     website: 'https://www.lego.com/de-de/themes/duplo',
     scale: 'gross',
     dataSource: 'rebrickable',
-    numberHint: 'z. B. 10986',
-    instructionsNote: 'Wie LEGO: PDF-Anleitungen auf lego.com. Große Steine, nicht mit normalen Steinen kombinierbar.',
+    numberHint: t('z. B. {0}', ['10986']),
+    instructionsNote: t('Wie LEGO: PDF-Anleitungen auf lego.com. Große Steine, nicht mit normalen Steinen kombinierbar.'),
     instructionsUrl: (n) => `https://www.lego.com/de-de/service/building-instructions/${encodeURIComponent(n)}`,
   },
   {
@@ -61,9 +63,9 @@ export const MANUFACTURERS: Manufacturer[] = [
     website: 'https://www.bluebrixx.com/de/',
     scale: 'system',
     dataSource: 'manuell',
-    numberHint: 'Artikelnummer, z. B. 104367',
+    numberHint: t('Artikelnummer, z. B. 104367'),
     instructionsNote:
-      'Kostenlose PDF-Anleitungen auf bluebrixx.com (Service → Bauanleitungen), Suche über die Artikelnummer.',
+      t('Kostenlose PDF-Anleitungen auf bluebrixx.com (Service → Bauanleitungen), Suche über die Artikelnummer.'),
     instructionsUrl: (n) => `https://www.bluebrixx.com/de/search?search=${encodeURIComponent(n)}`,
   },
   {
@@ -74,8 +76,8 @@ export const MANUFACTURERS: Manufacturer[] = [
     website: 'https://kiddicraft.store/',
     scale: 'system',
     dataSource: 'manuell',
-    numberHint: 'z. B. KC1206',
-    instructionsNote: 'Name, Teilezahl und Bild kommen aus dem offiziellen Shop. Anleitungen liegen dem Set bei; im Netz wird danach gesucht.',
+    numberHint: t('z. B. {0}', ['KC1206']),
+    instructionsNote: t('Name, Teilezahl und Bild kommen aus dem offiziellen Shop. Anleitungen liegen dem Set bei; im Netz wird danach gesucht.'),
     instructionsUrl: (n) => `https://kiddicraft.store/?qs=${encodeURIComponent(n)}`,
     aliases: ['KiddyCraft', 'Kiddi Craft'],
   },
@@ -87,8 +89,8 @@ export const MANUFACTURERS: Manufacturer[] = [
     website: 'https://www.lumibricks.com/',
     scale: 'system',
     dataSource: 'manuell',
-    numberHint: 'z. B. 15021 oder F9034',
-    instructionsNote: 'Offizielle PDF-Anleitungen auf manuals.lumibricks.com, ältere Sets über Google Drive. Name, Teilezahl und Bild aus dem Shop.',
+    numberHint: t('z. B. 15021 oder F9034'),
+    instructionsNote: t('Offizielle PDF-Anleitungen auf manuals.lumibricks.com, ältere Sets über Google Drive. Name, Teilezahl und Bild aus dem Shop.'),
     instructionsUrl: () => 'https://manuals.lumibricks.com/',
   },
   {
@@ -99,8 +101,8 @@ export const MANUFACTURERS: Manufacturer[] = [
     website: 'https://pantasy.com/',
     scale: 'system',
     dataSource: 'manuell',
-    numberHint: 'z. B. 85046',
-    instructionsNote: 'Offizielle Anleitungen auf pantasy.com (Seite „Instruction“, Dateien bei Google Drive). Name, Teilezahl und Bild aus dem Shop.',
+    numberHint: t('z. B. {0}', ['85046']),
+    instructionsNote: t('Offizielle Anleitungen auf pantasy.com (Seite „Instruction“, Dateien bei Google Drive). Name, Teilezahl und Bild aus dem Shop.'),
     instructionsUrl: () => 'https://pantasy.com/pages/instruction',
   },
   {
@@ -111,7 +113,7 @@ export const MANUFACTURERS: Manufacturer[] = [
     website: 'https://www.cadabricks.com/',
     scale: 'system',
     dataSource: 'manuell',
-    instructionsNote: 'Anleitungen teils auf der Herstellerseite oder über die CaDA-App.',
+    instructionsNote: t('Anleitungen teils auf der Herstellerseite oder über die CaDA-App.'),
     instructionsUrl: (n) => webSearch(`CaDA ${n} instructions PDF`),
   },
   {
@@ -121,7 +123,7 @@ export const MANUFACTURERS: Manufacturer[] = [
     color: '#b8860b',
     scale: 'system',
     dataSource: 'manuell',
-    instructionsNote: 'PDF-Anleitungen meist über Händler oder die Herstellerseite.',
+    instructionsNote: t('PDF-Anleitungen meist über Händler oder die Herstellerseite.'),
     instructionsUrl: (n) => webSearch(`Mould King ${n} instructions PDF`),
   },
   {
@@ -132,7 +134,7 @@ export const MANUFACTURERS: Manufacturer[] = [
     website: 'https://www.cobi.eu/',
     scale: 'system',
     dataSource: 'manuell',
-    instructionsNote: 'PDF-Anleitungen auf den Produktseiten von cobi.eu.',
+    instructionsNote: t('PDF-Anleitungen auf den Produktseiten von cobi.eu.'),
     instructionsUrl: (n) => webSearch(`COBI ${n} instrukcja PDF`),
   },
   {
@@ -142,8 +144,8 @@ export const MANUFACTURERS: Manufacturer[] = [
     color: '#e4002b',
     scale: 'system',
     dataSource: 'manuell',
-    numberHint: 'Produktcode, z. B. HHW38',
-    instructionsNote: 'Anleitungen als PDF im Mattel-Service-Portal (über den Produktcode).',
+    numberHint: t('Produktcode, z. B. HHW38'),
+    instructionsNote: t('Anleitungen als PDF im Mattel-Service-Portal (über den Produktcode).'),
     instructionsUrl: (n) => `https://service.mattel.com/instruction_sheets/${encodeURIComponent(n.toUpperCase())}.pdf`,
   },
   {
@@ -153,7 +155,7 @@ export const MANUFACTURERS: Manufacturer[] = [
     color: '#2e7d32',
     scale: 'system',
     dataSource: 'manuell',
-    instructionsNote: 'In Deutschland meist über BlueBrixx erhältlich; dort mit BlueBrixx-Artikelnummer suchen.',
+    instructionsNote: t('In Deutschland meist über BlueBrixx erhältlich; dort mit BlueBrixx-Artikelnummer suchen.'),
     instructionsUrl: (n) => `https://www.bluebrixx.com/de/search?search=${encodeURIComponent(n)}`,
   },
   {
@@ -163,7 +165,7 @@ export const MANUFACTURERS: Manufacturer[] = [
     color: '#00838f',
     scale: 'system',
     dataSource: 'manuell',
-    instructionsNote: 'Oft über BlueBrixx erhältlich; sonst Suche im Netz.',
+    instructionsNote: t('Oft über BlueBrixx erhältlich; sonst Suche im Netz.'),
     instructionsUrl: (n) => webSearch(`Xingbao ${n} instructions PDF`),
   },
   {
@@ -173,7 +175,7 @@ export const MANUFACTURERS: Manufacturer[] = [
     color: '#5d4037',
     scale: 'system',
     dataSource: 'manuell',
-    instructionsNote: 'Oft über BlueBrixx erhältlich; sonst Suche im Netz.',
+    instructionsNote: t('Oft über BlueBrixx erhältlich; sonst Suche im Netz.'),
     instructionsUrl: (n) => webSearch(`Wange ${n} instructions PDF`),
   },
   {
@@ -183,7 +185,7 @@ export const MANUFACTURERS: Manufacturer[] = [
     color: '#ff6f00',
     scale: 'system',
     dataSource: 'manuell',
-    instructionsNote: 'PDF-Anleitungen teils auf der Herstellerseite.',
+    instructionsNote: t('PDF-Anleitungen teils auf der Herstellerseite.'),
     instructionsUrl: (n) => webSearch(`Sluban ${n} instructions PDF`),
   },
   {
@@ -193,7 +195,7 @@ export const MANUFACTURERS: Manufacturer[] = [
     color: '#455a64',
     scale: 'system',
     dataSource: 'manuell',
-    instructionsNote: 'PDF-Anleitungen meist auf der Herstellerseite.',
+    instructionsNote: t('PDF-Anleitungen meist auf der Herstellerseite.'),
     instructionsUrl: (n) => webSearch(`JMBricklayer ${n} instructions PDF`),
   },
   {
@@ -204,8 +206,8 @@ export const MANUFACTURERS: Manufacturer[] = [
     website: 'https://www.funwhole.com/',
     scale: 'system',
     dataSource: 'manuell',
-    numberHint: 'z. B. F9002',
-    instructionsNote: 'Funwhole heißt jetzt Lumibricks: Anleitungen auf manuals.lumibricks.com bzw. über Google Drive, Set-Daten aus dem Lumibricks-Shop.',
+    numberHint: t('z. B. {0}', ['F9002']),
+    instructionsNote: t('Funwhole heißt jetzt Lumibricks: Anleitungen auf manuals.lumibricks.com bzw. über Google Drive, Set-Daten aus dem Lumibricks-Shop.'),
     instructionsUrl: () => 'https://www.lumibricks.com/pages/instruction-pdf',
   },
   {
@@ -215,7 +217,7 @@ export const MANUFACTURERS: Manufacturer[] = [
     color: '#0091ea',
     scale: 'system',
     dataSource: 'manuell',
-    instructionsNote: 'Anleitungen meist nur gedruckt; teils über die Hersteller-App.',
+    instructionsNote: t('Anleitungen meist nur gedruckt; teils über die Hersteller-App.'),
     instructionsUrl: (n) => webSearch(`Keeppley ${n} instructions PDF`),
     aliases: ['Qman'],
   },
@@ -226,7 +228,7 @@ export const MANUFACTURERS: Manufacturer[] = [
     color: '#8e24aa',
     scale: 'system',
     dataSource: 'manuell',
-    instructionsNote: 'Vor allem Einzelteile; Anleitungen je nach Set.',
+    instructionsNote: t('Vor allem Einzelteile; Anleitungen je nach Set.'),
     instructionsUrl: (n) => webSearch(`GoBricks ${n} instructions PDF`),
   },
   {
@@ -236,7 +238,7 @@ export const MANUFACTURERS: Manufacturer[] = [
     color: '#757575',
     scale: 'system',
     dataSource: 'manuell',
-    instructionsNote: 'Allgemeine Suche im Netz.',
+    instructionsNote: t('Allgemeine Suche im Netz.'),
     instructionsUrl: (n) => webSearch(`${n} Bauanleitung PDF`),
   },
 ];

@@ -17,6 +17,8 @@ import { ShareReceive } from './views/ShareReceive';
 import { StepEditor } from './views/StepEditor';
 import { StepViewer } from './views/StepViewer';
 
+import { t } from './i18n';
+
 function Page({ path }: { path: string }) {
   let p: Record<string, string> | null;
   if ((p = match('/neu', path))) return <SetForm />;
@@ -42,9 +44,9 @@ function Page({ path }: { path: string }) {
 }
 
 const TABS = [
-  { path: '/', label: 'Sammlung', icon: 'grid', color: 'var(--brick-red)' },
-  { path: '/steine', label: 'Steine', icon: 'brick', color: 'var(--brick-blue)' },
-  { path: '/einstellungen', label: 'Einstellungen', icon: 'gear', color: 'var(--brick-green)' },
+  { path: '/', label: t('Sammlung'), icon: 'grid', color: 'var(--brick-red)' },
+  { path: '/steine', label: t('Steine'), icon: 'brick', color: 'var(--brick-blue)' },
+  { path: '/einstellungen', label: t('Einstellungen'), icon: 'gear', color: 'var(--brick-green)' },
 ];
 
 export function App() {
@@ -58,7 +60,7 @@ export function App() {
         <Page path={path} />
       </main>
       {showTabs && (
-        <nav class="tabs" aria-label="Hauptnavigation">
+        <nav class="tabs" aria-label={t('Hauptnavigation')}>
           {TABS.map((t) => (
             <a
               href={'#' + t.path}

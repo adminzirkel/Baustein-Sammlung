@@ -14,6 +14,9 @@ import {
   type TotpSetup,
 } from '../lib/cloud';
 
+import { LOCALE, t } from '../i18n';
+
+
 const MIN_PASSWORD = 12;
 
 function useBusy() {
@@ -36,7 +39,7 @@ function useBusy() {
 function CodeInput({ value, onInput }: { value: string; onInput: (v: string) => void }) {
   return (
     <label class="field">
-      <span>6-stelliger Code aus der Authenticator-App</span>
+      <span>{t('6-stelliger Code aus der Authenticator-App')}</span>
       <input
         class="code-input"
         inputMode="numeric"
@@ -65,18 +68,18 @@ function SignInForm() {
     if (mode === 'vergessen') {
       run(async () => {
         await sendPasswordReset(mail);
-        setDone(`Falls ein Konto existiert, ist eine E-Mail an ${mail} unterwegs. Öffne den Link darin auf diesem Gerät.`);
+        setDone(t('Falls ein Konto existiert, ist eine E-Mail an {0} unterwegs. Öffne den Link darin auf diesem Gerät.', [mail]));
       });
       return;
     }
     if (mode === 'registrieren') {
-      if (password.length < MIN_PASSWORD) return setError(`Das Passwort braucht mindestens ${MIN_PASSWORD} Zeichen.`);
-      if (password !== password2) return setError('Die beiden Passwörter stimmen nicht überein.');
+      if (password.length < MIN_PASSWORD) return setError(t('Das Passwort braucht mindestens {0} Zeichen.', [MIN_PASSWORD]));
+      if (password !== password2) return setError(t('Die beiden Passwörter stimmen nicht überein.'));
       run(async () => {
         const r = await signUp(mail, password);
         if (r === 'bestaetigen') {
           setDone(
-            `Fast geschafft: Wir haben eine E-Mail an ${mail} geschickt. Öffne den Bestätigungslink darin (am besten auf diesem Handy) und melde dich danach hier an.`,
+            t('Fast geschafft: Wir haben eine E-Mail an {0} geschickt. Öffne den Bestätigungslink darin (am besten auf diesem Handy) und melde dich danach hier an.', [mail]),
           );
           setMode('anmelden');
           setPassword2('');
@@ -89,22 +92,15 @@ function SignInForm() {
 
   return (
     <form onSubmit={submit} class="cloud-form">
-      <div class="segmented" role="group" aria-label="Konto">
-        <button type="button" class={mode !== 'registrieren' ? 'on' : ''} onClick={() => (setMode('anmelden'), setError(null))}>
-          Anmelden
-        </button>
-        <button type="button" class={mode === 'registrieren' ? 'on' : ''} onClick={() => (setMode('registrieren'), setError(null))}>
-          Konto erstellen
-        </button>
+      <div class="segmented" role="group" aria-label={t('Konto')}>
+        <button type="button" class={mode !== 'registrieren' ? 'on' : ''} onClick={() => (setMode('anmelden'), setError(null))}>{t('Anmelden')}</button>
+        <button type="button" class={mode === 'registrieren' ? 'on' : ''} onClick={() => (setMode('registrieren'), setError(null))}>{t('Konto erstellen')}</button>
       </div>
       {mode === 'registrieren' && (
-        <p class="muted small">
-          Nimm die E-Mail-Adresse deines Supabase-Kontos: Nur an diese Adresse darf Supabase ohne eigenen Mailserver
-          Bestätigungs-E-Mails senden.
-        </p>
+        <p class="muted small">{t('Nimm die E-Mail-Adresse deines Supabase-Kontos: Nur an diese Adresse darf Supabase ohne eigenen Mailserver Bestätigungs-E-Mails senden.')}</p>
       )}
       <label class="field">
-        <span>E-Mail</span>
+        <span>{t('E-Mail')}</span>
         <input
           type="email"
           autoComplete="username"
@@ -115,7 +111,7 @@ function SignInForm() {
       </label>
       {mode !== 'vergessen' && (
         <label class="field">
-          <span>Passwort{mode === 'registrieren' ? ` (mind. ${MIN_PASSWORD} Zeichen)` : ''}</span>
+          <span>{t('Passwort{0}', [mode === 'registrieren' ? t(' (mind. {0} Zeichen)', [MIN_PASSWORD]) : ''])}</span>
           <input
             type="password"
             autoComplete={mode === 'registrieren' ? 'new-password' : 'current-password'}
@@ -128,7 +124,7 @@ function SignInForm() {
       )}
       {mode === 'registrieren' && (
         <label class="field">
-          <span>Passwort wiederholen</span>
+          <span>{t('Passwort wiederholen')}</span>
           <input
             type="password"
             autoComplete="new-password"
@@ -142,17 +138,13 @@ function SignInForm() {
       {done && <div class="info-box">{done}</div>}
       <div class="btn-row">
         <button type="submit" class="btn btn-primary" disabled={busy}>
-          {busy ? 'Bitte warten …' : mode === 'registrieren' ? 'Konto erstellen' : mode === 'vergessen' ? 'Link senden' : 'Anmelden'}
+          {busy ? t('Bitte warten …') : mode === 'registrieren' ? t('Konto erstellen') : mode === 'vergessen' ? t('Link senden') : t('Anmelden')}
         </button>
         {mode === 'anmelden' && (
-          <button type="button" class="btn btn-ghost" onClick={() => (setMode('vergessen'), setError(null), setDone(null))}>
-            Passwort vergessen?
-          </button>
+          <button type="button" class="btn btn-ghost" onClick={() => (setMode('vergessen'), setError(null), setDone(null))}>{t('Passwort vergessen?')}</button>
         )}
         {mode === 'vergessen' && (
-          <button type="button" class="btn btn-ghost" onClick={() => setMode('anmelden')}>
-            Zurück
-          </button>
+          <button type="button" class="btn btn-ghost" onClick={() => setMode('anmelden')}>{t('Zurück')}</button>
         )}
       </div>
     </form>
@@ -168,19 +160,12 @@ function TotpEnroll() {
   if (!setup) {
     return (
       <div class="cloud-form">
-        <p>
-          Zum Schutz deiner Daten brauchst du zusätzlich zum Passwort einen Code aus einer Authenticator-App (z. B. Google
-          Authenticator, Microsoft Authenticator oder Aegis). Ohne diesen Code kommt niemand an deine Online-Daten, auch
-          nicht mit deinem Passwort.
-        </p>
+        <p>{t('Zum Schutz deiner Daten brauchst du zusätzlich zum Passwort einen Code aus einer Authenticator-App (z. B. Google Authenticator, Microsoft Authenticator oder Aegis). Ohne diesen Code kommt niemand an deine Online-Daten, auch nicht mit deinem Passwort.')}</p>
         {error && <p class="form-error">{error}</p>}
         <div class="btn-row">
           <button class="btn btn-primary" disabled={busy} onClick={() => run(async () => setSetup(await startTotpSetup()))}>
-            <Icon name="shield" /> Authenticator einrichten
-          </button>
-          <button class="btn btn-ghost" onClick={() => signOut()}>
-            Abmelden
-          </button>
+            <Icon name="shield" />{' '}{t('Authenticator einrichten')}</button>
+          <button class="btn btn-ghost" onClick={() => signOut()}>{t('Abmelden')}</button>
         </div>
       </div>
     );
@@ -189,9 +174,9 @@ function TotpEnroll() {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(setup.secret);
-      toast('Schlüssel kopiert');
+      toast(t('Schlüssel kopiert'));
     } catch {
-      toast('Kopieren nicht möglich – bitte abtippen.');
+      toast(t('Kopieren nicht möglich – bitte abtippen.'));
     }
   };
 
@@ -205,39 +190,31 @@ function TotpEnroll() {
     >
       <ol class="steps-list">
         <li>
-          <strong>Auf diesem Handy:</strong> Tippe auf den Knopf. Die Authenticator-App öffnet sich und legt den Eintrag an.
-          <div class="btn-row">
+          <strong>{t('Auf diesem Handy:')}</strong>{' '}{t('Tippe auf den Knopf. Die Authenticator-App öffnet sich und legt den Eintrag an.')}<div class="btn-row">
             <a class="btn btn-secondary" href={setup.uri}>
-              <Icon name="key" /> In Authenticator-App öffnen
-            </a>
+              <Icon name="key" />{' '}{t('In Authenticator-App öffnen')}</a>
           </div>
-          <span class="muted small">
-            Klappt das nicht: In der App „Schlüssel eingeben“ wählen und diesen Schlüssel einfügen (zeitbasiert):
-          </span>
+          <span class="muted small">{t('Klappt das nicht: In der App „Schlüssel eingeben“ wählen und diesen Schlüssel einfügen (zeitbasiert):')}</span>
           <div class="secret-row">
             <code class="secret">{setup.secret.replace(/(.{4})/g, '$1 ').trim()}</code>
-            <button type="button" class="icon-btn" onClick={copy} aria-label="Schlüssel kopieren">
+            <button type="button" class="icon-btn" onClick={copy} aria-label={t('Schlüssel kopieren')}>
               <Icon name="copy" />
             </button>
           </div>
           <button type="button" class="btn btn-ghost small" onClick={() => setShowQr(!showQr)}>
-            {showQr ? 'QR-Code ausblenden' : 'QR-Code zeigen (für ein anderes Gerät)'}
+            {showQr ? t('QR-Code ausblenden') : t('QR-Code zeigen (für ein anderes Gerät)')}
           </button>
-          {showQr && <img class="qr" src={setup.qr} alt="QR-Code für die Authenticator-App" />}
+          {showQr && <img class="qr" src={setup.qr} alt={t('QR-Code für die Authenticator-App')} />}
         </li>
-        <li>
-          Gib den 6-stelligen Code ein, den die App jetzt für „Noppi Bricks“ (früher „Baustein-Sammlung“) anzeigt.
-          <CodeInput value={code} onInput={setCode} />
+        <li>{t('Gib den 6-stelligen Code ein, den die App jetzt für „Noppi Bricks“ (früher „Baustein-Sammlung“) anzeigt.')}<CodeInput value={code} onInput={setCode} />
         </li>
       </ol>
       {error && <p class="form-error">{error}</p>}
       <div class="btn-row">
         <button type="submit" class="btn btn-primary" disabled={busy || code.replace(/\s/g, '').length !== 6}>
-          {busy ? 'Prüfe …' : 'Bestätigen'}
+          {busy ? t('Prüfe …') : t('Bestätigen')}
         </button>
-        <button type="button" class="btn btn-ghost" onClick={() => setSetup(null)}>
-          Abbrechen
-        </button>
+        <button type="button" class="btn btn-ghost" onClick={() => setSetup(null)}>{t('Abbrechen')}</button>
       </div>
     </form>
   );
@@ -258,11 +235,9 @@ function TotpVerify() {
       {error && <p class="form-error">{error}</p>}
       <div class="btn-row">
         <button type="submit" class="btn btn-primary" disabled={busy || code.replace(/\s/g, '').length !== 6}>
-          {busy ? 'Prüfe …' : 'Bestätigen'}
+          {busy ? t('Prüfe …') : t('Bestätigen')}
         </button>
-        <button type="button" class="btn btn-ghost" onClick={() => signOut()}>
-          Abmelden
-        </button>
+        <button type="button" class="btn btn-ghost" onClick={() => signOut()}>{t('Abmelden')}</button>
       </div>
     </form>
   );
@@ -277,37 +252,35 @@ function NewPassword() {
       class="cloud-form info-box"
       onSubmit={(e) => {
         e.preventDefault();
-        if (pw.length < MIN_PASSWORD) return setError(`Mindestens ${MIN_PASSWORD} Zeichen.`);
-        if (pw !== pw2) return setError('Die beiden Passwörter stimmen nicht überein.');
+        if (pw.length < MIN_PASSWORD) return setError(t('Mindestens {0} Zeichen.', [MIN_PASSWORD]));
+        if (pw !== pw2) return setError(t('Die beiden Passwörter stimmen nicht überein.'));
         run(async () => {
           await setNewPassword(pw);
-          toast('Neues Passwort gespeichert');
+          toast(t('Neues Passwort gespeichert'));
         });
       }}
     >
-      <h3>Neues Passwort festlegen</h3>
+      <h3>{t('Neues Passwort festlegen')}</h3>
       <label class="field">
-        <span>Neues Passwort (mind. {MIN_PASSWORD} Zeichen)</span>
+        <span>{t('Neues Passwort (mind. {0} Zeichen)', [MIN_PASSWORD])}</span>
         <input type="password" autoComplete="new-password" value={pw} onInput={(e) => setPw((e.target as HTMLInputElement).value)} />
       </label>
       <label class="field">
-        <span>Wiederholen</span>
+        <span>{t('Wiederholen')}</span>
         <input type="password" autoComplete="new-password" value={pw2} onInput={(e) => setPw2((e.target as HTMLInputElement).value)} />
       </label>
       {error && <p class="form-error">{error}</p>}
-      <button type="submit" class="btn btn-primary" disabled={busy}>
-        Speichern
-      </button>
+      <button type="submit" class="btn btn-primary" disabled={busy}>{t('Speichern')}</button>
     </form>
   );
 }
 
-function timeAgo(t?: number) {
-  if (!t) return 'noch nie';
-  const s = Math.round((Date.now() - t) / 1000);
-  if (s < 60) return 'gerade eben';
-  if (s < 3600) return `vor ${Math.round(s / 60)} Min.`;
-  return new Date(t).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
+function timeAgo(at?: number) {
+  if (!at) return t('noch nie');
+  const s = Math.round((Date.now() - at) / 1000);
+  if (s < 60) return t('gerade eben');
+  if (s < 3600) return t('vor {0} Min.', [Math.round(s / 60)]);
+  return new Date(at).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' });
 }
 
 export function CloudSection() {
@@ -315,18 +288,14 @@ export function CloudSection() {
 
   return (
     <section class="section">
-      <h3 class="section-title">Online-Konto (Handy und PC)</h3>
-      {c.phase === 'aus' && <p class="muted">In dieser Vorschau nicht verfügbar.</p>}
-      {c.phase === 'laden' && <p class="muted">Verbinde …</p>}
+      <h3 class="section-title">{t('Online-Konto (Handy und PC)')}</h3>
+      {c.phase === 'aus' && <p class="muted">{t('In dieser Vorschau nicht verfügbar.')}</p>}
+      {c.phase === 'laden' && <p class="muted">{t('Verbinde …')}</p>}
       {c.notice && <div class="info-box">{c.notice}</div>}
 
       {c.phase === 'abgemeldet' && (
         <>
-          <p class="muted">
-            Mit einem Konto werden Sets, Schritt-Aufteilung, Baufortschritt und Fotos zwischen deinen Geräten abgeglichen.
-            Die PDFs bleiben auf dem jeweiligen Gerät. Gespeichert wird in Frankfurt; Zugriff nur mit Passwort und Code aus
-            der Authenticator-App.
-          </p>
+          <p class="muted">{t('Mit einem Konto werden Sets, Schritt-Aufteilung, Baufortschritt und Fotos zwischen deinen Geräten abgeglichen. Die PDFs bleiben auf dem jeweiligen Gerät. Gespeichert wird in Frankfurt; Zugriff nur mit Passwort und Code aus der Authenticator-App.')}</p>
           {c.error && <p class="form-error">{c.error}</p>}
           <SignInForm />
         </>
@@ -334,18 +303,14 @@ export function CloudSection() {
 
       {c.phase === 'mfa-einrichten' && (
         <>
-          <p>
-            Angemeldet als <strong>{c.email}</strong>. Letzter Schritt:
-          </p>
+          <p>{t('Angemeldet als')}{' '}<strong>{c.email}</strong>{t('. Letzter Schritt:')}</p>
           <TotpEnroll />
         </>
       )}
 
       {c.phase === 'mfa-pruefen' && (
         <>
-          <p>
-            Angemeldet als <strong>{c.email}</strong>. Bitte bestätige mit dem Code aus deiner Authenticator-App.
-          </p>
+          <p>{t('Angemeldet als')}{' '}<strong>{c.email}</strong>{t('. Bitte bestätige mit dem Code aus deiner Authenticator-App.')}</p>
           <TotpVerify />
         </>
       )}
@@ -359,26 +324,22 @@ export function CloudSection() {
               <strong>{c.email}</strong>
               <small class="muted">
                 {c.syncing
-                  ? 'Gleiche ab …'
-                  : `Zuletzt abgeglichen: ${timeAgo(c.lastSync)}${c.pending ? ` · ${c.pending} Änderung(en) warten` : ''}`}
+                  ? t('Gleiche ab …')
+                  : t('Zuletzt abgeglichen: {0}{1}', [timeAgo(c.lastSync), c.pending ? t(' · {0} Änderung(en) warten', [c.pending]) : ''])}
               </small>
             </div>
           </div>
           {c.error && <p class="form-error">{c.error}</p>}
           {c.plus && !c.plus.plus && (
-            <p class="info-box small">
-              Ohne Plus lädt die App deine Daten nur herunter. Eigene Änderungen warten auf diesem Gerät, bis Plus aktiv ist (siehe unten).
-            </p>
+            <p class="info-box small">{t('Ohne Plus lädt die App deine Daten nur herunter. Eigene Änderungen warten auf diesem Gerät, bis Plus aktiv ist (siehe unten).')}</p>
           )}
           <div class="btn-row">
             <button class="btn btn-secondary" disabled={c.syncing} onClick={() => runSync()}>
-              <Icon name="refresh" /> Jetzt abgleichen
-            </button>
+              <Icon name="refresh" />{' '}{t('Jetzt abgleichen')}</button>
             <button class="btn btn-ghost" onClick={() => signOut()}>
-              <Icon name="logout" /> Abmelden
-            </button>
+              <Icon name="logout" />{' '}{t('Abmelden')}</button>
           </div>
-          <p class="muted small">Abmelden betrifft nur dieses Gerät. Deine Daten bleiben hier und online erhalten.</p>
+          <p class="muted small">{t('Abmelden betrifft nur dieses Gerät. Deine Daten bleiben hier und online erhalten.')}</p>
           <DeleteAccount />
         </>
       )}
@@ -391,16 +352,16 @@ function DeleteAccount() {
   const [busy, setBusy] = useState(false);
   const run = async () => {
     const ok = await confirmDialog({
-      title: 'Konto löschen?',
-      text: 'Dein Online-Konto wird mit allen online gespeicherten Sets, Fotos und Einstellungen gelöscht. Die Daten auf diesem und deinen anderen Geräten bleiben erhalten, werden aber nicht mehr abgeglichen. Das lässt sich nicht rückgängig machen.',
-      confirm: 'Endgültig löschen',
+      title: t('Konto löschen?'),
+      text: t('Dein Online-Konto wird mit allen online gespeicherten Sets, Fotos und Einstellungen gelöscht. Die Daten auf diesem und deinen anderen Geräten bleiben erhalten, werden aber nicht mehr abgeglichen. Das lässt sich nicht rückgängig machen.'),
+      confirm: t('Endgültig löschen'),
       danger: true,
     });
     if (!ok) return;
     setBusy(true);
     try {
       await deleteAccount();
-      toast('Konto gelöscht. Deine Daten auf diesem Gerät sind noch da.');
+      toast(t('Konto gelöscht. Deine Daten auf diesem Gerät sind noch da.'));
     } catch (e) {
       toast((e as Error).message);
     } finally {
@@ -409,7 +370,7 @@ function DeleteAccount() {
   };
   return (
     <button class="btn btn-ghost btn-small btn-danger-ghost" disabled={busy} onClick={run}>
-      {busy ? 'Lösche …' : 'Konto löschen'}
+      {busy ? t('Lösche …') : t('Konto löschen')}
     </button>
   );
 }

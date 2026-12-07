@@ -7,6 +7,8 @@ import { back } from '../lib/router';
 import { uuid } from '../lib/util';
 import type { BrickScale } from '../types';
 
+import { t } from '../i18n';
+
 export function Manufacturers() {
   const catalog = useCatalog();
   const counts = useData(async () => {
@@ -24,27 +26,34 @@ export function Manufacturers() {
     if (!name.trim()) return;
     const s = await storePromise;
     const now = Date.now();
-    await s.manufacturers.put({ id: 'eigen-' + uuid(), name: name.trim(), website: website.trim() || undefined, scale, createdAt: now, updatedAt: now });
+    await s.manufacturers.put({
+      id: 'eigen-' + uuid(),
+      name: name.trim(),
+      website: website.trim() || undefined,
+      scale,
+      createdAt: now,
+      updatedAt: now,
+    });
     notifyChange();
     setName('');
     setWebsite('');
-    toast('Hersteller hinzugefügt');
+    toast(t('Hersteller hinzugefügt'));
   };
 
   const remove = async (id: string, label: string) => {
     if ((counts?.get(id) ?? 0) > 0) {
-      toast('Dieser Hersteller wird noch von Sets verwendet.');
+      toast(t('Dieser Hersteller wird noch von Sets verwendet.'));
       return;
     }
-    if (!(await confirmDialog({ title: 'Hersteller entfernen?', text: label, confirm: 'Entfernen', danger: true }))) return;
+    if (!(await confirmDialog({ title: t('Hersteller entfernen?'), text: label, confirm: t('Entfernen'), danger: true }))) return;
     await (await storePromise).manufacturers.delete(id);
     notifyChange();
   };
 
   return (
     <div class="view">
-      <TopBar title="Hersteller" onBack={() => back('/einstellungen')} />
-      <p class="muted small pad">Wo es Set-Daten und Bauanleitungen gibt – und eigene Hersteller ergänzen.</p>
+      <TopBar title={t('Hersteller||Überschrift')} onBack={() => back('/einstellungen')} />
+      <p class="muted small pad">{t('Wo es Set-Daten und Bauanleitungen gibt – und eigene Hersteller ergänzen.')}</p>
       <ul class="maker-list">
         {catalog.map((m) => (
           <li class="maker">
@@ -52,12 +61,16 @@ export function Manufacturers() {
             <div class="maker-text">
               <div class="maker-head">
                 <strong>{m.name}</strong>
-                {(counts?.get(m.id) ?? 0) > 0 && <span class="pill">{counts!.get(m.id)} Sets</span>}
+                {(counts?.get(m.id) ?? 0) > 0 && (
+                  <span class="pill">
+                    {counts!.get(m.id)} {counts!.get(m.id) === 1 ? t('Set||Anzahl') : t('Sets||Anzahl')}
+                  </span>
+                )}
               </div>
               <p>{m.instructionsNote}</p>
               <p class="muted small">
-                {m.dataSource === 'rebrickable' ? 'Set-Daten automatisch (Rebrickable)' : 'Set-Daten von Hand'}
-                {m.scale === 'gross' && ' · große Steine'}
+                {m.dataSource === 'rebrickable' ? t('Set-Daten automatisch (Rebrickable)') : t('Set-Daten von Hand')}
+                {m.scale === 'gross' && t(' · große Steine')}
               </p>
               {m.website && (
                 <a href={m.website} target="_blank" rel="noopener noreferrer" class="small">
@@ -75,25 +88,25 @@ export function Manufacturers() {
       </ul>
 
       <form class="form section" onSubmit={add}>
-        <h3 class="section-title">Eigenen Hersteller ergänzen</h3>
+        <h3 class="section-title">{t('Eigenen Hersteller ergänzen')}</h3>
         <label class="field">
-          <span>Name</span>
+          <span>{t('Name')}</span>
           <input value={name} onInput={(e) => setName((e.target as HTMLInputElement).value)} required />
         </label>
         <label class="field">
-          <span>Webseite (optional)</span>
+          <span>{t('Webseite (optional)')}</span>
           <input type="url" value={website} placeholder="https://" onInput={(e) => setWebsite((e.target as HTMLInputElement).value)} />
         </label>
         <div class="segmented">
           <button type="button" class={scale === 'system' ? 'on' : ''} onClick={() => setScale('system')}>
-            Normale Steine
+            {t('Normale Steine')}
           </button>
           <button type="button" class={scale === 'gross' ? 'on' : ''} onClick={() => setScale('gross')}>
-            Große Steine
+            {t('Große Steine')}
           </button>
         </div>
         <button class="btn btn-primary" type="submit">
-          <Icon name="plus" /> Hinzufügen
+          <Icon name="plus" /> {t('Hinzufügen')}
         </button>
       </form>
     </div>

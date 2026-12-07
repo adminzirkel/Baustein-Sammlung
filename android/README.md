@@ -48,7 +48,10 @@ Erzeugt wird das Projekt mit [Bubblewrap](https://github.com/GoogleChromeLabs/bu
    `android-app` mit `noppi-bricks.aab` (für Google Play), `noppi-bricks.apk` (signiert) und
    `noppi-bricks-test.apk` (zum Ausprobieren, auch ohne Schlüssel).
 6. **In der Play Console** eine App anlegen (Paketname `com.noppibricks.app`, lässt sich später
-   nicht ändern), die `.aab` in einen internen oder geschlossenen Test hochladen.
+   nicht ändern), die `.aab` in einen internen oder geschlossenen Test hochladen. Als Link zur
+   Datenschutzerklärung `https://<deine-domain>/datenschutz.html` eintragen (englisch:
+   `privacy.html`); den Store-Eintrag kannst du auf Deutsch und Englisch anlegen – die App selbst
+   zeigt die Sprache des Geräts.
 7. **Fingerabdrücke eintragen**: Play Console → Testen und veröffentlichen → App-Integrität →
    App-Signatur. Den SHA-256-Fingerabdruck des **App-Signaturschlüssels** (und für Tests den des
    Upload-Schlüssels, der auch im Workflow-Lauf angezeigt wird) in `deploy/site.json` unter

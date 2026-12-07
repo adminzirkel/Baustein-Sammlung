@@ -13,8 +13,10 @@ import { renderShelfImage } from '../lib/shareImage';
 import { formatPrice, nf } from '../lib/util';
 import { STATUS_LABEL, flattenSteps, indexOfRef, isOwned, type BrickSet, type Instruction, type SetStatus } from '../types';
 
+import { t } from '../i18n';
+
 /** Kurze Texte für das Preisschild an der Schachtel. */
-const TAG_LABEL: Record<SetStatus, string> = { ...STATUS_LABEL, ovp: 'OVP', wunsch: 'Wunsch' };
+const TAG_LABEL: Record<SetStatus, string> = { ...STATUS_LABEL, ovp: t('OVP'), wunsch: t('Wunsch') };
 /** Leichte, abwechselnde Schräglage der Schachteln (in Grad). */
 const TILTS = [-1.6, 1.1, -0.6, 1.5, -1.1, 0.7];
 
@@ -56,9 +58,9 @@ function SetBox({ s, m, ins, i }: { s: BrickSet; m: Manufacturer; ins: Instructi
           <h3 class="card-title">{s.name}</h3>
           <span class="toybox-facts">
             {[
-              s.pieces ? `${nf.format(s.pieces)} Teile` : '',
-              main ? (ins.length > 1 ? `${ins.length} Anleitungen` : 'Anleitung') : '',
-              s.status === 'wunsch' && s.wishPrice != null ? `bis ${formatPrice(s.wishPrice)}` : '',
+              s.pieces ? t('{0} Teile', [nf.format(s.pieces)]) : '',
+              main ? (ins.length > 1 ? t('{0} Anleitungen', [ins.length]) : t('Anleitung')) : '',
+              s.status === 'wunsch' && s.wishPrice != null ? t('bis {0}', [formatPrice(s.wishPrice)]) : '',
             ]
               .filter(Boolean)
               .join(' · ')}
@@ -120,12 +122,12 @@ export function SetList() {
         sets: shareSets,
         brand: (id) => pick(catalog, id),
         getFile: async (id) => (await s.files.get(id))?.blob,
-        title: brand && !needle && !status ? `Meine ${pick(catalog, brand).name}-Sets` : 'Meine Sammlung',
+        title: brand && !needle && !status ? t('Meine {0}-Sets', [pick(catalog, brand).name]) : t('Meine Sammlung'),
       });
-      const file = new File([blob], 'meine-sammlung.png', { type: 'image/png' });
+      const file = new File([blob], `${t('meine-sammlung')}.png`, { type: 'image/png' });
       if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
         try {
-          await navigator.share({ files: [file], title: 'Meine Sammlung' });
+          await navigator.share({ files: [file], title: t('Meine Sammlung') });
         } catch (e) {
           if ((e as Error).name !== 'AbortError') throw e;
         }
@@ -137,10 +139,10 @@ export function SetList() {
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-        toast('Bild gespeichert (Ordner „Downloads“).');
+        toast(t('Bild gespeichert (Ordner „Downloads“).'));
       }
     } catch {
-      toast('Das Bild konnte nicht erstellt werden.');
+      toast(t('Das Bild konnte nicht erstellt werden.'));
     } finally {
       setSharing(false);
     }
@@ -162,7 +164,7 @@ export function SetList() {
     return { ins, set, pos, total: steps.length, label: steps[pos]?.label };
   }, [data]);
 
-  if (!data) return <div class="loading">Lade Sammlung …</div>;
+  if (!data) return <div class="loading">{t('Lade Sammlung …')}</div>;
 
   let boxIndex = 0;
   return (
@@ -171,31 +173,31 @@ export function SetList() {
         <div class="awning" aria-hidden="true" />
         <div class="shop-sign">
           <div class="shop-sign-text">
-            <ToyTitle text="Meine Sammlung" />
+            <ToyTitle text={t('Meine Sammlung')} />
             {owned.length > 0 && (
-              <a class="stats stats-link" href="#/statistik" aria-label="Statistik öffnen">
+              <a class="stats stats-link" href="#/statistik" aria-label={t('Statistik öffnen')}>
                 <span class="stat" style={{ '--c': 'var(--brick-red)' } as never}>
-                  <b>{nf.format(owned.length)}</b> {owned.length === 1 ? 'Set' : 'Sets'}
+                  <b>{nf.format(owned.length)}</b> {owned.length === 1 ? t('Set||Anzahl') : t('Sets||Anzahl')}
                 </span>
                 {totalPieces > 0 && (
                   <span class="stat" style={{ '--c': 'var(--brick-blue)' } as never}>
-                    <b>{nf.format(totalPieces)}</b> Teile
+                    <b>{nf.format(totalPieces)}</b> {t('Teile')}
                   </span>
                 )}
                 {building > 0 && (
                   <span class="stat stat-light" style={{ '--c': 'var(--brick-yellow)' } as never}>
-                    <b>{building}</b> im Bau
+                    <b>{building}</b> {t('im Bau')}
                   </span>
                 )}
                 <span class="stat stat-more">
-                  <Icon name="chart" size={16} /> Statistik
+                  <Icon name="chart" size={16} /> {t('Statistik')}
                 </span>
               </a>
             )}
           </div>
-          <button class="noppi-btn" onClick={() => openHelp()} aria-label="Hilfe von Noppi">
+          <button class="noppi-btn" onClick={() => openHelp()} aria-label={t('Hilfe von Noppi')}>
             <span class="noppi-btn-bubble" aria-hidden="true">
-              Hilfe?
+              {t('Hilfe?')}
             </span>
             <Noppi pose="wave" size={70} />
           </button>
@@ -209,9 +211,9 @@ export function SetList() {
             <Icon name="play" />
           </span>
           <span class="resume-text">
-            <strong>Weiterbauen</strong>
+            <strong>{t('Weiterbauen')}</strong>
             <span>
-              {resume.set.name} · {resume.label ? `Schritt ${resume.label}` : `Position ${resume.pos + 1}`}
+              {resume.set.name} · {resume.label ? t('Schritt {0}', [resume.label]) : t('Position {0}', [resume.pos + 1])}
             </span>
           </span>
           <span class="resume-bar">
@@ -225,16 +227,17 @@ export function SetList() {
       {sets.length === 0 ? (
         <div class="empty shop-empty">
           <Noppi pose="wave" size={110} />
-          <h2>Die Regale sind noch leer</h2>
+          <h2>{t('Die Regale sind noch leer')}</h2>
           <p>
-            Lege dein erstes Set an: Hersteller wählen, Setnummer eintippen – Name, Bild und Teilezahl suche ich dir automatisch. Danach
-            suche ich auch gleich nach der Bauanleitung.
+            {t(
+              'Lege dein erstes Set an: Hersteller wählen, Setnummer eintippen – Name, Bild und Teilezahl suche ich dir automatisch. Danach suche ich auch gleich nach der Bauanleitung.',
+            )}
           </p>
           <button class="btn btn-primary" onClick={() => navigate('/neu')}>
-            <Icon name="plus" /> Erstes Set anlegen
+            <Icon name="plus" /> {t('Erstes Set anlegen')}
           </button>
           <button class="btn btn-ghost" onClick={() => openHelp()}>
-            Noppi, zeig mir die App
+            {t('Noppi, zeig mir die App')}
           </button>
         </div>
       ) : (
@@ -243,13 +246,13 @@ export function SetList() {
             <Icon name="search" />
             <input
               type="search"
-              placeholder="Name, Nummer, Hersteller …"
+              placeholder={t('Name, Nummer, Hersteller …')}
               value={q}
               onInput={(e) => setQ((e.target as HTMLInputElement).value)}
-              aria-label="Sammlung durchsuchen"
+              aria-label={t('Sammlung durchsuchen')}
             />
           </div>
-          <div class="chips" role="group" aria-label="Filter">
+          <div class="chips" role="group" aria-label={t('Filter')}>
             {usedBrands.length > 1 &&
               usedBrands.map((id) => {
                 const m = pick(catalog, id);
@@ -279,14 +282,14 @@ export function SetList() {
 
           {shelves.length > 1 && !filtering && (
             <NoppiTip id="regale">
-              Jeder Hersteller hat sein eigenes Regal. Wische zur Seite für mehr Sets – mit „Alle“ siehst du nur diesen Hersteller.
+              {t('Jeder Hersteller hat sein eigenes Regal. Wische zur Seite für mehr Sets – mit „Alle“ siehst du nur diesen Hersteller.')}
             </NoppiTip>
           )}
 
           {shown.length === 0 && (
             <div class="no-hits">
               <Noppi pose="think" size={64} bob={false} />
-              <p>Dazu habe ich nichts im Regal gefunden.</p>
+              <p>{t('Dazu habe ich nichts im Regal gefunden.')}</p>
             </div>
           )}
 
@@ -300,13 +303,13 @@ export function SetList() {
             shelves.map(([id, list]) => {
               const m = pick(catalog, id);
               return (
-                <section class="shelf" style={{ '--brand': m.color } as never} aria-label={`Regal ${m.name}`}>
+                <section class="shelf" style={{ '--brand': m.color } as never} aria-label={t('Regal {0}', [m.name])}>
                   <div class="shelf-head">
                     <h2 class="shelf-sign">{m.name}</h2>
-                    <span class="shelf-count">{list.length === 1 ? '1 Set' : `${list.length} Sets`}</span>
+                    <span class="shelf-count">{list.length === 1 ? t('1 Set') : t('{0} Sets', [list.length])}</span>
                     {list.length > 2 && usedBrands.length > 1 && (
                       <button class="shelf-all" onClick={() => setBrand(id)}>
-                        Alle <Icon name="next" size={16} />
+                        {t('Alle')} <Icon name="next" size={16} />
                       </button>
                     )}
                   </div>
@@ -322,18 +325,18 @@ export function SetList() {
           {shareSets.length > 0 && (
             <button class="btn btn-ghost share-shelf" onClick={shareShelf} disabled={sharing}>
               {sharing ? <span class="mini-spin" aria-hidden="true" /> : <Icon name="share" size={20} />}
-              {filtering ? 'Auswahl als Bild teilen' : 'Regal als Bild teilen'}
+              {filtering ? t('Auswahl als Bild teilen') : t('Regal als Bild teilen')}
             </button>
           )}
           {!filtering && wishes.length > 0 && (
-            <section class="shelf shelf-wish" aria-label="Wunschzettel">
+            <section class="shelf shelf-wish" aria-label={t('Wunschzettel')}>
               <div class="shelf-head">
                 <h2 class="shelf-sign">
-                  <Icon name="heart" size={18} /> Wunschzettel
+                  <Icon name="heart" size={18} /> {t('Wunschzettel')}
                 </h2>
-                <span class="shelf-count">{wishes.length === 1 ? '1 Wunsch' : `${wishes.length} Wünsche`}</span>
+                <span class="shelf-count">{wishes.length === 1 ? t('1 Wunsch') : t('{0} Wünsche', [wishes.length])}</span>
                 <button class="shelf-all" onClick={() => navigate('/neu/wunsch')}>
-                  <Icon name="plus" size={16} /> Wunsch
+                  <Icon name="plus" size={16} /> {t('Wunsch')}
                 </button>
               </div>
               <ul class="shelf-row">
@@ -345,7 +348,7 @@ export function SetList() {
           )}
           {!filtering && wishes.length === 0 && (
             <button class="wish-add" onClick={() => navigate('/neu/wunsch')}>
-              <Icon name="heart" size={18} /> Set auf die Wunschliste setzen
+              <Icon name="heart" size={18} /> {t('Set auf die Wunschliste setzen')}
             </button>
           )}
         </>
@@ -353,7 +356,7 @@ export function SetList() {
       {sets.length > 0 && (
         <button class="fab fab-wide" onClick={() => navigate('/neu')}>
           <Icon name="plus" size={24} />
-          <span>Neues Set</span>
+          <span>{t('Neues Set')}</span>
         </button>
       )}
     </div>

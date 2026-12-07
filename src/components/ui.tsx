@@ -2,6 +2,8 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { Manufacturer } from '../data/manufacturers';
 
+import { t } from '../i18n';
+
 // --- Symbole (eigene SVG-Pfade, 24×24) ---
 const PATHS: Record<string, string> = {
   plus: 'M12 5v14M5 12h14',
@@ -92,7 +94,7 @@ export function TopBar(props: { title: ComponentChildren; onBack?: () => void; a
   return (
     <header class="topbar">
       {props.onBack && (
-        <button class="icon-btn" onClick={props.onBack} aria-label="Zurück">
+        <button class="icon-btn" onClick={props.onBack} aria-label={t('Zurück')}>
           <Icon name="back" />
         </button>
       )}
@@ -116,7 +118,7 @@ let showToast: ((t: string) => void) | null = null;
 export function confirmDialog(opts: { title: string; text?: string; confirm?: string; danger?: boolean }): Promise<boolean> {
   return new Promise((resolve) => {
     if (!showDialog) return resolve(false);
-    showDialog({ confirm: 'OK', ...opts, resolve });
+    showDialog({ confirm: t('OK'), ...opts, resolve });
   });
 }
 
@@ -152,9 +154,7 @@ export function Overlays() {
             <h2>{dialog.title}</h2>
             {dialog.text && <p>{dialog.text}</p>}
             <div class="dialog-actions">
-              <button class="btn btn-ghost" onClick={() => close(false)}>
-                Abbrechen
-              </button>
+              <button class="btn btn-ghost" onClick={() => close(false)}>{t('Abbrechen')}</button>
               <button class={'btn ' + (dialog.danger ? 'btn-danger' : 'btn-primary')} onClick={() => close(true)}>
                 {dialog.confirm}
               </button>
@@ -178,7 +178,7 @@ export function Sheet(props: { open: boolean; onClose: () => void; title: string
       <div class="sheet" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <div class="sheet-head">
           <h2>{props.title}</h2>
-          <button class="icon-btn" onClick={props.onClose} aria-label="Schließen">
+          <button class="icon-btn" onClick={props.onClose} aria-label={t('Schließen')}>
             <Icon name="close" />
           </button>
         </div>

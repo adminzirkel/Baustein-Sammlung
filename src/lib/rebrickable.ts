@@ -2,6 +2,8 @@
 // Der API-Schlüssel wird nur an rebrickable.com gesendet (und, mit Online-Konto, verschlüsselt abgeglichen).
 import type { AltModel, PartLot } from '../types';
 
+import { t } from '../i18n';
+
 export interface RebrickableSet {
   setNum: string;
   name: string;
@@ -11,7 +13,16 @@ export interface RebrickableSet {
   theme?: string;
 }
 
-export class RebrickableError extends Error {}
+/** Fehler von Rebrickable; code ist unabhängig von der Sprache der Meldung */
+export class RebrickableError extends Error {
+  constructor(
+    message: string,
+    readonly code: 'offline' | 'key' | 'notfound' | 'busy' | 'http' = 'http',
+    readonly status?: number,
+  ) {
+    super(message);
+  }
+}
 
 const API = 'https://rebrickable.com/api/v3';
 
@@ -42,18 +53,18 @@ async function callNow<T>(path: string, key: string, retry = true): Promise<T> {
       headers: { Authorization: `key ${key}`, Accept: 'application/json' },
     });
   } catch {
-    throw new RebrickableError('Keine Verbindung zu Rebrickable. Bist du online?');
+    throw new RebrickableError(t('Keine Verbindung zu Rebrickable. Bist du online?'), 'offline');
   }
-  if (res.status === 401) throw new RebrickableError('Der Rebrickable-Schlüssel ist ungültig.');
-  if (res.status === 404) throw new RebrickableError('Set bei Rebrickable nicht gefunden. Setnummer prüfen.');
+  if (res.status === 401) throw new RebrickableError(t('Der Rebrickable-Schlüssel ist ungültig.'), 'key', 401);
+  if (res.status === 404) throw new RebrickableError(t('Set bei Rebrickable nicht gefunden. Setnummer prüfen.'), 'notfound', 404);
   if (res.status === 429) {
     if (retry) {
       await sleep(3000);
       return callNow<T>(path, key, false);
     }
-    throw new RebrickableError('Zu viele Anfragen. Bitte kurz warten.');
+    throw new RebrickableError(t('Zu viele Anfragen. Bitte kurz warten.'), 'busy', 429);
   }
-  if (!res.ok) throw new RebrickableError(`Rebrickable antwortet mit Fehler ${res.status}.`);
+  if (!res.ok) throw new RebrickableError(t('Rebrickable antwortet mit Fehler {0}.', [res.status]), 'http', res.status);
   return res.json() as Promise<T>;
 }
 
@@ -142,7 +153,7 @@ export async function fetchMocParts(mocNum: string, key: string): Promise<PartLo
   try {
     return toLots(await all<RbInvPart>(`/lego/mocs/${encodeURIComponent(mocNum)}/parts/?page_size=1000`, key, 5));
   } catch (e) {
-    if (e instanceof RebrickableError && /nicht gefunden|Fehler 403/.test(e.message)) return null;
+    if (e instanceof RebrickableError && (e.code === 'notfound' || e.status === 403)) return null;
     throw e;
   }
 }

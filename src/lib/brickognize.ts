@@ -3,6 +3,8 @@
 import type { PartLot } from '../types';
 import { colorById, colorByName } from './colors';
 
+import { t } from '../i18n';
+
 const ENDPOINT = 'https://api.brickognize.com/predict/parts/';
 const PARAMS = 'top_k_items=3&min_similarity_items=0.2&predict_color=true&top_k_colors=3&min_similarity_colors=0.05';
 
@@ -72,7 +74,7 @@ export async function recognizePart(image: Blob, signal?: AbortSignal, fetchFn: 
         await sleep(2000 * (attempt + 1), signal);
         continue;
       }
-      throw new BrickognizeError('Die Teile-Erkennung ist gerade nicht erreichbar. Bitte später weitermachen.');
+      throw new BrickognizeError(t('Die Teile-Erkennung ist gerade nicht erreichbar. Bitte später weitermachen.'));
     }
     if (res.ok) return parse(await res.json());
     if ((res.status === 429 || res.status >= 500) && attempt < 3) {
@@ -81,8 +83,8 @@ export async function recognizePart(image: Blob, signal?: AbortSignal, fetchFn: 
       continue;
     }
     if (res.status === 429)
-      throw new BrickognizeError('Die Teile-Erkennung ist gerade überlastet. Bitte in ein paar Minuten weitermachen.');
-    throw new BrickognizeError(`Die Teile-Erkennung hat einen Fehler gemeldet (${res.status}).`);
+      throw new BrickognizeError(t('Die Teile-Erkennung ist gerade überlastet. Bitte in ein paar Minuten weitermachen.'));
+    throw new BrickognizeError(t('Die Teile-Erkennung hat einen Fehler gemeldet ({0}).', [res.status]));
   }
 }
 

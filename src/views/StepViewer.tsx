@@ -8,6 +8,8 @@ import { formatDuration, today } from '../lib/util';
 import { flattenSteps, indexOfRef, type BrickSet, type FlatStep, type Instruction, type Settings, type StepRef } from '../types';
 import { requestMissingAdd } from './SetMissing';
 
+import { t } from '../i18n';
+
 interface Zoom {
   s: number;
   tx: number;
@@ -48,9 +50,9 @@ export function StepViewer({ id }: { id: string }) {
       try {
         const s = await storePromise;
         const i = await s.instructions.get(id);
-        if (!i) throw new Error('Anleitung nicht gefunden.');
+        if (!i) throw new Error(t('Anleitung nicht gefunden.'));
         const f = await s.files.get(i.fileId);
-        if (!f) throw new Error('Die PDF-Datei dieser Anleitung fehlt auf diesem Gerät. Ordne sie in der Set-Ansicht über „PDF zuordnen“ zu.');
+        if (!f) throw new Error(t('Die PDF-Datei dieser Anleitung fehlt auf diesem Gerät. Ordne sie in der Set-Ansicht über „PDF zuordnen“ zu.'));
         const set = await s.sets.get(i.setId);
         const sib = (await s.instructions.where('setId', i.setId)).sort((a, b) => a.createdAt - b.createdAt);
         const st = await getSettings();
@@ -179,7 +181,7 @@ export function StepViewer({ id }: { id: string }) {
         if (alive) {
           console.error(e);
           setBusy(false);
-          toast('Dieser Schritt konnte nicht angezeigt werden.');
+          toast(t('Dieser Schritt konnte nicht angezeigt werden.'));
         }
       }
     })();
@@ -373,8 +375,8 @@ export function StepViewer({ id }: { id: string }) {
   // Am Ende eines Teils: Hinweis auf den nächsten Teil, am Ende der ganzen Anleitung: „Fertig!“
   const atEnd = steps.length > 0 && index + span - 1 >= steps.length - 1;
   const forward = () => {
-    if (atEnd && nextIns) toast(`Das war der letzte Schritt von „${ins?.title}“. Unten geht es weiter mit „${nextIns.title}“.`);
-    else if (atEnd) toast('Das war der letzte Schritt. Unten rechts auf „Fertig!“ tippen.');
+    if (atEnd && nextIns) toast(t('Das war der letzte Schritt von „{0}“. Unten geht es weiter mit „{1}“.', [ins?.title, nextIns.title]));
+    else if (atEnd) toast(t('Das war der letzte Schritt. Unten rechts auf „Fertig!“ tippen.'));
     else go(1);
   };
 
@@ -388,7 +390,7 @@ export function StepViewer({ id }: { id: string }) {
       await s.sets.put({ ...cur, status: 'gebaut', builtAt: cur.builtAt ?? today(), updatedAt: Date.now() });
       notifyChange();
     }
-    toast(total >= 60_000 ? `Geschafft! Bauzeit: ${formatDuration(total)}` : 'Geschafft! Das Set ist jetzt gebaut.');
+    toast(total >= 60_000 ? t('Geschafft! Bauzeit: {0}', [formatDuration(total)]) : t('Geschafft! Das Set ist jetzt gebaut.'));
     navigate(`/set/${ins.setId}`, true);
   };
 
@@ -437,7 +439,7 @@ export function StepViewer({ id }: { id: string }) {
       if (document.fullscreenElement) await document.exitFullscreen();
       else await document.documentElement.requestFullscreen();
     } catch {
-      toast('Vollbild wird hier nicht unterstützt.');
+      toast(t('Vollbild wird hier nicht unterstützt.'));
     }
     setMenu(false);
   };
@@ -446,18 +448,16 @@ export function StepViewer({ id }: { id: string }) {
     return (
       <div class="viewer viewer-msg">
         <p>{error}</p>
-        <button class="btn btn-primary" onClick={() => back('/')}>
-          Zurück
-        </button>
+        <button class="btn btn-primary" onClick={() => back('/')}>{t('Zurück')}</button>
       </div>
     );
   }
 
-  const labelOf = (st: FlatStep) => (ins?.pageMode || st.kind === 'page' ? `Seite ${st.page + 1}` : st.label != null ? `Schritt ${st.label}` : 'Schritt');
+  const labelOf = (st: FlatStep) => (ins?.pageMode || st.kind === 'page' ? t('Seite {0}', [st.page + 1]) : st.label != null ? t('Schritt {0}', [st.label]) : t('Schritt'));
   const pairLabel = (a: FlatStep, b: FlatStep) => {
-    if (ins?.pageMode || (a.kind === 'page' && b.kind === 'page')) return `Seiten ${a.page + 1}–${b.page + 1}`;
+    if (ins?.pageMode || (a.kind === 'page' && b.kind === 'page')) return t('Seiten {0}–{1}', [a.page + 1, b.page + 1]);
     if (a.kind === 'step' && b.kind === 'step' && a.label != null && b.label != null)
-      return a.label === b.label ? `Schritt ${a.label}` : `Schritte ${a.label}–${b.label}`;
+      return a.label === b.label ? t('Schritt {0}', [a.label]) : t('Schritte {0}–{1}', [a.label, b.label]);
     return `${labelOf(a)} + ${labelOf(b)}`;
   };
   const pairStep = span > 1 ? steps[index + 1] : undefined;
@@ -466,7 +466,7 @@ export function StepViewer({ id }: { id: string }) {
   return (
     <div class={'viewer' + (chrome ? '' : ' viewer-bare')}>
       <header class="viewer-top">
-        <button class="icon-btn" onClick={() => back(ins ? `/set/${ins.setId}` : '/')} aria-label="Zurück">
+        <button class="icon-btn" onClick={() => back(ins ? `/set/${ins.setId}` : '/')} aria-label={t('Zurück')}>
           <Icon name="back" />
         </button>
         <div class="viewer-title">
@@ -476,7 +476,7 @@ export function StepViewer({ id }: { id: string }) {
             {ins && ` · ${ins.title}`}
           </small>
         </div>
-        <button class="icon-btn" onClick={() => setMenu(true)} aria-label="Optionen">
+        <button class="icon-btn" onClick={() => setMenu(true)} aria-label={t('Optionen')}>
           <Icon name="more" />
         </button>
       </header>
@@ -490,11 +490,11 @@ export function StepViewer({ id }: { id: string }) {
         onPointerCancel={onPointerUp}
       >
         <div class="holder" ref={holderRef} />
-        {(!renderer || busy) && <div class="spinner" aria-label="Lädt" />}
+        {(!renderer || busy) && <div class="spinner" aria-label={t('Lädt')} />}
       </div>
 
       <footer class="viewer-bottom">
-        <button class="nav-btn" onClick={() => go(-1)} disabled={index <= 0} aria-label="Vorheriger Schritt">
+        <button class="nav-btn" onClick={() => go(-1)} disabled={index <= 0} aria-label={t('Vorheriger Schritt')}>
           <Icon name="prev" size={28} />
         </button>
         <div class="scrub">
@@ -504,7 +504,7 @@ export function StepViewer({ id }: { id: string }) {
             max={Math.max(0, steps.length - 1)}
             value={index}
             onInput={(e) => setIndex(Number((e.target as HTMLInputElement).value))}
-            aria-label="Position in der Anleitung"
+            aria-label={t('Position in der Anleitung')}
           />
           <small>
             {steps.length ? (span > 1 ? `${index + 1}–${index + 2}` : index + 1) : 0} / {steps.length}
@@ -512,48 +512,46 @@ export function StepViewer({ id }: { id: string }) {
         </div>
         {atEnd && nextIns ? (
           <button class="nav-btn nav-next nav-part" onClick={() => navigate(`/bauen/${nextIns.id}`, true)}>
-            <span>Weiter: {nextIns.title}</span>
+            <span>{t('Weiter: {0}', [nextIns.title])}</span>
             <Icon name="next" size={20} />
           </button>
         ) : atEnd && set ? (
           <button class="nav-btn nav-next nav-part nav-finish" onClick={finish}>
             <Icon name="check" size={20} />
-            <span>Fertig!</span>
+            <span>{t('Fertig!')}</span>
           </button>
         ) : (
-          <button class="nav-btn nav-next" onClick={() => go(1)} disabled={atEnd} aria-label="Nächster Schritt">
+          <button class="nav-btn nav-next" onClick={() => go(1)} disabled={atEnd} aria-label={t('Nächster Schritt')}>
             <Icon name="next" size={28} />
           </button>
         )}
       </footer>
 
-      <Sheet open={menu} onClose={() => setMenu(false)} title="Anzeige">
+      <Sheet open={menu} onClose={() => setMenu(false)} title={t('Anzeige')}>
         <div class="sheet-body">
           <div class="segmented">
             <button class={!ins?.pageMode ? 'on' : ''} onClick={() => setPageMode(false)}>
-              <Icon name="steps" /> Einzelschritte
-            </button>
+              <Icon name="steps" />{' '}{t('Einzelschritte')}</button>
             <button class={ins?.pageMode ? 'on' : ''} onClick={() => setPageMode(true)}>
-              <Icon name="page" /> Ganze Seiten
-            </button>
+              <Icon name="page" />{' '}{t('Ganze Seiten')}</button>
           </div>
           {settings && (
             <>
               <Toggle
-                label="Einheitlicher Hintergrund"
-                hint="Farbige Seitenhintergründe werden weiß dargestellt"
+                label={t('Einheitlicher Hintergrund')}
+                hint={t('Farbige Seitenhintergründe werden weiß dargestellt')}
                 checked={settings.unifyBackground}
                 onChange={(v) => updateSettings({ unifyBackground: v })}
               />
               <Toggle
-                label="Infoseiten überspringen"
-                hint="Deckblatt, Teilelisten und Werbung ausblenden"
+                label={t('Infoseiten überspringen')}
+                hint={t('Deckblatt, Teilelisten und Werbung ausblenden')}
                 checked={settings.skipInfoPages}
                 onChange={(v) => updateSettings({ skipInfoPages: v })}
               />
               <Toggle
-                label="Zwei Schritte nebeneinander"
-                hint="Im Querformat auf Tablet und PC, wenn beide groß genug bleiben"
+                label={t('Zwei Schritte nebeneinander')}
+                hint={t('Im Querformat auf Tablet und PC, wenn beide groß genug bleiben')}
                 checked={settings.twoUp}
                 onChange={(v) => updateSettings({ twoUp: v })}
               />
@@ -566,34 +564,28 @@ export function StepViewer({ id }: { id: string }) {
               doJump();
             }}
           >
-            <input inputMode="numeric" placeholder="Schrittnummer" value={jump} onInput={(e) => setJump((e.target as HTMLInputElement).value)} />
-            <button class="btn btn-secondary" type="submit">
-              Springen
-            </button>
+            <input inputMode="numeric" placeholder={t('Schrittnummer')} value={jump} onInput={(e) => setJump((e.target as HTMLInputElement).value)} />
+            <button class="btn btn-secondary" type="submit">{t('Springen')}</button>
           </form>
           <button
             class="btn btn-ghost btn-wide"
             onClick={() => {
               setIndex(0);
               setMenu(false);
-              toast('Zurück zum Anfang');
+              toast(t('Zurück zum Anfang'));
             }}
             disabled={index === 0}
           >
-            <Icon name="restart" /> Von vorn beginnen
-          </button>
+            <Icon name="restart" />{' '}{t('Von vorn beginnen')}</button>
           {set && set.status !== 'wunsch' && (
             <button class="btn btn-ghost btn-wide" onClick={noteMissing}>
-              <Icon name="brick" /> Fehlendes Teil notieren
-            </button>
+              <Icon name="brick" />{' '}{t('Fehlendes Teil notieren')}</button>
           )}
           <button class="btn btn-ghost btn-wide" onClick={() => navigate(`/korrigieren/${id}`)}>
-            <Icon name="crop" /> Schritte korrigieren
-          </button>
+            <Icon name="crop" />{' '}{t('Schritte korrigieren')}</button>
           <button class="btn btn-ghost btn-wide" onClick={fullscreen}>
-            <Icon name="fullscreen" /> Vollbild
-          </button>
-          <p class="hint">Tippen rechts: weiter · links: zurück · Mitte: Leisten ein/aus · doppelt tippen oder mit zwei Fingern: zoomen</p>
+            <Icon name="fullscreen" />{' '}{t('Vollbild')}</button>
+          <p class="hint">{t('Tippen rechts: weiter · links: zurück · Mitte: Leisten ein/aus · doppelt tippen oder mit zwei Fingern: zoomen')}</p>
         </div>
       </Sheet>
     </div>

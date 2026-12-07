@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 // Kleines ZIP-Modul für die Sicherung (ohne Fremdbibliothek).
 //
 // * Schreiben: Dateien werden unverändert abgelegt („stored“) – PDFs und Fotos sind schon komprimiert,
@@ -229,7 +230,7 @@ const u64 = (d: DataView, at: number) => Number(d.getBigUint64(at, true));
 
 /** Liest das Inhaltsverzeichnis eines ZIP-Archivs. */
 export async function readZip(file: Blob): Promise<ZipEntry[]> {
-  if (file.size < 22) throw new ZipError('Keine ZIP-Datei.');
+  if (file.size < 22) throw new ZipError(t('Keine ZIP-Datei.'));
   const tailStart = Math.max(0, file.size - (22 + 65535));
   const tail = await bytesOf(file, tailStart, file.size);
   let eocd = -1;
@@ -239,27 +240,27 @@ export async function readZip(file: Blob): Promise<ZipEntry[]> {
       break;
     }
   }
-  if (eocd < 0) throw new ZipError('Keine ZIP-Datei oder Datei beschädigt.');
+  if (eocd < 0) throw new ZipError(t('Keine ZIP-Datei oder Datei beschädigt.'));
   let count = tail.getUint16(eocd + 10, true);
   let cdSize = tail.getUint32(eocd + 12, true);
   let cdStart = tail.getUint32(eocd + 16, true);
   if (count === MAX16 || cdSize === MAX32 || cdStart === MAX32) {
     const loc = eocd - 20;
-    if (loc < 0 || tail.getUint32(loc, true) !== 0x07064b50) throw new ZipError('ZIP64-Verzeichnis fehlt.');
+    if (loc < 0 || tail.getUint32(loc, true) !== 0x07064b50) throw new ZipError(t('ZIP64-Verzeichnis fehlt.'));
     const at = u64(tail, loc + 8);
     const z = await bytesOf(file, at, at + 56);
-    if (z.getUint32(0, true) !== 0x06064b50) throw new ZipError('ZIP64-Verzeichnis beschädigt.');
+    if (z.getUint32(0, true) !== 0x06064b50) throw new ZipError(t('ZIP64-Verzeichnis beschädigt.'));
     count = u64(z, 32);
     cdSize = u64(z, 40);
     cdStart = u64(z, 48);
   }
-  if (cdSize > MAX_DIRECTORY_BYTES || cdStart + cdSize > file.size) throw new ZipError('Inhaltsverzeichnis ungültig.');
+  if (cdSize > MAX_DIRECTORY_BYTES || cdStart + cdSize > file.size) throw new ZipError(t('Inhaltsverzeichnis ungültig.'));
   const cd = await bytesOf(file, cdStart, cdStart + cdSize);
   const dec = new TextDecoder();
   const entries: ZipEntry[] = [];
   let p = 0;
   for (let i = 0; i < count; i++) {
-    if (p + 46 > cd.byteLength || cd.getUint32(p, true) !== 0x02014b50) throw new ZipError('Inhaltsverzeichnis beschädigt.');
+    if (p + 46 > cd.byteLength || cd.getUint32(p, true) !== 0x02014b50) throw new ZipError(t('Inhaltsverzeichnis beschädigt.'));
     const method = cd.getUint16(p + 10, true);
     const crc = cd.getUint32(p + 16, true);
     let csize = cd.getUint32(p + 20, true);
@@ -292,24 +293,24 @@ export async function readZip(file: Blob): Promise<ZipEntry[]> {
 /** Inhalt eines Eintrags als Blob (bei „stored“ ohne Kopie, nur als Ausschnitt). */
 export async function entryBlob(file: Blob, e: ZipEntry, type = ''): Promise<Blob> {
   const h = await bytesOf(file, e.offset, e.offset + 30);
-  if (h.getUint32(0, true) !== 0x04034b50) throw new ZipError(`Eintrag „${e.name}“ beschädigt.`);
+  if (h.getUint32(0, true) !== 0x04034b50) throw new ZipError(t('Eintrag „{0}“ beschädigt.', [e.name]));
   const start = e.offset + 30 + h.getUint16(26, true) + h.getUint16(28, true);
-  if (start + e.csize > file.size) throw new ZipError(`Eintrag „${e.name}“ unvollständig.`);
+  if (start + e.csize > file.size) throw new ZipError(t('Eintrag „{0}“ unvollständig.', [e.name]));
   const raw = file.slice(start, start + e.csize, type);
   if (e.method === 0) return raw;
   if (e.method === 8 && typeof DecompressionStream === 'function') {
     return new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
   }
-  throw new ZipError(`Eintrag „${e.name}“ ist in einem nicht unterstützten Format komprimiert.`);
+  throw new ZipError(t('Eintrag „{0}“ ist in einem nicht unterstützten Format komprimiert.', [e.name]));
 }
 
 /** Text eines Eintrags; prüft Größe und Prüfsumme (entpackt höchstens die angegebene Größe). */
 export async function entryText(file: Blob, e: ZipEntry, maxBytes = 256 * 1024 * 1024): Promise<string> {
-  if (e.size > maxBytes) throw new ZipError(`„${e.name}“ ist zu groß.`);
+  if (e.size > maxBytes) throw new ZipError(t('„{0}“ ist zu groß.', [e.name]));
   let stream: ReadableStream<Uint8Array>;
   if (e.method === 8) {
     const raw = await entryBlob(file, { ...e, method: 0 });
-    if (typeof DecompressionStream !== 'function') throw new ZipError('Dieser Browser kann die Sicherung nicht entpacken.');
+    if (typeof DecompressionStream !== 'function') throw new ZipError(t('Dieser Browser kann die Sicherung nicht entpacken.'));
     stream = raw.stream().pipeThrough(new DecompressionStream('deflate-raw'));
   } else {
     stream = (await entryBlob(file, e)).stream();
@@ -321,15 +322,15 @@ export async function entryText(file: Blob, e: ZipEntry, maxBytes = 256 * 1024 *
     for (;;) {
       const { value, done } = await reader.read();
       if (done) break;
-      if (n + value.length > e.size) throw new ZipError(`„${e.name}“ ist beschädigt.`);
+      if (n + value.length > e.size) throw new ZipError(t('„{0}“ ist beschädigt.', [e.name]));
       out.set(value, n);
       n += value.length;
     }
   } catch (err) {
     reader.cancel().catch(() => undefined);
     if (err instanceof ZipError) throw err;
-    throw new ZipError(`„${e.name}“ ist beschädigt.`);
+    throw new ZipError(t('„{0}“ ist beschädigt.', [e.name]));
   }
-  if (n !== e.size || crc32(out) !== e.crc) throw new ZipError(`„${e.name}“ ist beschädigt (Prüfsumme).`);
+  if (n !== e.size || crc32(out) !== e.crc) throw new ZipError(t('„{0}“ ist beschädigt (Prüfsumme).', [e.name]));
   return new TextDecoder().decode(out);
 }

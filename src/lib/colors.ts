@@ -1,6 +1,7 @@
 // Farbtabelle von Rebrickable (öffentlicher Download, nach Häufigkeit sortiert) und
 // Zuordnung von BrickLink-Farbnamen, wie sie die Bilderkennung liefert.
 import data from '../data/rb-colors.json';
+import { LANG } from '../i18n';
 
 export interface RbColor {
   id: number;
@@ -152,7 +153,8 @@ const COLOR_DE: Record<string, string> = {
   'Trans-Neon Yellow': 'Transparent Neongelb',
   'Medium Brown': 'Mittelbraun',
 };
-export const colorName = (en: string) => COLOR_DE[en] ?? en;
+/** Farbname in der Sprache der App (Rebrickable liefert englische Namen) */
+export const colorName = (en: string) => (LANG === 'de' ? (COLOR_DE[en] ?? en) : en);
 
 /** Für die Suche: klein, ohne Akzente („grün“ = „grun“), ß = ss. */
 export const foldSearch = (s: string) =>

@@ -5,6 +5,8 @@ import type { Manufacturer } from '../data/manufacturers';
 import { nf } from './util';
 import type { BrickSet } from '../types';
 
+import { t } from '../i18n';
+
 const W = 1080;
 const PAD = 48;
 const COLS = 3;
@@ -137,13 +139,13 @@ export async function renderShelfImage(opts: {
   ctx.fillStyle = C.ink;
   ctx.font = `700 72px ${FUN}`;
   ctx.textBaseline = 'alphabetic';
-  ctx.fillText(opts.title ?? 'Meine Sammlung', PAD, 120);
+  ctx.fillText(opts.title ?? t('Meine Sammlung'), PAD, 120);
   ctx.font = `500 32px ${SANS}`;
   ctx.fillStyle = C.muted;
   const sub = [
-    `${nf.format(owned)} ${owned === 1 ? 'Set' : 'Sets'}`,
-    pieces ? `${nf.format(pieces)} Teile` : '',
-    brands > 1 ? `${brands} Hersteller` : '',
+    owned === 1 ? t('1 Set') : t('{0} Sets', [nf.format(owned)]),
+    pieces ? t('{0} Teile', [nf.format(pieces)]) : '',
+    brands > 1 ? t('{0} Hersteller', [brands]) : '',
   ].filter(Boolean);
   ctx.fillText(sub.join(' · '), PAD, 174);
 
@@ -231,7 +233,9 @@ export async function renderShelfImage(opts: {
   ctx.fillStyle = C.muted;
   ctx.font = `600 26px ${FUN}`;
   ctx.textAlign = 'center';
-  ctx.fillText('Noppi Bricks', W / 2, H - 40);
+  ctx.fillText(t('Noppi Bricks'), W / 2, H - 40);
 
-  return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('Bild konnte nicht erstellt werden'))), 'image/png'));
+  return new Promise((res, rej) =>
+    canvas.toBlob((b) => (b ? res(b) : rej(new Error(t('Bild konnte nicht erstellt werden')))), 'image/png'),
+  );
 }

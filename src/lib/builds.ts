@@ -5,6 +5,8 @@ import type { Store } from './db';
 import { basePart } from './partnum';
 import { RebrickableError, fetchAlternates, fetchMocParts } from './rebrickable';
 
+import { t } from '../i18n';
+
 /** Steine eines Teils in einer Farbe, die zum Bauen bereitliegen (inklusive Ersatzteile), mit Herkunft */
 export interface PoolLot {
   lot: PartLot;
@@ -160,16 +162,16 @@ export function buildCandidates(lists: PartsList[], poolTotal: number, extra: Ex
 
 /** Beliebte LEGO-Sets mit vielen Bauideen aus Grundsteinen (Classic-Kisten, Creator 3-in-1) */
 export const IDEA_SETS: { setNum: string; name: string }[] = [
-  { setNum: '10698-1', name: 'Classic Große Bausteine-Box' },
-  { setNum: '10696-1', name: 'Classic Mittelgroße Bausteine-Box' },
-  { setNum: '10717-1', name: 'Classic Extra großes Set mit Bausteinen' },
-  { setNum: '11717-1', name: 'Classic Kreativ-Bauset mit Steinen und Platten' },
-  { setNum: '10713-1', name: 'Classic Bausteine-Koffer' },
-  { setNum: '11001-1', name: 'Classic Bausteine-Set' },
-  { setNum: '31120-1', name: 'Creator Mittelalterliche Burg' },
-  { setNum: '31109-1', name: 'Creator Piratenschiff' },
-  { setNum: '31141-1', name: 'Creator Hauptstraße' },
-  { setNum: '31139-1', name: 'Creator Gemütliches Haus' },
+  { setNum: '10698-1', name: t('Classic Große Bausteine-Box') },
+  { setNum: '10696-1', name: t('Classic Mittelgroße Bausteine-Box') },
+  { setNum: '10717-1', name: t('Classic Extra großes Set mit Bausteinen') },
+  { setNum: '11717-1', name: t('Classic Kreativ-Bauset mit Steinen und Platten') },
+  { setNum: '10713-1', name: t('Classic Bausteine-Koffer') },
+  { setNum: '11001-1', name: t('Classic Bausteine-Set') },
+  { setNum: '31120-1', name: t('Creator Mittelalterliche Burg') },
+  { setNum: '31109-1', name: t('Creator Piratenschiff') },
+  { setNum: '31141-1', name: t('Creator Hauptstraße') },
+  { setNum: '31139-1', name: t('Creator Gemütliches Haus') },
 ];
 const EXTRA_KEY = 'extra-ideas';
 
@@ -193,7 +195,7 @@ export async function loadExtraIdeas(
       const alts = await fetchAlternates(IDEA_SETS[i].setNum, key);
       if (alts.length) groups.push({ setNum: IDEA_SETS[i].setNum, alts });
     } catch (e) {
-      if (e instanceof RebrickableError && /ungültig/.test(e.message)) throw e;
+      if (e instanceof RebrickableError && e.code === 'key') throw e;
     }
   }
   onProgress(IDEA_SETS.length, IDEA_SETS.length);
@@ -253,7 +255,7 @@ export async function loadMocParts(
       if (lots) loaded++;
       else unavailable++;
     } catch (e) {
-      if (e instanceof RebrickableError && /ungültig/.test(e.message)) throw e;
+      if (e instanceof RebrickableError && e.code === 'key') throw e;
       failed++;
     }
   }
@@ -266,7 +268,7 @@ export async function loadMocParts(
 /** Fehlliste als Text („3× Stein 2 x 4 – Rot (3001)“). */
 export function missingText(title: string, missing: MissingLot[], colorName: (en: string) => string = (c) => c): string {
   const lines = missing.map((m) => `${m.qty}× ${m.name} – ${colorName(m.color)} (${m.part})`);
-  return [`Fehlende Teile für „${title}“:`, ...lines].join('\n');
+  return [t('Fehlende Teile für „{0}“:', [title]), ...lines].join('\n');
 }
 
 /** Fehlliste als CSV zum Import bei Rebrickable (Teilenummer, Rebrickable-Farbnummer, Anzahl). */

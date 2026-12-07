@@ -1,4 +1,4 @@
-// Empfang von Dateien über „Teilen → Baustein-Sammlung“ (Android, installierte App).
+// Empfang von Dateien über „Teilen → Noppi Bricks“ (Android, installierte App).
 // Wird vom Service Worker per importScripts geladen und vor Workbox registriert.
 // Die geteilten Dateien landen im Cache „geteilt“; die App holt sie dort ab (src/lib/shared.ts).
 self.addEventListener('fetch', (event) => {

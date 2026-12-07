@@ -7,7 +7,13 @@ Schritt angezeigt, ohne durch die PDF zu scrollen.
 App: <https://adminzirkel.github.io/Baustein-Sammlung/> (im Browser öffnen, dann „Zum
 Startbildschirm hinzufügen“ bzw. „App installieren“).
 
-## Funktionen (Version 0.16)
+## Funktionen (Version 0.17)
+
+- **Deutsch und Englisch**: Die App richtet sich nach der Sprache des Geräts (Deutsch bei deutscher
+  Systemsprache, sonst Englisch). Umschalten unter Einstellungen → „Sprache · Language“
+  (Automatisch, Deutsch, English). Zahlen, Datumsangaben, CSV-Export (Englisch: Komma und
+  Dezimalpunkt), Datenschutzerklärung und Impressum gibt es in beiden Sprachen; Meldungen der
+  Server-Funktion übersetzt die App selbst.
 
 - **Spielzeugladen-Optik**: Markise und Ladenschild auf der Startseite, die Sets stehen als bunte
   Schachteln in Regalen (ein Regal pro Hersteller, zur Seite wischbar), der Zustand hängt als
@@ -52,7 +58,9 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
 - **Regal als Bild teilen** (Startseite, unter den Regalen): die Sets als Bild (PNG) über das
   Teilen-Menü des Handys, z. B. für WhatsApp. Mit Filter nur die Auswahl.
 - **Set-Daten automatisch**: Setnummer eintippen, die App füllt den Rest aus. LEGO/Duplo: Name,
-  Teilezahl, Jahr, Serie und Bild über die Rebrickable-API (kostenloser API-Schlüssel nötig).
+  Teilezahl, Jahr, Serie und Bild über die Rebrickable-API (kostenloser API-Schlüssel nötig;
+  Noppi erklärt in vier Schritten, wie man ihn bekommt, die App erkennt den Schlüssel beim
+  Einfügen und prüft ihn sofort).
   Andere Hersteller (mit Online-Konto): Name, Teilezahl und Bild – bei BlueBrixx und Kiddicraft
   direkt von der Produktseite, bei Pantasy und Lumibricks/Funwhole aus der öffentlichen
   Produktliste des Shops, sonst aus einer Websuche, bevorzugt von der Herstellerseite; mehrere
@@ -144,7 +152,8 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
   herunterladen. Bestehende Konten haben Plus unbefristet. Der Kauf wird auf dem Server bei Google
   geprüft und bestätigt.
 - **Datenschutzerklärung und Impressum** in der App (Einstellungen, ganz unten) und als eigene
-  Seiten (`datenschutz.html`, `impressum.html`, z. B. für den Play Store). Die Einwilligung für
+  Seiten (`datenschutz.html`, `impressum.html`, englisch `privacy.html`, `legal-notice.html`, z. B.
+  für den Play Store). Die Einwilligung für
   Brickognize lässt sich in den Einstellungen zurücknehmen.
 - **Android-App** (vorbereitet, siehe `android/README.md`): Trusted Web Activity für Google Play,
   gebaut auf GitHub; eigene Domain und Umzugshinweis siehe `deploy/README.md`.
@@ -172,6 +181,7 @@ npm run test:backup  # nur Sicherung (ZIP wird zusätzlich mit unzip und Python 
 npm run test:builds  # nur Bauvorschläge (Steine zusammenlegen, Fehlliste)
 npm run test:reader  # nur Teileliste lesen (gezeichnete Testseite, Farben, Erkennung, Zwischenstand)
 npm run test:collection  # nur Sammlung (Statistik, Wunschliste, Preis-Links, Fehlteile, Bau-Tagebuch, CSV, Rechtstexte)
+npm run test:i18n  # nur Übersetzung (jeder Text und jede Server-Meldung hat eine englische Fassung)
 bash dev/sql-test.sh     # Datenbank-Regeln (Plus, Kontingent, Konto löschen) mit lokalem PostgreSQL 16
 ```
 
@@ -184,6 +194,15 @@ Werkzeuge zum Testen der Erkennung liegen in `dev/` (PDFs in `test-pdfs/` ablege
 ist von Git ausgeschlossen). Die Ziffern- und Mal-Zeichen-Muster erzeugt `scripts/gen-digit-templates.py`.
 Die Farbtabelle `src/data/rb-colors.json` und die Kategorien `src/data/rb-categories.json` stammen
 aus den öffentlichen Downloads von Rebrickable (colors.csv, part_categories.csv).
+
+### Übersetzung
+
+Texte stehen auf Deutsch im Code und laufen durch `t('…')` aus `src/i18n`; die englischen Fassungen
+stehen in `src/i18n/en.ts` (Schlüssel ist der deutsche Text). Platzhalter: `t('{0} von {1}', [3, 7])`.
+Sätze mit hervorgehobenen Wörtern als Ganzes übersetzen: `tx('Tippe auf {0}.', <b>…</b>)`. Braucht
+dasselbe deutsche Wort zwei englische Übersetzungen, hilft ein Zusatz: `t('Hersteller||Überschrift')`
+(deutsch „Hersteller“, englisch „Brands“). Fehlt eine Übersetzung, zeigt die App den deutschen Text und
+`npm run test:i18n` schlägt fehl. Meldungen der Server-Funktion übersetzt `src/i18n/server.ts`.
 
 ### Aufbau
 
@@ -215,7 +234,9 @@ aus den öffentlichen Downloads von Rebrickable (colors.csv, part_categories.csv
 | `src/data/manufacturers.ts` | Herstellerkatalog |
 | `src/components/Noppi.tsx`, `src/components/Help.tsx` | Maskottchen Noppi, Hilfe-Tour, Tipps |
 | `src/lib/plus.ts`, `src/views/PlusSection.tsx` | Plus: Stand, Kauf über Google Play (Digital Goods API), Wiederherstellen |
-| `src/legal/` | Betreiberangaben, Datenschutzerklärung und Impressum (in der App und als eigene Seiten) |
+| `src/legal/` | Betreiberangaben, Datenschutzerklärung und Impressum, deutsch und englisch (in der App und als eigene Seiten) |
+| `src/i18n/` | Sprache erkennen und umschalten, `t()`/`tx()`, englische Texte, Server-Meldungen |
+| `src/components/RebrickableKey.tsx` | Anleitung „Rebrickable-Schlüssel holen“ und Eingabe mit Prüfung |
 | `src/lib/site.ts`, `src/components/MovedBanner.tsx`, `deploy/` | Eigene Domain, Umzugshinweis, `CNAME` und `assetlinks.json` |
 | `android/` | Android-App (TWA): Projekt erzeugen mit Bubblewrap, Bauen über `.github/workflows/android.yml` |
 | `src/views/` | Ansichten (Sammlung, Set, Steine, Teileliste, Import, Schritt-Ansicht, Korrektur, Hersteller, Einstellungen) |

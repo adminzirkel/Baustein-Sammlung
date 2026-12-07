@@ -6,6 +6,8 @@ import { back } from '../lib/router';
 import { closePdf, openPdf, renderPageToCanvas, type PDFDocumentProxy } from '../pdf/pdf';
 import type { Instruction, PageLayout, Rect, Step } from '../types';
 
+import { t } from '../i18n';
+
 function sortSteps(steps: Step[]): Step[] {
   const labeled = steps.every((s) => s.label != null);
   return [...steps].sort((a, b) =>
@@ -59,7 +61,7 @@ export function StepEditor({ id }: { id: string }) {
     };
   }, [doc, page]);
 
-  if (!ins) return <div class="loading">Lade …</div>;
+  if (!ins) return <div class="loading">{t('Lade …')}</div>;
   const layout: PageLayout = ins.pages[page] ?? { page, steps: [] };
 
   const save = async (nextLayout: PageLayout) => {
@@ -96,7 +98,7 @@ export function StepEditor({ id }: { id: string }) {
       const nextNum = Math.max(0, ...ins.pages.slice(0, page + 1).flatMap((p) => p.steps.map((s) => s.label ?? 0))) + 1;
       const label = layout.steps.some((s) => s.label != null) ? nextNum : undefined;
       update([...layout.steps, { page, rect: draw, kind: 'step', label }]);
-      toast('Schritt hinzugefügt');
+      toast(t('Schritt hinzugefügt'));
     }
     setDraw(null);
   };
@@ -106,9 +108,9 @@ export function StepEditor({ id }: { id: string }) {
 
   return (
     <div class="view editor">
-      <TopBar title="Schritte korrigieren" onBack={() => back(`/set/${ins.setId}`)} />
+      <TopBar title={t('Schritte korrigieren')} onBack={() => back(`/set/${ins.setId}`)} />
       <div class="editor-nav">
-        <button class="icon-btn" onClick={() => goPage(page - 1)} disabled={page <= 0} aria-label="Vorherige Seite">
+        <button class="icon-btn" onClick={() => goPage(page - 1)} disabled={page <= 0} aria-label={t('Vorherige Seite')}>
           <Icon name="prev" />
         </button>
         <form
@@ -121,21 +123,21 @@ export function StepEditor({ id }: { id: string }) {
         >
           <input
             inputMode="numeric"
-            aria-label="Seite"
-            placeholder={`Seite ${page + 1} / ${ins.pageCount}`}
+            aria-label={t('Seite')}
+            placeholder={t('Seite {0} / {1}', [page + 1, ins.pageCount])}
             value={pageInput}
             onInput={(e) => setPageInput((e.target as HTMLInputElement).value)}
           />
         </form>
-        <button class="icon-btn" onClick={() => goPage(page + 1)} disabled={page >= ins.pageCount - 1} aria-label="Nächste Seite">
+        <button class="icon-btn" onClick={() => goPage(page + 1)} disabled={page >= ins.pageCount - 1} aria-label={t('Nächste Seite')}>
           <Icon name="next" />
         </button>
       </div>
 
       <p class="hint pad-x">
         {layout.hidden
-          ? 'Diese Seite ist ausgeblendet.'
-          : `${stepsHere.length} ${stepsHere.length === 1 ? 'Bereich' : 'Bereiche'} auf dieser Seite. Rahmen antippen zum Auswählen, auf freier Fläche ziehen für einen neuen Schritt.`}
+          ? t('Diese Seite ist ausgeblendet.')
+          : t('{0} {1} auf dieser Seite. Rahmen antippen zum Auswählen, auf freier Fläche ziehen für einen neuen Schritt.', [stepsHere.length, stepsHere.length === 1 ? t('Bereich') : t('Bereiche')])}
       </p>
 
       <div class="editor-wrap" ref={wrapRef}>
@@ -147,29 +149,27 @@ export function StepEditor({ id }: { id: string }) {
                 class={'box' + (s.kind === 'page' ? ' box-page' : '') + (selected === k ? ' box-on' : '')}
                 style={{ left: s.rect.x * 100 + '%', top: s.rect.y * 100 + '%', width: s.rect.w * 100 + '%', height: s.rect.h * 100 + '%' }}
                 onClick={() => setSelected(selected === k ? null : k)}
-                aria-label={`Bereich ${k + 1}`}
+                aria-label={t('Bereich {0}', [k + 1])}
               >
-                <span>{s.kind === 'page' ? 'Info' : s.label ?? k + 1}</span>
+                <span>{s.kind === 'page' ? t('Info') : s.label ?? k + 1}</span>
               </button>
             ))}
           {draw && (
             <div class="box box-draw" style={{ left: draw.x * 100 + '%', top: draw.y * 100 + '%', width: draw.w * 100 + '%', height: draw.h * 100 + '%' }} />
           )}
-          {layout.hidden && <div class="hidden-veil">Ausgeblendet</div>}
+          {layout.hidden && <div class="hidden-veil">{t('Ausgeblendet')}</div>}
         </div>
       </div>
 
       <div class="editor-tools">
         {selected != null && stepsHere[selected] && (
           <button class="btn btn-danger-ghost" onClick={() => { update(stepsHere.filter((_, k) => k !== selected)); setSelected(null); }}>
-            <Icon name="trash" /> Bereich löschen
-          </button>
+            <Icon name="trash" />{' '}{t('Bereich löschen')}</button>
         )}
         <button class="btn btn-secondary" onClick={() => update([{ page, rect: { x: 0, y: 0, w: 1, h: 1 }, kind: 'step', label: stepsHere.find((s) => s.label != null)?.label }])}>
-          <Icon name="page" /> Ganze Seite = 1 Schritt
-        </button>
+          <Icon name="page" />{' '}{t('Ganze Seite = 1 Schritt')}</button>
         <button class="btn btn-ghost" onClick={() => save({ ...layout, hidden: !layout.hidden, manual: true })}>
-          <Icon name={layout.hidden ? 'eye' : 'eyeOff'} /> {layout.hidden ? 'Einblenden' : 'Seite ausblenden'}
+          <Icon name={layout.hidden ? 'eye' : 'eyeOff'} /> {layout.hidden ? t('Einblenden') : t('Seite ausblenden')}
         </button>
       </div>
     </div>

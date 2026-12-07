@@ -11,6 +11,8 @@ import { downscaleImage, nf } from '../lib/util';
 import type { BrickSet } from '../types';
 import { PartImg, Swatch } from './PartsBrowser';
 
+import { t } from '../i18n';
+
 /** Gleiche Einwilligung wie beim Lesen der Teileliste aus der Anleitung */
 export const BRICKOGNIZE_CONSENT_KEY = 'brickognize-ok';
 
@@ -59,7 +61,7 @@ export function PhotoPartSearch({
       setPhoto('');
       setState({
         step: 'error',
-        msg: e instanceof BrickognizeError ? e.message : 'Das Foto konnte nicht verarbeitet werden. Bitte ein anderes versuchen.',
+        msg: e instanceof BrickognizeError ? e.message : t('Das Foto konnte nicht verarbeitet werden. Bitte ein anderes versuchen.'),
       });
     }
   };
@@ -87,49 +89,53 @@ export function PhotoPartSearch({
   return (
     <>
       <button class="btn btn-secondary photo-search-btn" onClick={() => setOpen(true)}>
-        <Icon name="camera" /> Teil per Foto suchen
+        <Icon name="camera" /> {t('Teil per Foto suchen')}
       </button>
-      <Sheet open={open} onClose={() => setOpen(false)} title="Teil per Foto suchen">
+      <Sheet open={open} onClose={() => setOpen(false)} title={t('Teil per Foto suchen')}>
         <div class="sheet-body photo-search">
           {state.step === 'start' && (
             <>
-              <p>Fotografiere ein einzelnes Teil – ich sage dir, was es ist und in welchen deiner Sets es steckt.</p>
+              <p>{t('Fotografiere ein einzelnes Teil – ich sage dir, was es ist und in welchen deiner Sets es steckt.')}</p>
               <ul class="small muted tips">
-                <li>nur ein Teil, möglichst bildfüllend</li>
-                <li>heller, ruhiger Untergrund, schräg von oben</li>
+                <li>{t('nur ein Teil, möglichst bildfüllend')}</li>
+                <li>{t('heller, ruhiger Untergrund, schräg von oben')}</li>
               </ul>
               {consent === false && (
                 <p class="small">
-                  Zum Erkennen schickt die App das verkleinerte Foto (ohne Ortsdaten) an den kostenlosen Dienst{' '}
+                  {t('Zum Erkennen schickt die App das verkleinerte Foto (ohne Ortsdaten) an den kostenlosen Dienst')}{' '}
                   <a href="https://brickognize.com/" target="_blank" rel="noopener noreferrer">
-                    Brickognize
+                    {t('Brickognize')}
                   </a>
-                  . Andere Daten werden nicht übertragen.
+                  {t('. Andere Daten werden nicht übertragen.')}
                 </p>
               )}
-              {consent !== null && picker(consent ? 'Foto aufnehmen oder wählen' : 'Einverstanden, Foto wählen', true)}
+              {consent !== null && picker(consent ? t('Foto aufnehmen oder wählen') : t('Einverstanden, Foto wählen'), true)}
             </>
           )}
           {state.step === 'busy' && (
             <div class="photo-search-busy">
-              <img src={photo} alt="Dein Foto" />
+              <img src={photo} alt={t('Dein Foto')} />
               <p>
-                <span class="mini-spin" aria-hidden="true" /> Ich schaue mir das Teil an …
+                <span class="mini-spin" aria-hidden="true" /> {t('Ich schaue mir das Teil an …')}
               </p>
             </div>
           )}
           {state.step === 'error' && (
             <>
               <p class="form-error">{state.msg}</p>
-              {picker('Neues Foto', true)}
+              {picker(t('Neues Foto'), true)}
             </>
           )}
           {state.step === 'done' && (
             <>
               <div class="photo-search-head">
-                <img src={photo} alt="Dein Foto" />
+                <img src={photo} alt={t('Dein Foto')} />
                 <div>
-                  {state.res.items.length ? <strong>Das könnte es sein:</strong> : <strong>Ich habe kein Teil erkannt.</strong>}
+                  {state.res.items.length ? (
+                    <strong>{t('Das könnte es sein:')}</strong>
+                  ) : (
+                    <strong>{t('Ich habe kein Teil erkannt.')}</strong>
+                  )}
                   {color && (
                     <p class="part-color">
                       <Swatch rgb={rbColor?.rgb ?? 'B0B0B0'} trans={rbColor?.trans} size={16} />
@@ -151,22 +157,20 @@ export function PhotoPartSearch({
                         />
                         <span>
                           <strong>{it.name}</strong>
-                          <small class="muted">
-                            Teil {it.id} · {Math.round(it.score * 100)} % sicher
-                          </small>
+                          <small class="muted">{t('Teil {0} · {1} % sicher', [it.id, Math.round(it.score * 100)])}</small>
                         </span>
                       </div>
                       {matches.length ? (
                         <>
                           <p class="small">
-                            <strong>{nf.format(own)}×</strong> in deinen Steinen:
+                            <strong>{nf.format(own)}×</strong> {t('in deinen Steinen:')}
                           </p>
                           <ul class="photo-hit-sets">
                             {matches.slice(0, 4).flatMap((m) =>
                               (m.lot.sets ?? []).map((x) => (
                                 <li class={m.sameColor ? 'same' : ''}>
                                   <Swatch rgb={m.lot.rgb} trans={m.lot.trans} size={12} />
-                                  <a href={`#/set/${x.setId}`}>{sets.get(x.setId)?.name ?? 'Set'}</a>
+                                  <a href={`#/set/${x.setId}`}>{sets.get(x.setId)?.name ?? t('Set')}</a>
                                   <span class="muted">
                                     {x.qty}× {colorName(m.lot.color)}
                                   </span>
@@ -176,7 +180,7 @@ export function PhotoPartSearch({
                           </ul>
                         </>
                       ) : (
-                        <p class="small muted">In keiner deiner Teilelisten.</p>
+                        <p class="small muted">{t('In keiner deiner Teilelisten.')}</p>
                       )}
                       <div class="btn-row">
                         {matches.length > 0 && onShow && (
@@ -187,7 +191,7 @@ export function PhotoPartSearch({
                               setOpen(false);
                             }}
                           >
-                            <Icon name="grid" size={18} /> In den Steinen zeigen
+                            <Icon name="grid" size={18} /> {t('In den Steinen zeigen')}
                           </button>
                         )}
                         <a
@@ -196,15 +200,17 @@ export function PhotoPartSearch({
                           target="_blank"
                           rel="noopener noreferrer"
                         >
-                          <Icon name="link" size={18} /> Rebrickable
+                          <Icon name="link" size={18} /> {t('Rebrickable')}
                         </a>
                       </div>
                     </li>
                   );
                 })}
               </ul>
-              {picker('Nächstes Teil', false)}
-              <p class="muted small">Erkennung: Brickognize. Die Teilenummern stammen von BrickLink und passen meist zu Rebrickable.</p>
+              {picker(t('Nächstes Teil'), false)}
+              <p class="muted small">
+                {t('Erkennung: Brickognize. Die Teilenummern stammen von BrickLink und passen meist zu Rebrickable.')}
+              </p>
             </>
           )}
         </div>

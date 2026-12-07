@@ -9,6 +9,8 @@ import { putSharedFile } from '../lib/shared';
 import { formatBytes } from '../lib/util';
 import type { BrickSet } from '../types';
 
+import { t } from '../i18n';
+
 type Busy = { url: string; loaded: number; total: number } | null;
 
 const INLINE_TOP = 3;
@@ -56,9 +58,7 @@ export function FinderPanel(props: {
     return (
       <div class="finder finder-off">
         <p class="muted small">
-          <Icon name="cloud" size={18} /> Mit Online-Konto (Einstellungen) sucht die App selbst im Netz und lädt gefundene PDFs direkt
-          herunter.
-        </p>
+          <Icon name="cloud" size={18} />{' '}{t('Mit Online-Konto (Einstellungen) sucht die App selbst im Netz und lädt gefundene PDFs direkt herunter.')}</p>
       </div>
     );
   }
@@ -89,7 +89,7 @@ export function FinderPanel(props: {
     setBusy({ url: r.url, loaded: 0, total: 0 });
     try {
       const file = await downloadPdf(r.url, (loaded, total) => setBusy({ url: r.url, loaded, total }), ac.signal);
-      if (!(await putSharedFile(file))) throw new FinderError('Zwischenspeicher nicht verfügbar.', 'other');
+      if (!(await putSharedFile(file))) throw new FinderError(t('Zwischenspeicher nicht verfügbar.'), 'other');
       onDone();
       navigate(`/set/${set.id}/anleitung/geteilt`);
     } catch (e) {
@@ -114,34 +114,27 @@ export function FinderPanel(props: {
     <div class={'finder' + (inline ? ' finder-inline' : '')}>
       {results === null && !searching && (
         <>
-          {inline && <p class="muted small">Noch keine Anleitung. Die App kann im Netz nach der PDF suchen.</p>}
+          {inline && <p class="muted small">{t('Noch keine Anleitung. Die App kann im Netz nach der PDF suchen.')}</p>}
           <button class="btn btn-primary btn-wide" onClick={search}>
-            <Icon name="search" /> {inline ? 'Anleitung im Netz suchen' : 'In der App suchen'}
+            <Icon name="search" /> {inline ? t('Anleitung im Netz suchen') : t('In der App suchen')}
           </button>
         </>
       )}
       {searching && (
         <div class="finder-status">
-          <span class="mini-spin" aria-hidden="true" /> Suche im Netz …
-          <button class="btn btn-ghost btn-small" onClick={cancel}>
-            Abbrechen
-          </button>
+          <span class="mini-spin" aria-hidden="true" />{' '}{t('Suche im Netz …')}<button class="btn btn-ghost btn-small" onClick={cancel}>{t('Abbrechen')}</button>
         </div>
       )}
       {error && <p class="form-error">{error}</p>}
       {results && !searching && (
         <>
           <div class="finder-head">
-            <h3>{results.length ? (inline ? (results.every((r) => r.direct) ? 'Vom Hersteller' : 'Gefunden im Netz') : `${results.length} Treffer`) : 'Nichts gefunden'}</h3>
+            <h3>{results.length ? (inline ? (results.every((r) => r.direct) ? t('Vom Hersteller') : t('Gefunden im Netz')) : t('{0} Treffer', [results.length])) : t('Nichts gefunden')}</h3>
             <button class="btn btn-ghost btn-small" onClick={search} disabled={!!busy}>
-              <Icon name="refresh" size={18} /> Neu suchen
-            </button>
+              <Icon name="refresh" size={18} />{' '}{t('Neu suchen')}</button>
           </div>
           {!results.length && (
-            <p class="muted small">
-              Keine Anleitung gefunden, in der Setnummer oder Name vorkommen – vielleicht ist sie noch nicht online.{' '}
-              {inline ? 'Probier „Anleitung suchen“ mit den Links' : 'Probier die Links unten'} oder prüfe Setnummer und Namen.
-            </p>
+            <p class="muted small">{t('Keine Anleitung gefunden, in der Setnummer oder Name vorkommen – vielleicht ist sie noch nicht online. {0} oder prüfe Setnummer und Namen.', [inline ? t('Probier „Anleitung suchen“ mit den Links') : t('Probier die Links unten')])}</p>
           )}
           <ul class="finder-list">
             {shown!.map((r) => {
@@ -152,10 +145,10 @@ export function FinderPanel(props: {
                   <div class="found-title">
                     <strong>{r.title || r.domain}</strong>
                     <span class="found-badges">
-                      {r.pdf && <span class="tag tag-pdf">PDF</span>}
-                      {r.official && <span class="tag tag-official">Hersteller</span>}
-                      {!r.direct && r.match === 'nummer' && <span class="tag tag-match">Nr. passt</span>}
-                      {r.match === 'name' && <span class="tag tag-maybe">nur Name</span>}
+                      {r.pdf && <span class="tag tag-pdf">{t('PDF')}</span>}
+                      {r.official && <span class="tag tag-official">{t('Hersteller||Quelle')}</span>}
+                      {!r.direct && r.match === 'nummer' && <span class="tag tag-match">{t('Nr. passt')}</span>}
+                      {r.match === 'name' && <span class="tag tag-maybe">{t('nur Name')}</span>}
                     </span>
                   </div>
                   <small class="muted found-domain">{r.domain}</small>
@@ -169,20 +162,17 @@ export function FinderPanel(props: {
                   {loading ? (
                     <div class="finder-status">
                       <span class="mini-spin" aria-hidden="true" />
-                      {busy!.loaded ? `${formatBytes(busy!.loaded)}${busy!.total ? ` von ${formatBytes(busy!.total)}` : ''}` : 'Lade PDF …'}
-                      <button class="btn btn-ghost btn-small" onClick={cancel}>
-                        Abbrechen
-                      </button>
+                      {busy!.loaded ? (busy!.total ? t('{0} von {1}', [formatBytes(busy!.loaded), formatBytes(busy!.total)]) : formatBytes(busy!.loaded)) : t('Lade PDF …')}
+                      <button class="btn btn-ghost btn-small" onClick={cancel}>{t('Abbrechen')}</button>
                     </div>
                   ) : (
                     <div class="found-actions">
                       {r.pdf && !fail && (
                         <button class="btn btn-primary btn-small" onClick={() => take(r)} disabled={!!busy}>
-                          <Icon name="download" size={18} /> Übernehmen
-                        </button>
+                          <Icon name="download" size={18} />{' '}{t('Übernehmen')}</button>
                       )}
                       <a class="btn btn-secondary btn-small" href={r.url} target="_blank" rel="noopener noreferrer">
-                        <Icon name="link" size={18} /> {r.domain === 'drive.google.com' ? 'In Google Drive öffnen' : 'Öffnen'}
+                        <Icon name="link" size={18} /> {r.domain === 'drive.google.com' ? t('In Google Drive öffnen') : t('Öffnen')}
                       </a>
                     </div>
                   )}
@@ -191,15 +181,13 @@ export function FinderPanel(props: {
             })}
           </ul>
           {inline && results.length > INLINE_TOP && !showAll && (
-            <button class="btn btn-ghost btn-small" onClick={() => setShowAll(true)}>
-              Alle {results.length} Treffer zeigen
-            </button>
+            <button class="btn btn-ghost btn-small" onClick={() => setShowAll(true)}>{t('Alle {0} Treffer zeigen', [results.length])}</button>
           )}
           {results.length > 0 && (
             <p class="muted small">
               {results.every((r) => r.direct)
-                ? 'Direkt vom Hersteller (Produktseite oder offizielle Anleitungsliste).'
-                : 'Gezeigt werden nur Treffer, in denen Setnummer oder Name vorkommen – bitte trotzdem kurz prüfen.'}
+                ? t('Direkt vom Hersteller (Produktseite oder offizielle Anleitungsliste).')
+                : t('Gezeigt werden nur Treffer, in denen Setnummer oder Name vorkommen – bitte trotzdem kurz prüfen.')}
             </p>
           )}
         </>

@@ -6,6 +6,8 @@ import { basePart } from './partnum';
 import staticCats from '../data/rb-categories.json';
 import { RebrickableError, fetchAlternates, fetchCategories, fetchSetParts, toSetNum } from './rebrickable';
 
+import { LANG, t } from '../i18n';
+
 /** Für welche Sets es automatische Teilelisten gibt (Rebrickable kennt LEGO und Duplo). */
 export function partsAvailable(set: BrickSet, m: Manufacturer): boolean {
   return m.dataSource === 'rebrickable' && !!set.setNumber.trim();
@@ -14,14 +16,14 @@ export function partsAvailable(set: BrickSet, m: Manufacturer): boolean {
 /** Teileliste und Bauideen eines Sets laden und speichern. */
 export async function loadParts(set: BrickSet, key?: string): Promise<PartsList> {
   const k = key ?? (await getSettings()).rebrickableKey;
-  if (!k) throw new RebrickableError('Für Teilelisten wird ein kostenloser Rebrickable-Schlüssel benötigt (Einstellungen).');
+  if (!k) throw new RebrickableError(t('Für Teilelisten wird ein kostenloser Rebrickable-Schlüssel benötigt (Einstellungen).'));
   const setNum = toSetNum(set.setNumber);
   const lots = await fetchSetParts(setNum, k);
   let alternates: AltModel[] = [];
   try {
     alternates = await fetchAlternates(setNum, k);
   } catch (e) {
-    if (e instanceof RebrickableError && /ungültig/.test(e.message)) throw e;
+    if (e instanceof RebrickableError && e.code === 'key') throw e;
     /* Bauideen sind optional */
   }
   const s = await storePromise;
@@ -63,7 +65,8 @@ export async function loadMissingParts(
   signal?: AbortSignal,
 ): Promise<{ loaded: number; failed: { set: BrickSet; error: string }[] }> {
   const { rebrickableKey } = await getSettings();
-  if (!rebrickableKey) throw new RebrickableError('Für Teilelisten wird ein kostenloser Rebrickable-Schlüssel benötigt (Einstellungen).');
+  if (!rebrickableKey)
+    throw new RebrickableError(t('Für Teilelisten wird ein kostenloser Rebrickable-Schlüssel benötigt (Einstellungen).'));
   const s = await storePromise;
   const todo: BrickSet[] = [];
   for (const { set, m } of sets) {
@@ -80,8 +83,8 @@ export async function loadMissingParts(
       await loadParts(todo[i], rebrickableKey);
       loaded++;
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Fehler';
-      if (/ungültig/.test(msg)) throw e;
+      const msg = e instanceof Error ? e.message : t('Fehler');
+      if (e instanceof RebrickableError && e.code === 'key') throw e;
       failed.push({ set: todo[i], error: msg });
     }
   }
@@ -245,9 +248,9 @@ const CAT_DE: Record<string, string> = {
   Other: 'Sonstiges',
 };
 export const categoryName = (map: Record<number, string>, id?: number) => {
-  if (!id) return 'Sonstiges';
+  if (!id) return t('Sonstiges');
   const en = map[id];
-  return en ? (CAT_DE[en] ?? en) : `Kategorie ${id}`;
+  return en ? (LANG === 'de' ? (CAT_DE[en] ?? en) : en) : t('Kategorie {0}', [id]);
 };
 
 export { colorName } from './colors';

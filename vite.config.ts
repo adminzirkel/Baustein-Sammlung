@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import preact from '@preact/preset-vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { imprintDoc, legalHtml, privacyDoc } from './src/legal/content';
+import { legalDoc, legalHtml } from './src/legal/content';
 import { OPERATOR } from './src/legal/operator';
 import site from './deploy/site.json';
 
@@ -25,8 +25,16 @@ export default defineConfig(({ mode }) => {
         name: 'rechtstexte',
         apply: 'build',
         generateBundle() {
-          this.emitFile({ type: 'asset', fileName: 'datenschutz.html', source: legalHtml(privacyDoc(OPERATOR)) });
-          this.emitFile({ type: 'asset', fileName: 'impressum.html', source: legalHtml(imprintDoc(OPERATOR)) });
+          const pages = [
+            ['datenschutz', 'datenschutz.html', 'privacy.html'],
+            ['impressum', 'impressum.html', 'legal-notice.html'],
+          ] as const;
+          for (const [kind, de, en] of pages) {
+            const deDoc = legalDoc(kind, OPERATOR, 'de');
+            const enDoc = legalDoc(kind, OPERATOR, 'en');
+            this.emitFile({ type: 'asset', fileName: de, source: legalHtml(deDoc, './', { href: en, label: 'English', lang: 'en' }) });
+            this.emitFile({ type: 'asset', fileName: en, source: legalHtml(enDoc, './', { href: de, label: 'Deutsch', lang: 'de' }) });
+          }
         },
       },
       // Eigene Domain und Verknüpfung mit der Android-App (siehe deploy/README.md)
@@ -56,8 +64,9 @@ export default defineConfig(({ mode }) => {
             id: './',
             name: 'Noppi Bricks',
             short_name: 'Noppi Bricks',
-            description: 'Klemmbaustein-Sammlung mit Schritt-für-Schritt-Anleitungen',
-            lang: 'de',
+            // Englisch, weil das Manifest nur eine Sprache kennt; die App selbst richtet sich nach der Gerätesprache
+            description: 'Your brick collection with step-by-step building instructions',
+            lang: 'en',
             start_url: './',
             scope: './',
             display: 'standalone',

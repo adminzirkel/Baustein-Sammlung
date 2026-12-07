@@ -5,6 +5,9 @@ import type { BrickSet } from '../types';
 import { getAccessToken } from './cloud';
 import { storePromise } from './db';
 
+import { t } from '../i18n';
+import { serverText } from '../i18n/server';
+
 export interface Found {
   title: string;
   url: string;
@@ -54,7 +57,7 @@ export function officialDomain(m: Manufacturer): string {
 
 async function call(body: Record<string, unknown>, signal?: AbortSignal): Promise<Response> {
   const token = await getAccessToken();
-  if (!token) throw new FinderError('Die Suche gibt es nur mit Online-Konto. Bitte in den Einstellungen anmelden.', 'auth');
+  if (!token) throw new FinderError(t('Die Suche gibt es nur mit Online-Konto. Bitte in den Einstellungen anmelden.'), 'auth');
   let res: Response;
   try {
     res = await fetch(ENDPOINT, {
@@ -69,7 +72,7 @@ async function call(body: Record<string, unknown>, signal?: AbortSignal): Promis
     });
   } catch (e) {
     if ((e as Error).name === 'AbortError') throw e;
-    throw new FinderError('Keine Verbindung zum Suchdienst. Bist du online?', 'other');
+    throw new FinderError(t('Keine Verbindung zum Suchdienst. Bist du online?'), 'other');
   }
   if (res.ok) return res;
   let data: {
@@ -83,14 +86,14 @@ async function call(body: Record<string, unknown>, signal?: AbortSignal): Promis
   } catch {
     /* keine JSON-Antwort */
   }
-  if (res.status === 401) throw new FinderError(data.error || 'Anmeldung abgelaufen. Bitte neu anmelden.', 'auth');
-  if (data.blocked) throw new FinderError(data.error || 'Diese Seite erlaubt keinen automatischen Download.', 'blocked');
-  if (data.notPdf) throw new FinderError(data.error || 'Unter diesem Link liegt keine PDF-Datei.', 'notPdf');
-  if (data.tooLarge || res.status === 413) throw new FinderError(data.error || 'Die Datei ist zu groß.', 'tooLarge');
+  if (res.status === 401) throw new FinderError(serverText(data.error) || t('Anmeldung abgelaufen. Bitte neu anmelden.'), 'auth');
+  if (data.blocked) throw new FinderError(serverText(data.error) || t('Diese Seite erlaubt keinen automatischen Download.'), 'blocked');
+  if (data.notPdf) throw new FinderError(serverText(data.error) || t('Unter diesem Link liegt keine PDF-Datei.'), 'notPdf');
+  if (data.tooLarge || res.status === 413) throw new FinderError(serverText(data.error) || t('Die Datei ist zu groß.'), 'tooLarge');
   if (res.status === 404 || res.status === 503) {
-    throw new FinderError(data.error || 'Der Suchdienst ist noch nicht eingerichtet.', 'setup');
+    throw new FinderError(serverText(data.error) || t('Der Suchdienst ist noch nicht eingerichtet.'), 'setup');
   }
-  throw new FinderError(data.error || `Fehler ${res.status} beim Suchdienst.`, 'other');
+  throw new FinderError(serverText(data.error) || t('Fehler {0} beim Suchdienst.', [res.status]), 'other');
 }
 
 export async function findInstructions(m: Manufacturer, set: Pick<BrickSet, 'setNumber' | 'name'>, signal?: AbortSignal): Promise<Found[]> {
@@ -122,24 +125,24 @@ export async function downloadPdf(url: string, onProgress?: (loaded: number, tot
   const chunks: Uint8Array[] = [];
   let loaded = 0;
   const reader = res.body?.getReader();
-  if (!reader) throw new FinderError('Leere Antwort vom Suchdienst.', 'other');
+  if (!reader) throw new FinderError(t('Leere Antwort vom Suchdienst.'), 'other');
   try {
     for (;;) {
       const { value, done } = await reader.read();
       if (done) break;
       loaded += value.length;
-      if (loaded > MAX_BYTES) throw new FinderError('Die Datei ist zu groß für den Direktimport. Bitte „Öffnen“ und die PDF selbst laden.', 'tooLarge');
+      if (loaded > MAX_BYTES) throw new FinderError(t('Die Datei ist zu groß für den Direktimport. Bitte „Öffnen“ und die PDF selbst laden.'), 'tooLarge');
       chunks.push(value);
       onProgress?.(loaded, total);
     }
   } catch (e) {
     reader.cancel().catch(() => undefined);
     if (e instanceof FinderError || (e as Error).name === 'AbortError') throw e;
-    throw new FinderError('Download abgebrochen. Bitte nochmal versuchen – oder „Öffnen“ und die PDF selbst laden.', 'other');
+    throw new FinderError(t('Download abgebrochen. Bitte nochmal versuchen – oder „Öffnen“ und die PDF selbst laden.'), 'other');
   }
   const head = chunks[0];
   if (!head || head[0] !== 0x25 || head[1] !== 0x50 || head[2] !== 0x44 || head[3] !== 0x46) {
-    throw new FinderError('Unter diesem Link liegt keine PDF-Datei.', 'notPdf');
+    throw new FinderError(t('Unter diesem Link liegt keine PDF-Datei.'), 'notPdf');
   }
   return new File(chunks as BlobPart[], name, { type: 'application/pdf' });
 }

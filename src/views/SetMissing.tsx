@@ -13,6 +13,8 @@ import { isOwned, type BrickSet, type MissingPart, type PartLot } from '../types
 import { ColorPicker } from './ColorPicker';
 import { PartImg, QtyStepper, Swatch } from './PartsBrowser';
 
+import { t } from '../i18n';
+
 /** Häufige Farben als Vorschlag: Schwarz, Weiß, Hell-/Dunkelgrau, Rot, Blau, Gelb, Grün, Braun, Beige */
 const COMMON_COLORS = [0, 15, 71, 72, 4, 1, 14, 2, 70, 19];
 
@@ -61,9 +63,9 @@ export function MissingSection({ set }: { set: BrickSet }) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(missingText(set.name, toMissingLots(missing), colorName));
-      toast('Fehlliste kopiert');
+      toast(t('Fehlliste kopiert'));
     } catch {
-      toast('Kopieren ging nicht – bitte die CSV-Datei nehmen.');
+      toast(t('Kopieren ging nicht – bitte die CSV-Datei nehmen.'));
     }
   };
   const download = () => {
@@ -78,11 +80,11 @@ export function MissingSection({ set }: { set: BrickSet }) {
     if (!add) return;
     const part = add.part.trim();
     if (!/^[\w.-]{1,40}$/.test(part)) {
-      toast('Bitte die Teilenummer eingeben (steht auf dem Stein oder in der Teileliste).');
+      toast(t('Bitte die Teilenummer eingeben (steht auf dem Stein oder in der Teileliste).'));
       return;
     }
     if (add.colorId == null) {
-      toast('Bitte eine Farbe wählen.');
+      toast(t('Bitte eine Farbe wählen.'));
       return;
     }
     const color = colorById(add.colorId);
@@ -91,7 +93,7 @@ export function MissingSection({ set }: { set: BrickSet }) {
     const lot: Pick<PartLot, 'part' | 'colorId' | 'name' | 'color' | 'rgb' | 'img'> = {
       part: known?.part ?? part,
       colorId: add.colorId,
-      name: add.name.trim() || fromList?.name || `Teil ${part}`,
+      name: add.name.trim() || fromList?.name || t('Teil {0}', [part]),
       color: color?.name ?? known?.color ?? '',
       rgb: color?.rgb ?? known?.rgb ?? '999999',
       img: known?.img,
@@ -101,14 +103,14 @@ export function MissingSection({ set }: { set: BrickSet }) {
     const have = cur.missing?.find((m) => missingKey(m.part, m.colorId) === missingKey(lot.part, lot.colorId))?.qty ?? 0;
     await save(setMissing(cur.missing, lot, have + Math.max(1, add.qty)));
     setAdd(null);
-    toast('Fehlteil notiert');
+    toast(t('Fehlteil notiert'));
   };
 
   const nameHint = add && list?.lots?.find((l) => basePart(l.part) === basePart(add.part.trim()))?.name;
 
   return (
     <section class="section">
-      <h3 class="section-title">Fehlteile{total ? ` (${nf.format(total)})` : ''}</h3>
+      <h3 class="section-title">{t('Fehlteile{0}', [total ? ` (${nf.format(total)})` : ''])}</h3>
       {missing.length ? (
         <ul class="fehl-list">
           {missing.map((m) => (
@@ -121,35 +123,37 @@ export function MissingSection({ set }: { set: BrickSet }) {
                   {colorName(m.color)} · {m.part}
                 </small>
               </span>
-              <QtyStepper label={`Anzahl ${m.name}`} value={m.qty} max={9999} onChange={(n) => change(m, n)} />
+              <QtyStepper label={t('Anzahl {0}', [m.name])} value={m.qty} max={9999} onChange={(n) => change(m, n)} />
             </li>
           ))}
         </ul>
       ) : (
-        <p class="muted small">Fehlt beim Bauen ein Stein? Notiere ihn hier – er zählt dann nicht bei den Steinen und Bauvorschlägen.</p>
+        <p class="muted small">
+          {t('Fehlt beim Bauen ein Stein? Notiere ihn hier – er zählt dann nicht bei den Steinen und Bauvorschlägen.')}
+        </p>
       )}
       <div class="btn-row">
         <button class="btn btn-secondary" onClick={() => setAdd({ part: '', name: '', qty: 1 })}>
-          <Icon name="plus" /> Teil eintragen
+          <Icon name="plus" /> {t('Teil eintragen')}
         </button>
         {list?.lots && (
           <a class="btn btn-ghost" href={`#/set/${set.id}/teile`}>
-            <Icon name="grid" size={18} /> In der Teileliste
+            <Icon name="grid" size={18} /> {t('In der Teileliste')}
           </a>
         )}
       </div>
       {missing.length > 0 && (
         <div class="btn-row">
           <button class="btn btn-ghost btn-small" onClick={copy}>
-            <Icon name="copy" size={18} /> Liste kopieren
+            <Icon name="copy" size={18} /> {t('Liste kopieren')}
           </button>
           <button class="btn btn-ghost btn-small" onClick={download}>
-            <Icon name="download" size={18} /> CSV für Rebrickable
+            <Icon name="download" size={18} /> {t('CSV für Rebrickable')}
           </button>
         </div>
       )}
 
-      <Sheet open={!!add} onClose={() => setAdd(null)} title="Fehlendes Teil">
+      <Sheet open={!!add} onClose={() => setAdd(null)} title={t('Fehlendes Teil')}>
         {add && (
           <form
             class="sheet-body form-tight"
@@ -160,10 +164,10 @@ export function MissingSection({ set }: { set: BrickSet }) {
           >
             <div class="field-row">
               <label class="field grow">
-                <span>Teilenummer</span>
+                <span>{t('Teilenummer')}</span>
                 <input
                   value={add.part}
-                  placeholder="z. B. 3001"
+                  placeholder={t('z. B. {0}', ['3001'])}
                   autocapitalize="off"
                   autocomplete="off"
                   spellcheck={false}
@@ -171,7 +175,7 @@ export function MissingSection({ set }: { set: BrickSet }) {
                 />
               </label>
               <label class="field qty-field">
-                <span>Anzahl</span>
+                <span>{t('Anzahl')}</span>
                 <input
                   type="number"
                   inputMode="numeric"
@@ -183,20 +187,21 @@ export function MissingSection({ set }: { set: BrickSet }) {
               </label>
             </div>
             <label class="field">
-              <span>Bezeichnung (freiwillig)</span>
+              <span>{t('Bezeichnung (freiwillig)')}</span>
               <input
                 value={add.name}
-                placeholder={nameHint ?? 'z. B. Stein 2 × 4'}
+                placeholder={nameHint ?? t('z. B. Stein 2 × 4')}
                 onInput={(e) => setAdd({ ...add, name: (e.target as HTMLInputElement).value })}
               />
             </label>
             <ColorPicker value={add.colorId} suggested={COMMON_COLORS} onPick={(id) => setAdd({ ...add, colorId: id })} />
             <p class="muted small">
-              Die Nummer steht klein auf dem Stein (oft innen) oder in der Teileliste am Ende der Anleitung. Für die CSV-Datei braucht
-              Rebrickable die Nummer und die Farbe.
+              {t(
+                'Die Nummer steht klein auf dem Stein (oft innen) oder in der Teileliste am Ende der Anleitung. Für die CSV-Datei braucht Rebrickable die Nummer und die Farbe.',
+              )}
             </p>
             <button type="submit" class="btn btn-primary btn-wide">
-              <Icon name="check" /> Notieren
+              <Icon name="check" /> {t('Notieren')}
             </button>
           </form>
         )}

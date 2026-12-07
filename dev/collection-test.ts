@@ -4,7 +4,7 @@ declare const process: { exit(code: number): never };
 import { MANUFACTURERS } from '../src/data/manufacturers';
 import { buildPool, checkBuild, missingCsv } from '../src/lib/builds';
 import { collectionCsv, parseCsv, parseDate, parseNumber, partsListCsv, planImport, rebrickableSetsCsv, toCsv } from '../src/lib/csv';
-import { imprintDoc, legalHtml, parseInline, privacyDoc } from '../src/legal/content';
+import { imprintDoc, legalDoc, legalHtml, parseInline, privacyDoc } from '../src/legal/content';
 import { operatorComplete } from '../src/legal/operator';
 import { matchLots } from '../src/lib/partnum';
 import { newAddress, OLD_HOST } from '../src/lib/site';
@@ -234,7 +234,11 @@ check(
 check(toCsv([['a;b', 'c"d', 'e']]) === '"a;b";"c""d";e\r\n', 'Felder werden richtig maskiert');
 check(parseCsv(toCsv([['x', 'Zeile 1\nZeile 2', 'y;z']]))[0][1] === 'Zeile 1\nZeile 2', 'hin und zurück');
 check(
-  parseNumber('1.234,56 €') === 1234.56 && parseNumber('119,99') === 119.99 && parseNumber('119.99') === 119.99,
+  parseNumber('1.234,56 €') === 1234.56 &&
+    parseNumber('119,99') === 119.99 &&
+    parseNumber('119.99') === 119.99 &&
+    parseNumber('1,234.56') === 1234.56 &&
+    parseNumber('$12.50') === 12.5,
   'Zahlen deutsch und englisch',
 );
 check(parseNumber('') === undefined && parseNumber('abc') === undefined && parseNumber('-3') === undefined, 'ungültige Zahlen');
@@ -371,6 +375,27 @@ check(
   /Brickognize/.test(JSON.stringify(privacyDoc(op))) && /Konto löschen/.test(JSON.stringify(privacyDoc(op))),
   'Datenschutz nennt Bilderkennung und Konto löschen',
 );
+const enPrivacy = JSON.stringify(legalDoc('datenschutz', op, 'en'));
+const enImprint = JSON.stringify(legalDoc('impressum', op, 'en'));
+check(
+  /Brickognize/.test(enPrivacy) &&
+    /Delete account/.test(enPrivacy) &&
+    enPrivacy.includes('mailto:kontakt@example.org') &&
+    enImprint.includes('12345 Musterstadt'),
+  'englische Fassung: Bilderkennung, Konto löschen, Betreiberangaben',
+);
+check(/added before publication/.test(JSON.stringify(legalDoc('impressum', noOp, 'en'))), 'englisch: Hinweis bei fehlenden Angaben');
+check(
+  legalDoc('datenschutz', op, 'en').sections.length === privacyDoc(op).sections.length &&
+    legalDoc('impressum', op, 'en').sections.length === imprintDoc(op).sections.length,
+  'englische Fassung hat dieselben Abschnitte wie die deutsche',
+);
+const enHtml = legalHtml(legalDoc('impressum', op, 'en'), './', { href: 'impressum.html', label: 'Deutsch', lang: 'de' });
+check(
+  enHtml.includes('<html lang="en">') && enHtml.includes('Back to the app') && enHtml.includes('href="impressum.html"'),
+  'englische Seite mit Link zur deutschen',
+);
+check(legalHtml(privacyDoc(op)).includes('<html lang="de">'), 'deutsche Seite bleibt deutsch');
 check(newAddress('', OLD_HOST) === null, 'ohne eigene Domain kein Umzug');
 check(newAddress('noppibricks.com', OLD_HOST) === 'https://noppibricks.com/', 'alte Adresse zeigt auf die neue');
 check(newAddress('noppibricks.com', 'noppibricks.com') === null, 'auf der neuen Adresse kein Hinweis');

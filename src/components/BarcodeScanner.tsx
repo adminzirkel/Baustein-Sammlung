@@ -5,6 +5,8 @@ import { BARCODE_FORMATS, normalizeGtin } from '../lib/barcode';
 import { Noppi } from './Noppi';
 import { Icon } from './ui';
 
+import { t } from '../i18n';
+
 interface DetectedBarcode {
   rawValue: string;
   format: string;
@@ -128,7 +130,7 @@ export function BarcodeScanner({ onResult, onClose }: { onResult: (ean: string) 
     e.preventDefault();
     const ean = normalizeGtin(typed);
     if (!ean) {
-      setTypedErr('Die Nummer passt nicht. Bitte alle Ziffern unter dem Strichcode eintippen (meist 13).');
+      setTypedErr(t('Die Nummer passt nicht. Bitte alle Ziffern unter dem Strichcode eintippen (meist 13).'));
       return;
     }
     finish(ean);
@@ -136,10 +138,10 @@ export function BarcodeScanner({ onResult, onClose }: { onResult: (ean: string) 
 
   const live = phase === 'start' || phase === 'scan';
   return (
-    <div class="scanner" role="dialog" aria-modal="true" aria-label="Strichcode scannen">
+    <div class="scanner" role="dialog" aria-modal="true" aria-label={t('Strichcode scannen')}>
       <div class="scanner-top">
-        <h2>Strichcode scannen</h2>
-        <button type="button" class="icon-btn" onClick={onClose} aria-label="Schließen">
+        <h2>{t('Strichcode scannen')}</h2>
+        <button type="button" class="icon-btn" onClick={onClose} aria-label={t('Schließen')}>
           <Icon name="close" />
         </button>
       </div>
@@ -150,14 +152,18 @@ export function BarcodeScanner({ onResult, onClose }: { onResult: (ean: string) 
             {!found && <span class="scanner-laser" />}
           </div>
         )}
-        {phase === 'start' && <p class="scanner-wait">Kamera startet …</p>}
+        {phase === 'start' && <p class="scanner-wait">{t('Kamera startet …')}</p>}
         {(phase === 'nocam' || phase === 'unsupported') && (
           <div class="scanner-msg">
             <Noppi pose="think" size={80} />
             <p>
               {phase === 'nocam'
-                ? 'Ich komme nicht an die Kamera. Erlaube den Kamerazugriff für diese Seite (Symbol links neben der Adresse) – oder tippe die Nummer unten ein.'
-                : 'Dieser Browser kann leider keine Strichcodes lesen – am Android-Handy mit Chrome geht es mit der Kamera. Hier kannst du die Ziffern eintippen.'}
+                ? t(
+                    'Ich komme nicht an die Kamera. Erlaube den Kamerazugriff für diese Seite (Symbol links neben der Adresse) – oder tippe die Nummer unten ein.',
+                  )
+                : t(
+                    'Dieser Browser kann leider keine Strichcodes lesen – am Android-Handy mit Chrome geht es mit der Kamera. Hier kannst du die Ziffern eintippen.',
+                  )}
             </p>
           </div>
         )}
@@ -168,28 +174,30 @@ export function BarcodeScanner({ onResult, onClose }: { onResult: (ean: string) 
         )}
       </div>
       <div class="scanner-bottom">
-        {phase === 'scan' && !found && <p class="scanner-hint">Halte den Strichcode vom Karton in den Rahmen – ich lese ihn von selbst.</p>}
+        {phase === 'scan' && !found && (
+          <p class="scanner-hint">{t('Halte den Strichcode vom Karton in den Rahmen – ich lese ihn von selbst.')}</p>
+        )}
         <form class="scanner-typed" onSubmit={submitTyped}>
           <input
             value={typed}
             inputMode="numeric"
             autoComplete="off"
             maxLength={18}
-            aria-label="Ziffern unter dem Strichcode"
-            placeholder="Ziffern unter dem Strichcode"
+            aria-label={t('Ziffern unter dem Strichcode')}
+            placeholder={t('Ziffern unter dem Strichcode')}
             onInput={(e) => {
               setTyped((e.target as HTMLInputElement).value);
               setTypedErr('');
             }}
           />
           <button type="submit" class="btn btn-secondary" disabled={!typed.trim() || !!found}>
-            OK
+            {t('OK')}
           </button>
         </form>
         {typedErr && <p class="scanner-err">{typedErr}</p>}
         {torch !== null && (
           <button type="button" class="btn btn-secondary scanner-torch" onClick={toggleTorch}>
-            <Icon name="bulb" /> Licht {torch ? 'aus' : 'an'}
+            <Icon name="bulb" /> {torch ? t('Licht aus') : t('Licht an')}
           </button>
         )}
       </div>

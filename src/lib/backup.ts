@@ -15,6 +15,8 @@ import { APP_VERSION } from '../version';
 import type { Store } from './db';
 import { ZipError, createZip, entryBlob, entryText, readZip, type ZipEntry, type ZipInput } from './zip';
 
+import { LOCALE, t } from '../i18n';
+
 export const BACKUP_FORMAT = 'baustein-sammlung-sicherung';
 export const BACKUP_VERSION = 1;
 const MANIFEST = 'sammlung.json';
@@ -138,21 +140,17 @@ export function backupFileName(at: number, withFiles: boolean): string {
   return `noppi-bricks-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}${withFiles ? '' : '-ohne-dateien'}.zip`;
 }
 
-const README = (m: BackupManifest) => `Noppi Bricks – Sicherung vom ${new Date(m.exportedAt).toLocaleString('de-DE')}
-
-Enthalten:
-  ${m.sets.length} Sets, ${m.instructions.length} Anleitungen (mit Schritt-Aufteilung und Fortschritt),
-  ${m.files.filter((f) => f.role === 'anleitung').length} PDF-Anleitungen, ${m.files.filter((f) => f.role === 'foto').length} Fotos.
-
-Wiederherstellen:
-  In der App unter Einstellungen → Sicherung → „Sicherung einspielen“ diese ZIP-Datei wählen.
-  Es wird nichts gelöscht: Fehlendes kommt dazu, neuere Stände auf dem Gerät bleiben erhalten.
-
-Die PDFs im Ordner „anleitungen“ und die Bilder in „fotos“ kannst du auch direkt öffnen.
-sammlung.json enthält die Daten der App (nicht von Hand ändern).
-
-Nicht enthalten: Rebrickable-Schlüssel und Anmeldedaten.
-`;
+const README = (m: BackupManifest) =>
+  t(
+    'Noppi Bricks – Sicherung vom {0}\n\nEnthalten:\n  {1} Sets, {2} Anleitungen (mit Schritt-Aufteilung und Fortschritt),\n  {3} PDF-Anleitungen, {4} Fotos.\n\nWiederherstellen:\n  In der App unter Einstellungen → Sicherung → „Sicherung einspielen“ diese ZIP-Datei wählen.\n  Es wird nichts gelöscht: Fehlendes kommt dazu, neuere Stände auf dem Gerät bleiben erhalten.\n\nDie PDFs im Ordner „anleitungen“ und die Bilder in „fotos“ kannst du auch direkt öffnen.\nsammlung.json enthält die Daten der App (nicht von Hand ändern).\n\nNicht enthalten: Rebrickable-Schlüssel und Anmeldedaten.\n',
+    [
+      new Date(m.exportedAt).toLocaleString(LOCALE),
+      m.sets.length,
+      m.instructions.length,
+      m.files.filter((f) => f.role === 'anleitung').length,
+      m.files.filter((f) => f.role === 'foto').length,
+    ],
+  );
 
 export interface CreatedBackup {
   blob: Blob;
@@ -341,21 +339,23 @@ export async function inspectBackup(store: Store, file: Blob): Promise<BackupPre
   try {
     entries = await readZip(file);
   } catch (e) {
-    throw new BackupError(e instanceof ZipError ? `Das ist keine gültige Sicherung: ${e.message}` : 'Die Datei kann nicht gelesen werden.');
+    throw new BackupError(
+      e instanceof ZipError ? t('Das ist keine gültige Sicherung: {0}', [e.message]) : t('Die Datei kann nicht gelesen werden.'),
+    );
   }
   const byName = new Map(entries.map((e) => [e.name, e]));
   const manifestEntry = byName.get(MANIFEST);
-  if (!manifestEntry) throw new BackupError('Das ist keine Sicherung von Noppi Bricks (sammlung.json fehlt).');
+  if (!manifestEntry) throw new BackupError(t('Das ist keine Sicherung von Noppi Bricks (sammlung.json fehlt).'));
   let raw: unknown;
   try {
     raw = JSON.parse(await entryText(file, manifestEntry));
   } catch (e) {
-    throw new BackupError(e instanceof ZipError ? e.message : 'sammlung.json ist beschädigt.');
+    throw new BackupError(e instanceof ZipError ? e.message : t('sammlung.json ist beschädigt.'));
   }
-  if (!obj(raw) || raw.format !== BACKUP_FORMAT) throw new BackupError('Das ist keine Sicherung von Noppi Bricks.');
+  if (!obj(raw) || raw.format !== BACKUP_FORMAT) throw new BackupError(t('Das ist keine Sicherung von Noppi Bricks.'));
   if (!num(raw.version) || (raw.version as number) > BACKUP_VERSION) {
     throw new BackupError(
-      'Diese Sicherung stammt aus einer neueren Version der App. Bitte die App zuerst aktualisieren (Seite neu laden).',
+      t('Diese Sicherung stammt aus einer neueren Version der App. Bitte die App zuerst aktualisieren (Seite neu laden).'),
     );
   }
   let invalid = 0;
@@ -483,7 +483,7 @@ export async function importBackup(
     try {
       if (!entry) throw new Error('fehlt');
       const blob = await entryBlob(preview.file, entry, f.type);
-      if (blob.size !== f.size || (f.role === 'anleitung' && !(await isPdf(blob)))) throw new Error('beschädigt');
+      if (blob.size !== f.size || (f.role === 'anleitung' && !(await isPdf(blob)))) throw new Error(t('beschädigt'));
       await store.files.put({ id: f.id, name: f.name, type: f.type, size: f.size, blob, createdAt: f.createdAt || now });
       if (f.role === 'anleitung') res.pdfs++;
       else res.photos++;

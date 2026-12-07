@@ -7,6 +7,9 @@ import { SUPABASE_PUBLISHABLE_KEY } from '../config';
 import { getAccessToken, getCloudState, refreshPlus, subscribeCloud } from './cloud';
 import { ENDPOINT } from './finder';
 
+import { LOCALE, t } from '../i18n';
+import { serverText } from '../i18n/server';
+
 export const PLAY_BILLING = 'https://play.google.com/billing';
 export const PLUS_ITEMS = ['plus_monat', 'plus_jahr'] as const;
 export type PlusItem = (typeof PLUS_ITEMS)[number];
@@ -53,7 +56,7 @@ export function formatPrice(p: { currency: string; value: string }): string {
   const n = Number(p.value);
   if (!Number.isFinite(n)) return p.value;
   try {
-    return new Intl.NumberFormat('de-DE', { style: 'currency', currency: p.currency }).format(n);
+    return new Intl.NumberFormat(LOCALE, { style: 'currency', currency: p.currency }).format(n);
   } catch {
     return `${p.value} ${p.currency}`;
   }
@@ -77,7 +80,7 @@ export interface VerifyResult {
 /** Kauf-Kennung beim Server prüfen lassen (ohne Kennung: gespeicherten Kauf erneut prüfen) */
 export async function verifyPurchase(purchaseToken?: string): Promise<VerifyResult> {
   const token = await getAccessToken();
-  if (!token) throw new Error('Plus gehört zu deinem Online-Konto. Bitte zuerst anmelden.');
+  if (!token) throw new Error(t('Plus gehört zu deinem Online-Konto. Bitte zuerst anmelden.'));
   let res: Response;
   try {
     res = await fetch(ENDPOINT, {
@@ -86,25 +89,25 @@ export async function verifyPurchase(purchaseToken?: string): Promise<VerifyResu
       body: JSON.stringify(purchaseToken ? { action: 'plus', purchaseToken } : { action: 'plus' }),
     });
   } catch {
-    throw new Error('Keine Verbindung zum Server. Bist du online?');
+    throw new Error(t('Keine Verbindung zum Server. Bist du online?'));
   }
   const data = (await res.json().catch(() => ({}))) as Partial<VerifyResult> & { error?: string };
-  if (!res.ok) throw new Error(data.error || `Fehler ${res.status} bei der Prüfung des Kaufs.`);
+  if (!res.ok) throw new Error(serverText(data.error) || t('Fehler {0} bei der Prüfung des Kaufs.', [res.status]));
   return { plus: !!data.plus, until: data.until ?? null };
 }
 
 /** Plus kaufen. Abbrechen im Google-Dialog wirft einen AbortError. */
 export async function buyPlus(item: PlusItem): Promise<VerifyResult> {
-  if (getCloudState().phase !== 'bereit') throw new Error('Plus gehört zu deinem Online-Konto. Bitte zuerst anmelden.');
-  if (!(await playBilling())) throw new Error('Plus kannst du in der Android-App aus dem Play Store abschließen.');
+  if (getCloudState().phase !== 'bereit') throw new Error(t('Plus gehört zu deinem Online-Konto. Bitte zuerst anmelden.'));
+  if (!(await playBilling())) throw new Error(t('Plus kannst du in der Android-App aus dem Play Store abschließen.'));
   const request = new PaymentRequest([{ supportedMethods: PLAY_BILLING, data: { sku: item } }], {
-    total: { label: 'Noppi Bricks Plus', amount: { currency: 'EUR', value: '0' } },
+    total: { label: t('Noppi Bricks Plus'), amount: { currency: 'EUR', value: '0' } },
   });
   const response = await request.show();
   const purchaseToken = (response.details as { purchaseToken?: string } | null)?.purchaseToken;
   if (!purchaseToken) {
     await response.complete('fail');
-    throw new Error('Google Play hat keinen Kauf gemeldet.');
+    throw new Error(t('Google Play hat keinen Kauf gemeldet.'));
   }
   try {
     const r = await verifyPurchase(purchaseToken);

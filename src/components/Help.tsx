@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Noppi, type NoppiPose } from './Noppi';
 import { Icon } from './ui';
 
+import { t, tx } from '../i18n';
+
 const WELCOME_KEY = 'bs-noppi-welcome';
 const TIPS_KEY = 'bs-noppi-tips';
 
@@ -18,8 +20,8 @@ interface Step {
 const STEPS: Step[] = [
   {
     pose: 'wave',
-    title: 'Hallo, ich bin Noppi!',
-    text: 'Ich zeige dir in ein paar kurzen Schritten, wie Noppi Bricks funktioniert. Du kannst jederzeit abbrechen.',
+    title: t('Hallo, ich bin Noppi!'),
+    text: t('Ich zeige dir in ein paar kurzen Schritten, wie Noppi Bricks funktioniert. Du kannst jederzeit abbrechen.'),
     color: 'var(--brick-yellow)',
     ill: (
       <div class="ill-bricks" aria-hidden="true">
@@ -31,11 +33,15 @@ const STEPS: Step[] = [
   },
   {
     pose: 'point',
-    title: 'Ein Set hinzufügen',
+    title: t('Ein Set hinzufügen'),
     text: (
       <>
-        Tippe auf <b>„Neues Set“</b>. Hersteller wählen, <b>Setnummer eintippen</b> – Name, Teilezahl und Bild suche ich dir dann
-        automatisch. Am Handy geht es noch schneller: <b>Strichcode vom Karton scannen</b>.
+        {tx(
+          'Tippe auf {0}. Hersteller wählen, {1} – Name, Teilezahl und Bild suche ich dir dann automatisch. Am Handy geht es noch schneller: {2}.',
+          <b>{t('„Neues Set“')}</b>,
+          <b>{t('Setnummer eintippen')}</b>,
+          <b>{t('Strichcode vom Karton scannen')}</b>,
+        )}
       </>
     ),
     color: 'var(--toy-teal)',
@@ -46,22 +52,26 @@ const STEPS: Step[] = [
           <i class="ill-cursor" />
         </span>
         <span class="ill-found">
-          <Icon name="check" size={16} /> Burg gefunden
+          <Icon name="check" size={16} /> {t('Burg gefunden')}
         </span>
         <span class="ill-fab">
-          <Icon name="plus" size={18} /> Neues Set
+          <Icon name="plus" size={18} /> {t('Neues Set')}
         </span>
       </div>
     ),
   },
   {
     pose: 'happy',
-    title: 'Die Bauanleitung',
+    title: t('Die Bauanleitung'),
     text: (
       <>
-        Nach dem Speichern suche ich im Netz nach der Anleitung. Bei einem <b>PDF</b>-Treffer tippst du auf <b>„Übernehmen“</b>. Eine PDF
-        aus dem Browser kannst du auch einfach <b>an die App teilen</b>. Hat die Anleitung mehrere PDFs, füge alle hinzu – ich führe sie als{' '}
-        <b>Teil 1, Teil 2 …</b>
+        {tx(
+          'Nach dem Speichern suche ich im Netz nach der Anleitung. Bei einem {0}-Treffer tippst du auf {1}. Eine PDF aus dem Browser kannst du auch einfach {2}. Hat die Anleitung mehrere PDFs, füge alle hinzu – ich führe sie als {3}.',
+          <b>PDF</b>,
+          <b>{t('„Übernehmen“')}</b>,
+          <b>{t('an die App teilen')}</b>,
+          <b>{t('Teil 1, Teil 2 …')}</b>,
+        )}
       </>
     ),
     color: 'var(--brick-green)',
@@ -71,18 +81,21 @@ const STEPS: Step[] = [
         <span class="ill-line" />
         <span class="ill-line short" />
         <span class="ill-btn">
-          <Icon name="download" size={16} /> Übernehmen
+          <Icon name="download" size={16} /> {t('Übernehmen')}
         </span>
       </div>
     ),
   },
   {
     pose: 'point',
-    title: 'Schritt für Schritt bauen',
+    title: t('Schritt für Schritt bauen'),
     text: (
       <>
-        Ich zerlege die Anleitung in einzelne Schritte. <b>Rechts tippen</b> = weiter, <b>links tippen</b> = zurück, mit zwei Fingern
-        zoomen. Ich merke mir, wo du aufgehört hast.
+        {tx(
+          'Ich zerlege die Anleitung in einzelne Schritte. {0} = weiter, {1} = zurück, mit zwei Fingern zoomen. Ich merke mir, wo du aufgehört hast.',
+          <b>{t('Rechts tippen')}</b>,
+          <b>{t('links tippen')}</b>,
+        )}
       </>
     ),
     color: 'var(--brick-blue)',
@@ -100,11 +113,14 @@ const STEPS: Step[] = [
   },
   {
     pose: 'think',
-    title: 'Deine Steine',
+    title: t('Deine Steine'),
     text: (
       <>
-        Im Tab <b>„Steine“</b> liegen alle Teile deiner Sets, sortiert nach Farbe und Art. Bei BlueBrixx &amp; Co. lese ich die Teileliste
-        aus der PDF-Anleitung. Unter <b>„Bauideen“</b> findest du andere Modelle aus deinen Teilen.
+        {tx(
+          'Im Tab {0} liegen alle Teile deiner Sets, sortiert nach Farbe und Art. Bei BlueBrixx & Co. lese ich die Teileliste aus der PDF-Anleitung. Unter {1} findest du andere Modelle aus deinen Teilen.',
+          <b>{t('„Steine“')}</b>,
+          <b>{t('„Bauideen“')}</b>,
+        )}
       </>
     ),
     color: 'var(--brick-orange)',
@@ -118,11 +134,13 @@ const STEPS: Step[] = [
   },
   {
     pose: 'happy',
-    title: 'Auf Handy und PC',
+    title: t('Auf Handy und PC'),
     text: (
       <>
-        Mit dem <b>Online-Konto</b> (Einstellungen) ist deine Sammlung auf allen Geräten gleich – geschützt mit Passwort und dem Code aus
-        der Authenticator-App.
+        {tx(
+          'Mit dem {0} (Einstellungen) ist deine Sammlung auf allen Geräten gleich – geschützt mit Passwort und dem Code aus der Authenticator-App.',
+          <b>{t('Online-Konto')}</b>,
+        )}
       </>
     ),
     color: 'var(--toy-purple)',
@@ -136,8 +154,8 @@ const STEPS: Step[] = [
   },
   {
     pose: 'wave',
-    title: 'Viel Spaß beim Bauen!',
-    text: 'Wenn du Hilfe brauchst: Tippe einfach auf mich – oben auf der Startseite oder in den Einstellungen.',
+    title: t('Viel Spaß beim Bauen!'),
+    text: t('Wenn du Hilfe brauchst: Tippe einfach auf mich – oben auf der Startseite oder in den Einstellungen.'),
     color: 'var(--brick-yellow)',
     ill: (
       <div class="ill-bricks stacked" aria-hidden="true">
@@ -223,7 +241,7 @@ export function HelpHost() {
         class="help-card"
         role="dialog"
         aria-modal="true"
-        aria-label={`Hilfe: ${s.title}`}
+        aria-label={t('Hilfe: {0}', [s.title])}
         onClick={(e) => e.stopPropagation()}
         onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
         onTouchEnd={(e) => {
@@ -234,7 +252,7 @@ export function HelpHost() {
           if (dx > 50) prev();
         }}
       >
-        <button class="icon-btn help-close" onClick={close} aria-label="Hilfe schließen">
+        <button class="icon-btn help-close" onClick={close} aria-label={t('Hilfe schließen')}>
           <Icon name="close" />
         </button>
         <div class="help-stage" style={{ '--hc': s.color } as never}>
@@ -255,15 +273,15 @@ export function HelpHost() {
         <div class="help-actions">
           {step === 0 ? (
             <button class="btn btn-ghost" onClick={close}>
-              Später
+              {t('Später')}
             </button>
           ) : (
             <button class="btn btn-ghost" onClick={prev}>
-              <Icon name="prev" size={18} /> Zurück
+              <Icon name="prev" size={18} /> {t('Zurück')}
             </button>
           )}
           <button class="btn btn-primary" onClick={next}>
-            {step === 0 ? 'Zeig mir alles' : last ? 'Los geht’s!' : 'Weiter'} {!last && <Icon name="next" size={18} />}
+            {step === 0 ? t('Zeig mir alles') : last ? t('Los geht’s!') : t('Weiter')} {!last && <Icon name="next" size={18} />}
           </button>
         </div>
       </div>
@@ -299,7 +317,7 @@ export function NoppiTip({ id, pose = 'point', children }: { id: string; pose?: 
       <div class="bubble">
         <p>{children}</p>
         <button class="btn btn-ghost btn-small" onClick={dismiss}>
-          Verstanden
+          {t('Verstanden')}
         </button>
       </div>
     </div>

@@ -7,6 +7,8 @@ import { categoryName, colorName, getCategories, topColors, type MergedLot } fro
 import { nf } from '../lib/util';
 import type { BrickSet, MissingPart, PartLot } from '../types';
 
+import { LOCALE, t } from '../i18n';
+
 const PAGE = 120;
 
 export function Swatch({ rgb, trans, size = 14 }: { rgb: string; trans?: boolean; size?: number }) {
@@ -55,11 +57,11 @@ type Lot = PartLot & Partial<Pick<MergedLot, 'sets'>>;
 export function QtyStepper({ value, max, onChange, label }: { value: number; max: number; onChange: (n: number) => void; label: string }) {
   return (
     <span class="qty-stepper" role="group" aria-label={label}>
-      <button type="button" class="icon-btn" onClick={() => onChange(value - 1)} disabled={value <= 0} aria-label="Eins weniger">
+      <button type="button" class="icon-btn" onClick={() => onChange(value - 1)} disabled={value <= 0} aria-label={t('Eins weniger')}>
         <Icon name="minus" size={18} />
       </button>
       <output aria-live="polite">{nf.format(value)}</output>
-      <button type="button" class="icon-btn" onClick={() => onChange(value + 1)} disabled={value >= max} aria-label="Eins mehr">
+      <button type="button" class="icon-btn" onClick={() => onChange(value + 1)} disabled={value >= max} aria-label={t('Eins mehr')}>
         <Icon name="plus" size={18} />
       </button>
     </span>
@@ -113,7 +115,7 @@ export function PartsBrowser({
     for (const l of lots) if (l.cat) m.set(l.cat, (m.get(l.cat) ?? 0) + l.qty);
     return [...m.entries()]
       .map(([id, qty]) => ({ id, qty, name: categoryName(cats, id) }))
-      .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+      .sort((a, b) => a.name.localeCompare(b.name, LOCALE));
   }, [lots, cats]);
 
   const needle = q.trim().toLowerCase();
@@ -136,13 +138,13 @@ export function PartsBrowser({
         <Icon name="search" />
         <input
           type="search"
-          placeholder="Teil, Nummer oder Farbe …"
+          placeholder={t('Teil, Nummer oder Farbe …')}
           value={q}
           onInput={(e) => setQ((e.target as HTMLInputElement).value)}
-          aria-label="Teile durchsuchen"
+          aria-label={t('Teile durchsuchen')}
         />
       </div>
-      <div class="color-row" role="group" aria-label="Farbe">
+      <div class="color-row" role="group" aria-label={t('Farbe')}>
         {colors.map((c) => (
           <button
             class={'color-chip' + (color === c.colorId ? ' on' : '')}
@@ -157,12 +159,12 @@ export function PartsBrowser({
       </div>
       {catOptions.length > 1 && (
         <label class="field cat-select">
-          <span class="sr-only">Kategorie</span>
+          <span class="sr-only">{t('Kategorie')}</span>
           <select
             value={cat ?? ''}
             onChange={(e) => setCat((e.target as HTMLSelectElement).value ? Number((e.target as HTMLSelectElement).value) : null)}
           >
-            <option value="">Alle Kategorien</option>
+            <option value="">{t('Alle Kategorien')}</option>
             {catOptions.map((c) => (
               <option value={c.id}>
                 {c.name} ({nf.format(c.qty)})
@@ -179,12 +181,12 @@ export function PartsBrowser({
             aria-pressed={onlyMissing}
             onClick={() => setOnlyMissing(!onlyMissing)}
           >
-            Nur fehlende ({nf.format(missCount)})
+            {t('Nur fehlende ({0})', [nf.format(missCount)])}
           </button>
         </div>
       )}
       <p class="muted small parts-count">
-        {nf.format(shown.length)} {shown.length === 1 ? 'Teileart' : 'Teilearten'} · {nf.format(shownQty)} Teile
+        {t('{0} {1} · {2} Teile', [nf.format(shown.length), shown.length === 1 ? t('Teileart') : t('Teilearten'), nf.format(shownQty)])}
         {color !== null && ` · ${colorName(colors.find((c) => c.colorId === color)?.color ?? '')}`}
       </p>
       <ul class="part-grid">
@@ -194,7 +196,7 @@ export function PartsBrowser({
             <li>
               <button class={'part' + (miss ? ' part-missing' : '')} onClick={() => setOpen(l)}>
                 <span class="part-qty">{nf.format(l.qty)}×</span>
-                {miss > 0 && <span class="part-miss">fehlt {nf.format(miss)}</span>}
+                {miss > 0 && <span class="part-miss">{t('fehlt {0}', [nf.format(miss)])}</span>}
                 <PartImg lot={l} size={72} />
                 <span class="part-name">{l.name}</span>
                 <span class="part-color">
@@ -208,7 +210,7 @@ export function PartsBrowser({
       </ul>
       {shown.length > limit && (
         <button class="btn btn-secondary btn-wide" onClick={() => setLimit(limit + PAGE * 2)}>
-          Mehr anzeigen ({nf.format(shown.length - limit)} weitere)
+          {t('Mehr anzeigen ({0} weitere)', [nf.format(shown.length - limit)])}
         </button>
       )}
 
@@ -223,21 +225,18 @@ export function PartsBrowser({
                   <Swatch rgb={open.rgb} trans={open.trans} size={18} />
                   {colorName(open.color)}
                 </p>
-                <p class="muted small">
-                  Teil {open.part}
-                  {open.cat ? ` · ${categoryName(cats, open.cat)}` : ''}
-                </p>
-                {showSpare && open.spare ? <p class="muted small">+ {open.spare} Ersatzteil(e) im Set</p> : null}
+                <p class="muted small">{t('Teil {0}{1}', [open.part, open.cat ? ` · ${categoryName(cats, open.cat)}` : ''])}</p>
+                {showSpare && open.spare ? <p class="muted small">{t('+ {0} Ersatzteil(e) im Set', [open.spare])}</p> : null}
               </div>
             </div>
             {onMissing && (
               <div class="miss-row">
                 <span class="miss-row-text">
-                  <strong>Fehlt mir</strong>
-                  <small class="muted">zählt dann nicht bei den Steinen</small>
+                  <strong>{t('Fehlt mir')}</strong>
+                  <small class="muted">{t('zählt dann nicht bei den Steinen')}</small>
                 </span>
                 <QtyStepper
-                  label="Fehlende Anzahl"
+                  label={t('Fehlende Anzahl')}
                   value={missingQty(missing, open.part, open.colorId)}
                   max={open.qty + (open.spare ?? 0)}
                   onChange={(n) => onMissing(open, n)}
@@ -246,7 +245,7 @@ export function PartsBrowser({
             )}
             {open.sets && sets && (
               <>
-                <h3 class="sheet-sub">In deinen Sets</h3>
+                <h3 class="sheet-sub">{t('In deinen Sets')}</h3>
                 <ul class="part-sets">
                   {open.sets
                     .slice()
@@ -257,7 +256,7 @@ export function PartsBrowser({
                         <li>
                           <a href={`#/set/${x.setId}`}>
                             <span>
-                              <strong>{s?.name ?? 'Unbekanntes Set'}</strong>
+                              <strong>{s?.name ?? t('Unbekanntes Set')}</strong>
                               {s?.setNumber && <small class="muted"> {s.setNumber}</small>}
                             </span>
                             <span class="pill">{x.qty}×</span>
@@ -274,7 +273,7 @@ export function PartsBrowser({
               target="_blank"
               rel="noopener noreferrer"
             >
-              <Icon name="link" size={18} /> Teil bei Rebrickable
+              <Icon name="link" size={18} /> {t('Teil bei Rebrickable')}
             </a>
           </div>
         )}

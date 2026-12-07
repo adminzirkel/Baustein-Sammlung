@@ -8,6 +8,8 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../config';
 import { notifyChange, onLocalWrite, storePromise } from './db';
 import { pendingCount, resetSyncState, syncOnce, type Remote, type RemoteRow } from './sync';
 
+import { t } from '../i18n';
+
 export type CloudPhase = 'aus' | 'laden' | 'abgemeldet' | 'mfa-einrichten' | 'mfa-pruefen' | 'bereit';
 
 export interface CloudState {
@@ -111,27 +113,27 @@ function cleanUrl() {
 
 // --- Fehlermeldungen auf Deutsch ---
 const AUTH_MESSAGES: Record<string, string> = {
-  invalid_credentials: 'E-Mail oder Passwort ist falsch.',
-  email_not_confirmed: 'Die E-Mail-Adresse ist noch nicht bestätigt. Bitte den Link in der E-Mail öffnen.',
-  user_already_exists: 'Für diese E-Mail-Adresse gibt es schon ein Konto. Bitte anmelden.',
-  email_exists: 'Für diese E-Mail-Adresse gibt es schon ein Konto. Bitte anmelden.',
-  signup_disabled: 'Neue Konten sind gesperrt. Bitte mit dem bestehenden Konto anmelden.',
-  weak_password: 'Das Passwort ist zu schwach (mindestens 12 Zeichen).',
-  over_email_send_rate_limit: 'Zu viele E-Mails in kurzer Zeit. Bitte in einer Stunde erneut versuchen.',
-  over_request_rate_limit: 'Zu viele Versuche. Bitte kurz warten.',
-  mfa_verification_failed: 'Der Code stimmt nicht oder ist abgelaufen. Bitte den aktuellen Code eingeben.',
-  mfa_challenge_expired: 'Zeit abgelaufen. Bitte den aktuellen Code erneut eingeben.',
-  same_password: 'Das neue Passwort muss sich vom alten unterscheiden.',
-  insufficient_aal: 'Bitte zuerst den Code aus der Authenticator-App eingeben.',
+  invalid_credentials: t('E-Mail oder Passwort ist falsch.'),
+  email_not_confirmed: t('Die E-Mail-Adresse ist noch nicht bestätigt. Bitte den Link in der E-Mail öffnen.'),
+  user_already_exists: t('Für diese E-Mail-Adresse gibt es schon ein Konto. Bitte anmelden.'),
+  email_exists: t('Für diese E-Mail-Adresse gibt es schon ein Konto. Bitte anmelden.'),
+  signup_disabled: t('Neue Konten sind gesperrt. Bitte mit dem bestehenden Konto anmelden.'),
+  weak_password: t('Das Passwort ist zu schwach (mindestens 12 Zeichen).'),
+  over_email_send_rate_limit: t('Zu viele E-Mails in kurzer Zeit. Bitte in einer Stunde erneut versuchen.'),
+  over_request_rate_limit: t('Zu viele Versuche. Bitte kurz warten.'),
+  mfa_verification_failed: t('Der Code stimmt nicht oder ist abgelaufen. Bitte den aktuellen Code eingeben.'),
+  mfa_challenge_expired: t('Zeit abgelaufen. Bitte den aktuellen Code erneut eingeben.'),
+  same_password: t('Das neue Passwort muss sich vom alten unterscheiden.'),
+  insufficient_aal: t('Bitte zuerst den Code aus der Authenticator-App eingeben.'),
   email_address_not_authorized:
-    'An diese Adresse darf Supabase ohne eigenen Mailserver keine E-Mails senden. Bitte die E-Mail-Adresse deines Supabase-Kontos verwenden.',
+    t('An diese Adresse darf Supabase ohne eigenen Mailserver keine E-Mails senden. Bitte die E-Mail-Adresse deines Supabase-Kontos verwenden.'),
 };
 
 export function authMessage(e: unknown): string {
   const err = e as { code?: string; message?: string; status?: number };
   if (err?.code && AUTH_MESSAGES[err.code]) return AUTH_MESSAGES[err.code];
   const msg = String(err?.message ?? e);
-  if (/fetch|network|load failed/i.test(msg)) return 'Keine Verbindung zum Server. Bist du online?';
+  if (/fetch|network|load failed/i.test(msg)) return t('Keine Verbindung zum Server. Bist du online?');
   if (/password.*(short|least|characters)/i.test(msg)) return AUTH_MESSAGES.weak_password;
   return msg;
 }
@@ -177,13 +179,13 @@ function syncMessage(e: unknown): string {
   const err = e as { code?: string; message?: string };
   const msg = String(err?.message ?? e);
   if (/fetch|network|load failed/i.test(msg)) {
-    return 'Server nicht erreichbar. Offline? Oder das Supabase-Projekt ist pausiert (passiert nach 7 Tagen ohne Nutzung, im Supabase-Dashboard wieder starten).';
+    return t('Server nicht erreichbar. Offline? Oder das Supabase-Projekt ist pausiert (passiert nach 7 Tagen ohne Nutzung, im Supabase-Dashboard wieder starten).');
   }
   if (err?.code === '42501' || /row-level security/i.test(msg)) {
-    if (state.plus && !state.plus.plus) return 'Der Abgleich gehört zu Plus. Deine Änderungen warten auf diesem Gerät.';
-    return 'Zugriff verweigert. Bitte ab- und wieder anmelden.';
+    if (state.plus && !state.plus.plus) return t('Der Abgleich gehört zu Plus. Deine Änderungen warten auf diesem Gerät.');
+    return t('Zugriff verweigert. Bitte ab- und wieder anmelden.');
   }
-  if (/JWT|token/i.test(msg)) return 'Anmeldung abgelaufen. Bitte neu anmelden.';
+  if (/JWT|token/i.test(msg)) return t('Anmeldung abgelaufen. Bitte neu anmelden.');
   return msg;
 }
 
@@ -208,7 +210,7 @@ async function doRefresh() {
     if (initError) {
       update({
         notice:
-          'Der Link wurde verarbeitet, aber die Anmeldung über den Link hat auf diesem Gerät nicht geklappt. Falls du deine E-Mail-Adresse bestätigt hast: Melde dich jetzt mit E-Mail und Passwort an.',
+          t('Der Link wurde verarbeitet, aber die Anmeldung über den Link hat auf diesem Gerät nicht geklappt. Falls du deine E-Mail-Adresse bestätigt hast: Melde dich jetzt mit E-Mail und Passwort an.'),
       });
     }
   }
@@ -303,29 +305,29 @@ export async function signOut() {
  * die Datensätze hängen am Konto und verschwinden mit ihm.
  */
 export async function deleteAccount(): Promise<void> {
-  if (state.phase !== 'bereit') throw new Error('Bitte zuerst mit Authenticator-Code anmelden.');
+  if (state.phase !== 'bereit') throw new Error(t('Bitte zuerst mit Authenticator-Code anmelden.'));
   const c = await client();
   const {
     data: { user },
   } = await c.auth.getUser();
-  if (!user) throw new Error('Nicht angemeldet.');
+  if (!user) throw new Error(t('Nicht angemeldet.'));
   // Erst prüfen, ob der Server das Löschen schon kann – sonst wären nur die Fotos weg
   const probe = await c.rpc('my_plus');
-  if (probe.error?.code === 'PGRST202') throw new Error('Konto löschen ist auf dem Server noch nicht eingerichtet. Bitte später noch einmal versuchen.');
+  if (probe.error?.code === 'PGRST202') throw new Error(t('Konto löschen ist auf dem Server noch nicht eingerichtet. Bitte später noch einmal versuchen.'));
   stopSync();
   try {
     const bucket = c.storage.from('photos');
     for (let round = 0; ; round++) {
       const { data, error } = await bucket.list(user.id, { limit: 100 });
-      if (error) throw new Error('Fotos konnten nicht gelöscht werden: ' + error.message);
+      if (error) throw new Error(t('Fotos konnten nicht gelöscht werden: ') + error.message);
       const names = (data ?? []).filter((f) => f.name && f.id).map((f) => `${user.id}/${f.name}`);
       if (!names.length) break;
       const { data: gone, error: e2 } = await bucket.remove(names);
-      if (e2) throw new Error('Fotos konnten nicht gelöscht werden: ' + e2.message);
-      if (!gone?.length || round > 500) throw new Error('Fotos konnten nicht gelöscht werden. Bitte später noch einmal versuchen.');
+      if (e2) throw new Error(t('Fotos konnten nicht gelöscht werden: ') + e2.message);
+      if (!gone?.length || round > 500) throw new Error(t('Fotos konnten nicht gelöscht werden. Bitte später noch einmal versuchen.'));
     }
     const { error } = await c.rpc('delete_my_account');
-    if (error) throw new Error('Das Konto konnte nicht gelöscht werden: ' + error.message);
+    if (error) throw new Error(t('Das Konto konnte nicht gelöscht werden: ') + error.message);
   } catch (e) {
     startSync();
     throw e;
@@ -355,7 +357,7 @@ export async function startTotpSetup(): Promise<TotpSetup> {
   }
   const { data, error } = await c.auth.mfa.enroll({
     factorType: 'totp',
-    issuer: 'Noppi Bricks',
+    issuer: t('Noppi Bricks'),
     friendlyName: 'Authenticator ' + new Date().toISOString().slice(0, 16).replace('T', ' '),
   });
   if (error) throw new Error(authMessage(error));
@@ -369,7 +371,7 @@ export async function verifyTotp(code: string, factorId?: string) {
     const { data, error } = await c.auth.mfa.listFactors();
     if (error) throw new Error(authMessage(error));
     id = data.totp.find((f) => f.status === 'verified')?.id;
-    if (!id) throw new Error('Keine Authenticator-App eingerichtet.');
+    if (!id) throw new Error(t('Keine Authenticator-App eingerichtet.'));
   }
   const { error } = await c.auth.mfa.challengeAndVerify({ factorId: id, code: code.replace(/\s/g, '') });
   if (error) throw new Error(authMessage(error));

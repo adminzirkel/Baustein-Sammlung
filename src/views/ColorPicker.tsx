@@ -4,6 +4,8 @@ import { colorById, colorName, rbColors, searchColors, type RbColor } from '../l
 import { nf } from '../lib/util';
 import { Swatch } from './PartsBrowser';
 
+import { t } from '../i18n';
+
 const FIRST = 36;
 
 export function ColorPicker(props: {
@@ -38,30 +40,32 @@ export function ColorPicker(props: {
   return (
     <div class="color-picker">
       <div class="cp-head">
-        <span class="small muted">Farbe</span>
+        <span class="small muted">{t('Farbe')}</span>
         {props.measured && (
           <span class="cp-measured small muted" title={`#${props.measured}`}>
-            <Swatch rgb={props.measured} size={16} /> so in der Anleitung
+            <Swatch rgb={props.measured} size={16} /> {t('so in der Anleitung')}
           </span>
         )}
       </div>
-      {props.unknown && <p class="small muted">Erkannt: {props.unknown} – diese Farbe kenne ich nicht, bitte unten wählen.</p>}
+      {props.unknown && <p class="small muted">{t('Erkannt: {0} – diese Farbe kenne ich nicht, bitte unten wählen.', [props.unknown])}</p>}
       {props.suggested.length > 0 && <div class="cp-chips cp-suggest">{props.suggested.map((id) => chip(colorById(id)))}</div>}
       <input
         type="search"
         class="cp-search"
-        placeholder="Farbe suchen, z. B. braun"
+        placeholder={t('Farbe suchen, z. B. braun')}
         value={q}
         onInput={(e) => setQ((e.target as HTMLInputElement).value)}
-        aria-label="Farbe suchen"
+        aria-label={t('Farbe suchen')}
         enterKeyHint="search"
       />
-      {(q || all) && <p class="small muted">{q ? `${nf.format(found.length)} Treffer` : 'Alle Farben, häufige zuerst'}</p>}
+      {(q || all) && <p class="small muted">{q ? t('{0} Treffer', [nf.format(found.length)]) : t('Alle Farben, häufige zuerst')}</p>}
       <div class="cp-chips cp-list">{shown.map((c) => chip(c))}</div>
-      {q && !found.length && <p class="muted small">Keine Farbe gefunden – versuch es mit einem anderen Wort (deutsch oder englisch).</p>}
+      {q && !found.length && (
+        <p class="muted small">{t('Keine Farbe gefunden – versuch es mit einem anderen Wort (deutsch oder englisch).')}</p>
+      )}
       {!q && !all && found.length > FIRST && (
         <button type="button" class="btn btn-ghost btn-small" onClick={() => setAll(true)}>
-          Alle {nf.format(found.length)} Farben zeigen
+          {t('Alle {0} Farben zeigen', [nf.format(found.length)])}
         </button>
       )}
     </div>

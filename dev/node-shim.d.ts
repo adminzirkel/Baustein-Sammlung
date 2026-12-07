@@ -4,6 +4,8 @@ declare module 'node:child_process' {
 }
 declare module 'node:fs' {
   export function writeFileSync(path: string, data: Uint8Array | string): void;
+  export function readFileSync(path: string, encoding: 'utf8'): string;
+  export function readdirSync(path: string, opts: { withFileTypes: true }): { name: string; isDirectory(): boolean }[];
   export function mkdtempSync(prefix: string): string;
   export function rmSync(path: string, opts?: { recursive?: boolean; force?: boolean }): void;
 }

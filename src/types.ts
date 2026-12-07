@@ -1,15 +1,16 @@
+import { t } from './i18n';
 // Gemeinsame Datentypen. Alle Datensätze haben eine UUID und Zeitstempel,
 // damit sie später mit einer Online-Datenbank abgeglichen werden können.
 
 export type SetStatus = 'ovp' | 'im-bau' | 'gebaut' | 'zerlegt' | 'ausgestellt' | 'wunsch';
 
 export const STATUS_LABEL: Record<SetStatus, string> = {
-  ovp: 'Originalverpackt',
-  'im-bau': 'Im Bau',
-  gebaut: 'Aufgebaut',
-  zerlegt: 'Zerlegt',
-  ausgestellt: 'Ausgestellt',
-  wunsch: 'Wunschliste',
+  ovp: t('Originalverpackt'),
+  'im-bau': t('Im Bau'),
+  gebaut: t('Aufgebaut'),
+  zerlegt: t('Zerlegt'),
+  ausgestellt: t('Ausgestellt'),
+  wunsch: t('Wunschliste'),
 };
 
 /** Sets auf der Wunschliste gehören (noch) nicht zur Sammlung: keine Steine, nicht in den Zählern. */

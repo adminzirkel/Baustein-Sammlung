@@ -17,6 +17,8 @@ import { renderPageToCanvas, type PDFDocumentProxy, type PDFPageProxy } from './
 import * as pdfjs from 'pdfjs-dist';
 import { digitTemplates, markTemplates } from './templates';
 
+import { t } from '../i18n';
+
 /** Breite beim Suchen der Seiten (schnell) und beim Ausschneiden (genug Details für die Erkennung). */
 const SCAN_WIDTH = 1600;
 const CROP_WIDTH = 2400;
@@ -142,7 +144,7 @@ function toBlob(img: Img): Promise<Blob> {
   c.height = img.height;
   c.getContext('2d')!.putImageData(new ImageData(img.data as Uint8ClampedArray<ArrayBuffer>, img.width, img.height), 0, 0);
   return new Promise((resolve, reject) =>
-    c.toBlob((b) => (b ? resolve(b) : reject(new Error('Bild konnte nicht erzeugt werden'))), 'image/jpeg', 0.9),
+    c.toBlob((b) => (b ? resolve(b) : reject(new Error(t('Bild konnte nicht erzeugt werden')))), 'image/jpeg', 0.9),
   );
 }
 

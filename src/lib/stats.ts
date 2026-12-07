@@ -1,6 +1,7 @@
 // Kennzahlen der Sammlung (reine Rechnung, ohne Oberfläche – damit testbar).
 import { STATUS_LABEL, isOwned, type BrickSet, type Instruction, type SetStatus } from '../types';
 
+import { LOCALE } from '../i18n';
 /** Sehr kleine Sets verzerren die Rangliste „Preis pro Stein“ (Schlüsselanhänger, Polybags). */
 const MIN_PIECES_RANK = 50;
 
@@ -136,7 +137,7 @@ export function computeStats(all: BrickSet[], instructions: Pick<Instruction, 's
       .sort((a, b) => b.pieces! - a.pieces!)
       .slice(0, 3)
       .map((set) => ({ set })),
-    places: [...placeMap.values()].sort((a, b) => b.sets - a.sets || a.place.localeCompare(b.place, 'de', { numeric: true })),
+    places: [...placeMap.values()].sort((a, b) => b.sets - a.sets || a.place.localeCompare(b.place, LOCALE, { numeric: true })),
     wishes: wishes.length,
     wishPriced: wishPriced.length,
     wishSum: sum(wishPriced, (s) => s.wishPrice!),

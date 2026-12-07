@@ -1,6 +1,8 @@
 import { navigate } from '../lib/router';
 import { useMovedTo } from '../lib/site';
 
+import { t } from '../i18n';
+
 /** Hinweis auf der alten Adresse: wie man mit allen Daten zur neuen Adresse umzieht */
 export function MovedBanner() {
   const target = useMovedTo();
@@ -9,19 +11,19 @@ export function MovedBanner() {
   return (
     <div class="info-box moved-banner" role="status">
       <p>
-        <strong>Die App hat eine neue Adresse: {host}</strong>
+        <strong>{t('Die App hat eine neue Adresse: {0}', [host])}</strong>
       </p>
       <ol>
-        <li>Hier eine Sicherung erstellen – damit kommen auch die PDF-Anleitungen mit.</li>
-        <li>Die neue Adresse öffnen, die App dort installieren und mit deinem Online-Konto anmelden.</li>
-        <li>Dort unter Einstellungen → Sicherung die Datei einlesen.</li>
+        <li>{t('Hier eine Sicherung erstellen – damit kommen auch die PDF-Anleitungen mit.')}</li>
+        <li>{t('Die neue Adresse öffnen, die App dort installieren und mit deinem Online-Konto anmelden.')}</li>
+        <li>{t('Dort unter Einstellungen → Sicherung die Datei einlesen.')}</li>
       </ol>
       <div class="btn-row">
         <button class="btn btn-secondary" onClick={() => navigate('/einstellungen')}>
-          Sicherung erstellen
+          {t('Sicherung erstellen')}
         </button>
         <a class="btn btn-primary" href={target} target="_blank" rel="noopener">
-          Neue Adresse öffnen
+          {t('Neue Adresse öffnen')}
         </a>
       </div>
     </div>

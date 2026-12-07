@@ -3,6 +3,8 @@ import type { CustomManufacturer } from '../types';
 import { storePromise } from './db';
 import { useData } from './hooks';
 
+import { t } from '../i18n';
+
 export function customToManufacturer(c: CustomManufacturer): Manufacturer {
   const initials = c.name
     .split(/\s+/)
@@ -18,7 +20,7 @@ export function customToManufacturer(c: CustomManufacturer): Manufacturer {
     website: c.website,
     scale: c.scale,
     dataSource: 'manuell',
-    instructionsNote: 'Eigener Hersteller.',
+    instructionsNote: t('Eigener Hersteller.'),
     instructionsUrl: (n) => `https://www.google.com/search?q=${encodeURIComponent(`${c.name} ${n} Bauanleitung PDF`)}`,
     custom: true,
   };

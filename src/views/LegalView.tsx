@@ -1,7 +1,8 @@
 import { TopBar } from '../components/ui';
-import { imprintDoc, parseInline, privacyDoc, type Block } from '../legal/content';
+import { legalDoc, parseInline, type Block } from '../legal/content';
 import { OPERATOR } from '../legal/operator';
 import { back } from '../lib/router';
+import { LANG } from '../i18n';
 
 function Text({ s }: { s: string }) {
   return (
@@ -39,7 +40,7 @@ function BlockView({ b }: { b: Block }) {
 
 /** Datenschutzerklärung oder Impressum */
 export function LegalView({ kind }: { kind: 'datenschutz' | 'impressum' }) {
-  const doc = kind === 'datenschutz' ? privacyDoc(OPERATOR) : imprintDoc(OPERATOR);
+  const doc = legalDoc(kind, OPERATOR, LANG);
   return (
     <div class="view">
       <TopBar title={doc.title} onBack={() => back('/einstellungen')} />
