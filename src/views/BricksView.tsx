@@ -1,5 +1,5 @@
 // Tab „Steine“: alle Teile aus den Teilelisten der Sets, dazu Bauideen (alternative Modelle).
-import { useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { NoppiTip } from '../components/Help';
 import { BrickStack, Icon, Progress, toast, ToyTitle } from '../components/ui';
 import { pick, useCatalog } from '../lib/catalog';
@@ -12,6 +12,7 @@ import { navigate } from '../lib/router';
 import { nf } from '../lib/util';
 import { isOwned, type AltModel, type BrickSet, type PartsList } from '../types';
 import { BuildFinder } from './BuildFinder';
+import { IDEA_SETS, cachedExtraIdeas, loadExtraIdeas, type ExtraIdeas } from '../lib/builds';
 import { PartsBrowser } from './PartsBrowser';
 import { PhotoPartSearch } from './PhotoPartSearch';
 
@@ -197,22 +198,117 @@ export function BricksView() {
   );
 }
 
+const NO_EXTRA: ExtraIdeas[] = [];
+
+/** Bauideen zu beliebten LEGO-Sets dazunehmen – damit auch Steine anderer Hersteller Ideen bekommen */
+function ExtraIdeasBox({
+  extra,
+  on,
+  setOn,
+  onLoaded,
+}: {
+  extra: ExtraIdeas[] | null;
+  on: boolean;
+  setOn: (v: boolean) => void;
+  onLoaded: (g: ExtraIdeas[]) => void;
+}) {
+  const [run, setRun] = useState<{ done: number; total: number } | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  useEffect(() => () => abortRef.current?.abort(), []);
+  const load = async () => {
+    const { rebrickableKey } = await getSettings();
+    if (!rebrickableKey) return toast('Dafür wird der Rebrickable-Schlüssel benötigt (Einstellungen).');
+    const ac = new AbortController();
+    abortRef.current = ac;
+    setRun({ done: 0, total: IDEA_SETS.length });
+    try {
+      const g = await loadExtraIdeas(await storePromise, rebrickableKey, (done, total) => setRun({ done, total }), ac.signal);
+      if (g.length) {
+        onLoaded(g);
+        setOn(true);
+      } else if (!ac.signal.aborted) toast('Rebrickable hat gerade keine Bauideen geliefert – später noch mal versuchen.');
+    } catch (e) {
+      toast((e as Error).message);
+    } finally {
+      abortRef.current = null;
+      setRun(null);
+    }
+  };
+  const count = extra?.reduce((n, g) => n + g.alts.length, 0) ?? 0;
+  if (extra?.length) {
+    return (
+      <label class="check-row extra-row">
+        <input type="checkbox" checked={on} onChange={(e) => setOn((e.target as HTMLInputElement).checked)} />
+        <span>
+          Auch Bauideen zu <strong>beliebten LEGO-Sets</strong> prüfen
+          <small class="muted"> – {nf.format(count)} Ideen zu Classic-Kisten und Creator 3-in-1, gebaut aus deinen Steinen</small>
+        </span>
+      </label>
+    );
+  }
+  return (
+    <div class="info-box load-box">
+      {run ? (
+        <>
+          <p>
+            <strong>
+              Hole Bauideen … {run.done} von {run.total}
+            </strong>
+          </p>
+          <Progress value={run.done} max={run.total || 1} />
+          <button class="btn btn-ghost btn-small" onClick={() => abortRef.current?.abort()}>
+            Anhalten
+          </button>
+        </>
+      ) : (
+        <>
+          <p>
+            <strong>Mehr Bauideen</strong>
+            <br />
+            <span class="muted small">
+              Für LEGO-Classic-Kisten und Creator-3-in-1-Sets gibt es viele Modelle aus Grundsteinen. Ich prüfe sie gegen deine Steine –
+              auch gegen Steine von BlueBrixx &amp; Co. Dauert etwa 15 Sekunden.
+            </span>
+          </p>
+          <button class="btn btn-secondary" onClick={load}>
+            <Icon name="bulb" size={18} /> Ideen holen
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
 function Ideas({ lists, sets, freeOnly }: { lists: PartsList[]; sets: Map<string, BrickSet>; freeOnly: boolean }) {
+  const [extra, setExtra] = useState<ExtraIdeas[] | null>(null);
+  const [extraOn, setExtraOn] = useState(true);
+  useEffect(() => {
+    let alive = true;
+    storePromise.then(cachedExtraIdeas).then((v) => alive && setExtra(v?.groups ?? []));
+    return () => {
+      alive = false;
+    };
+  }, []);
   const groups = lists
     .map((l) => ({ set: sets.get(l.setId)!, alts: l.alternates ?? [] }))
     .filter((g) => g.set && g.alts.length)
     .sort((a, b) => b.alts.length - a.alts.length);
-  if (!groups.length) {
-    return <p class="muted">Für diese Sets kennt Rebrickable keine alternativen Modelle.</p>;
-  }
+  if (!lists.length || extra === null) return null;
+  const useExtra = extraOn && extra.length > 0;
   return (
     <div class="ideas">
-      <BuildFinder lists={lists} sets={sets} freeOnly={freeOnly} />
-      <h3 class="section-title">Alle Bauideen je Set</h3>
-      <p class="muted small">
-        Alternative Modelle, die sich (fast) nur aus den Teilen eines Sets bauen lassen. Die Anleitungen gibt es bei Rebrickable – manche
-        kostenlos, manche gegen Gebühr der Designer.
-      </p>
+      <ExtraIdeasBox extra={extra} on={extraOn} setOn={setExtraOn} onLoaded={setExtra} />
+      {(groups.length > 0 || useExtra) && <BuildFinder lists={lists} sets={sets} freeOnly={freeOnly} extra={useExtra ? extra : NO_EXTRA} />}
+      {!groups.length && !useExtra && (
+        <p class="muted">Für diese Sets kennt Rebrickable keine alternativen Modelle – hol dir oben Ideen zu beliebten LEGO-Sets.</p>
+      )}
+      {groups.length > 0 && <h3 class="section-title">Alle Bauideen je Set</h3>}
+      {groups.length > 0 && (
+        <p class="muted small">
+          Alternative Modelle, die sich (fast) nur aus den Teilen eines Sets bauen lassen. Die Anleitungen gibt es bei Rebrickable – manche
+          kostenlos, manche gegen Gebühr der Designer.
+        </p>
+      )}
       {groups.map((g) => (
         <section class="idea-group">
           <h3 class="section-title">

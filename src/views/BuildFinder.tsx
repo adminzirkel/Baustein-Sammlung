@@ -10,8 +10,10 @@ import {
   loadMocParts,
   missingCsv,
   missingText,
+  IDEA_SETS,
   type BuildCheck,
   type Candidate,
+  type ExtraIdeas,
 } from '../lib/builds';
 import { getSettings, storePromise } from '../lib/db';
 import { colorName } from '../lib/parts';
@@ -30,9 +32,20 @@ interface Result {
   r: BuildCheck;
 }
 
-export function BuildFinder({ lists, sets, freeOnly }: { lists: PartsList[]; sets: Map<string, BrickSet>; freeOnly: boolean }) {
+export function BuildFinder({
+  lists,
+  sets,
+  freeOnly,
+  extra = [],
+}: {
+  lists: PartsList[];
+  sets: Map<string, BrickSet>;
+  freeOnly: boolean;
+  /** Bauideen zu beliebten LEGO-Sets, die du nicht hast */
+  extra?: ExtraIdeas[];
+}) {
   const { pool, total } = useMemo(() => buildPool(lists), [lists]);
-  const cands = useMemo(() => buildCandidates(lists, total), [lists, total]);
+  const cands = useMemo(() => buildCandidates(lists, total, extra), [lists, total, extra]);
   const candKey = cands.map((c) => c.setNum).join(',');
   const [cache, setCache] = useState<Map<string, PartLot[] | null> | null>(null);
   const [run, setRun] = useState<{ done: number; total: number; current?: string } | null>(null);
@@ -236,6 +249,13 @@ function BuildItem({ x, sets }: { x: Result; sets: Map<string, BrickSet> }) {
       </button>
       {open && (
         <div class="build-body">
+          {c.via && (
+            <p class="small muted">
+              Bauidee zum LEGO-Set {c.via.replace(/-1$/, '')}
+              {IDEA_SETS.find((x) => x.setNum === c.via) ? ` (${IDEA_SETS.find((x) => x.setNum === c.via)!.name})` : ''} – gebaut wird aus
+              deinen Steinen.
+            </p>
+          )}
           <p class="small">
             <strong>Steine aus:</strong>{' '}
             {r.fromSets.map((f, i) => (

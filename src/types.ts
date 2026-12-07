@@ -210,11 +210,14 @@ export interface Settings {
   rebrickableKey?: string;
   unifyBackground: boolean;
   skipInfoPages: boolean;
+  /** im Querformat zwei Schritte nebeneinander, wenn beide groß genug bleiben */
+  twoUp: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   unifyBackground: true,
   skipInfoPages: false,
+  twoUp: true,
 };
 
 export interface FlatStep extends Step {

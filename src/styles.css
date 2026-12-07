@@ -3965,14 +3965,14 @@ body {
   gap: 8px;
   margin: 0 0 8px;
 }
-.miss-list {
+.fehl-list {
   list-style: none;
   margin: 0 0 12px;
   padding: 0;
   display: grid;
   gap: 8px;
 }
-.miss-list li {
+.fehl-list li {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -3981,13 +3981,13 @@ body {
   border-radius: 12px;
   background: var(--surface);
 }
-.miss-text {
+.fehl-text {
   flex: 1;
   min-width: 0;
   display: grid;
   gap: 2px;
 }
-.miss-text strong {
+.fehl-text strong {
   font-size: 14px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4143,4 +4143,20 @@ label.btn.disabled {
 .photo-search-head .part-color {
   display: flex;
   font-size: 15px;
+}
+.extra-row {
+  margin: 0 0 12px;
+}
+
+/* Querformat: zwei Schritte nebeneinander */
+.holder-pair {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+}
+/* Platzhalter ohne Bild: im Dunkelmodus kein weißes Feld */
+.build-head > .alt-noimg,
+.reader-alt .alt-noimg {
+  background: var(--surface-2);
 }

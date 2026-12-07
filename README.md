@@ -7,7 +7,7 @@ Schritt angezeigt, ohne durch die PDF zu scrollen.
 App: <https://adminzirkel.github.io/Baustein-Sammlung/> (im Browser öffnen, dann „Zum
 Startbildschirm hinzufügen“ bzw. „App installieren“).
 
-## Funktionen (Version 0.14)
+## Funktionen (Version 0.15)
 
 - **Spielzeugladen-Optik**: Markise und Ladenschild auf der Startseite, die Sets stehen als bunte
   Schachteln in Regalen (ein Regal pro Hersteller, zur Seite wischbar), der Zustand hängt als
@@ -107,6 +107,11 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
   Steine kommen, die Fehlliste mit Bild und Farbe (auch, ob ein Teil in anderer Farbe da ist),
   zum Kopieren oder als CSV für Rebrickable. Die Teilelisten der Bauideen werden einmal geladen
   und auf dem Gerät gespeichert.
+- **Mehr Bauideen** (auch ohne LEGO-Set, z. B. nur BlueBrixx oder Steine aus PDF-Teilelisten):
+  „Ideen holen“ lädt einmal die Bauideen zu zehn beliebten LEGO-Classic-Kisten und
+  Creator-3-in-1-Sets von Rebrickable (ein halbes Jahr auf dem Gerät gemerkt). Sie werden wie oben
+  gegen die eigenen Steine geprüft; zu große Modelle fallen weg, und bei jeder Idee steht, zu
+  welchem LEGO-Set sie gehört. Abschaltbar.
 - **Teilen → Baustein-Sammlung** (Android, installierte App): heruntergeladene PDF an die App
   teilen, Set antippen (passendes Set wird anhand der Nummer im Dateinamen vorgeschlagen),
   die Schritterkennung startet automatisch. Mehrere PDFs nacheinander möglich.
@@ -122,7 +127,8 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
 - **Schritt-Ansicht**: ein Schritt pro Bildschirm; rechts tippen = weiter, links = zurück,
   Wischen, Zoomen mit zwei Fingern oder Doppeltipp, Bildschirm bleibt an, Fortschritt wird
   gespeichert, einheitlich weißer Hintergrund, Infoseiten ausblendbar, Sprung zu Schrittnummer,
-  „Von vorn beginnen“.
+  „Von vorn beginnen“. Im Querformat (Tablet, PC, Handy quer) stehen zwei Schritte nebeneinander,
+  wenn keiner dadurch deutlich kleiner wird; geblättert wird dann um zwei. Abschaltbar im Menü.
 - **Korrekturmodus**: erkannte Bereiche pro Seite prüfen, löschen, neu aufziehen, Seiten ausblenden.
 - **Offline**: Alle Daten (inkl. PDFs) liegen lokal im Browser (IndexedDB); die App ist installierbar.
 - **Online-Konto (optional)**: Abgleich zwischen Handy und PC über Supabase (Frankfurt).
@@ -181,7 +187,7 @@ aus den öffentlichen Downloads von Rebrickable (colors.csv, part_categories.csv
 | `src/lib/barcode.ts`, `src/components/BarcodeScanner.tsx` | Strichcode prüfen (EAN/UPC), Kamera-Scanner mit Eingabe von Hand |
 | `src/lib/backup.ts`, `src/lib/zip.ts` | Sicherung erstellen und einspielen; kleines ZIP-Modul (ZIP64, ohne Fremdbibliothek) |
 | `src/lib/rebrickable.ts`, `src/lib/parts.ts` | Set-Daten, Teilelisten, Bauideen; Steine-Übersicht |
-| `src/lib/builds.ts`, `src/views/BuildFinder.tsx` | Bauvorschläge aus mehreren Sets mit Fehlliste |
+| `src/lib/builds.ts`, `src/views/BuildFinder.tsx` | Bauvorschläge aus mehreren Sets mit Fehlliste, „Mehr Bauideen“ zu beliebten LEGO-Sets |
 | `src/lib/stats.ts`, `src/views/StatsView.tsx` | Statistik der Sammlung |
 | `src/lib/missing.ts`, `src/views/SetMissing.tsx` | Fehlteile notieren, abziehen, als CSV/Text ausgeben |
 | `src/views/BuildDiary.tsx` | Bau-Tagebuch: Bauzeit, Fertig-Datum, Fortschrittsfotos |

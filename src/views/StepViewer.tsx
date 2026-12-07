@@ -31,6 +31,8 @@ export function StepViewer({ id }: { id: string }) {
   /** nächster Teil einer mehrteiligen Anleitung */
   const [nextIns, setNextIns] = useState<Instruction | null>(null);
   const [set, setSet] = useState<BrickSet | null>(null);
+  /** Index, für den gerade zwei Schritte nebeneinander zu sehen sind (-1: einer) */
+  const [pairAt, setPairAt] = useState(-1);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const holderRef = useRef<HTMLDivElement>(null);
@@ -117,40 +119,61 @@ export function StepViewer({ id }: { id: string }) {
     if (holderRef.current) holderRef.current.style.transform = `translate(${z.tx}px, ${z.ty}px) scale(${z.s})`;
   }, []);
 
-  // --- Schritt rendern ---
+  // --- Schritt rendern (im Querformat zwei nebeneinander, wenn beide groß genug bleiben) ---
+  const wide = !!settings?.twoUp && stageSize.w >= 700 && stageSize.w >= stageSize.h * 1.2;
+  const second = wide ? steps[Math.min(index, steps.length - 1) + 1] : undefined;
   useEffect(() => {
     if (!renderer || !step || !ins || !settings || stageSize.w === 0) return;
     let alive = true;
     const dpr = Math.min(3, window.devicePixelRatio || 1);
+    const m = 8; // Rand rund um den Schritt
     const pageBg = (p: number) => (settings.unifyBackground ? ins.pages[p]?.bg : undefined);
-    const jobFor = async (st: FlatStep) => {
+    const jobFor = async (st: FlatStep, cellW: number) => {
       const size = await renderer.pageSize(st.page);
       const aspect = (st.rect.w * size.w) / (st.rect.h * size.h);
-      const m = 8; // Rand rund um den Schritt
-      const fitW = Math.max(50, Math.min(stageSize.w - 2 * m, (stageSize.h - 2 * m) * aspect));
+      const fitW = Math.max(50, Math.min(cellW - 2 * m, (stageSize.h - 2 * m) * aspect));
       return {
         job: { page: st.page, rect: st.rect, width: Math.min(3600, Math.round(fitW * dpr * 1.6)), unifyBg: pageBg(st.page) },
         fitW,
         fitH: fitW / aspect,
       };
     };
+    /** zwei Schritte nur, wenn keiner dadurch deutlich kleiner wird als allein */
+    const layout = async () => {
+      const one = await jobFor(step, stageSize.w);
+      if (!second) return [one];
+      const half = stageSize.w / 2;
+      const [a, b, bAlone] = await Promise.all([jobFor(step, half), jobFor(second, half), jobFor(second, stageSize.w)]);
+      return a.fitW >= one.fitW * 0.75 && b.fitW >= bAlone.fitW * 0.75 ? [a, b] : [one];
+    };
     (async () => {
       setBusy(true);
       try {
-        const { job, fitW, fitH } = await jobFor(step);
-        const canvas = await renderer.render(job);
+        const parts = await layout();
+        const canvases = await Promise.all(parts.map((p) => renderer.render(p.job)));
         if (!alive || !holderRef.current) return;
-        fitRef.current = { w: fitW, h: fitH };
-        canvas.style.width = fitW + 'px';
-        canvas.style.height = fitH + 'px';
-        canvas.className = 'step-canvas';
-        holderRef.current.replaceChildren(canvas);
+        const gap = 2 * m;
+        fitRef.current = {
+          w: parts.reduce((n, p) => n + p.fitW, 0) + gap * (parts.length - 1),
+          h: Math.max(...parts.map((p) => p.fitH)),
+        };
+        canvases.forEach((canvas, i) => {
+          canvas.style.width = parts[i].fitW + 'px';
+          canvas.style.height = parts[i].fitH + 'px';
+          canvas.className = 'step-canvas';
+        });
+        holderRef.current.classList.toggle('holder-pair', parts.length > 1);
+        holderRef.current.replaceChildren(...canvases);
         applyZoom(NO_ZOOM);
+        setPairAt(parts.length > 1 ? index : -1);
         setBusy(false);
         // Nachbarschritte vorbereiten
-        for (const n of [index + 1, index + 2, index - 1]) {
-          const s = steps[n];
-          if (s) jobFor(s).then(({ job: j }) => renderer.render(j)).catch(() => undefined);
+        const n = parts.length;
+        const cellW = n > 1 ? stageSize.w / 2 : stageSize.w;
+        const ahead = n > 1 ? [index + 2, index + 3, index - 2, index - 1] : [index + 1, index + 2, index - 1];
+        for (const k of ahead) {
+          const s = steps[k];
+          if (s) jobFor(s, cellW).then(({ job: j }) => renderer.render(j)).catch(() => undefined);
         }
       } catch (e) {
         if (alive) {
@@ -163,7 +186,7 @@ export function StepViewer({ id }: { id: string }) {
     return () => {
       alive = false;
     };
-  }, [renderer, step, stageSize, settings?.unifyBackground]);
+  }, [renderer, step, second, stageSize, settings?.unifyBackground]);
 
   // --- Bauzeit: zählt, solange die Anleitung sichtbar ist; lange Pausen nur bis IDLE_CAP ---
   const timeRef = useRef({ last: 0, pending: 0 });
@@ -228,9 +251,11 @@ export function StepViewer({ id }: { id: string }) {
     return () => clearTimeout(t);
   }, [step]);
 
+  // bei zwei Schritten nebeneinander immer um zwei weiterblättern
+  const span = pairAt === index && index + 1 < steps.length ? 2 : 1;
   const go = useCallback(
-    (delta: number) => setIndex((i) => Math.max(0, Math.min(steps.length - 1, i + delta))),
-    [steps.length],
+    (delta: number) => setIndex((i) => Math.max(0, Math.min(steps.length - 1, i + delta * span))),
+    [steps.length, span],
   );
 
   // --- Tastatur ---
@@ -346,7 +371,7 @@ export function StepViewer({ id }: { id: string }) {
   };
 
   // Am Ende eines Teils: Hinweis auf den nächsten Teil, am Ende der ganzen Anleitung: „Fertig!“
-  const atEnd = steps.length > 0 && index >= steps.length - 1;
+  const atEnd = steps.length > 0 && index + span - 1 >= steps.length - 1;
   const forward = () => {
     if (atEnd && nextIns) toast(`Das war der letzte Schritt von „${ins?.title}“. Unten geht es weiter mit „${nextIns.title}“.`);
     else if (atEnd) toast('Das war der letzte Schritt. Unten rechts auf „Fertig!“ tippen.');
@@ -428,13 +453,15 @@ export function StepViewer({ id }: { id: string }) {
     );
   }
 
-  const label = !step
-    ? ''
-    : ins?.pageMode || step.kind === 'page'
-      ? `Seite ${step.page + 1}`
-      : step.label != null
-        ? `Schritt ${step.label}`
-        : `Schritt`;
+  const labelOf = (st: FlatStep) => (ins?.pageMode || st.kind === 'page' ? `Seite ${st.page + 1}` : st.label != null ? `Schritt ${st.label}` : 'Schritt');
+  const pairLabel = (a: FlatStep, b: FlatStep) => {
+    if (ins?.pageMode || (a.kind === 'page' && b.kind === 'page')) return `Seiten ${a.page + 1}–${b.page + 1}`;
+    if (a.kind === 'step' && b.kind === 'step' && a.label != null && b.label != null)
+      return a.label === b.label ? `Schritt ${a.label}` : `Schritte ${a.label}–${b.label}`;
+    return `${labelOf(a)} + ${labelOf(b)}`;
+  };
+  const pairStep = span > 1 ? steps[index + 1] : undefined;
+  const label = !step ? '' : pairStep ? pairLabel(step, pairStep) : labelOf(step);
 
   return (
     <div class={'viewer' + (chrome ? '' : ' viewer-bare')}>
@@ -480,7 +507,7 @@ export function StepViewer({ id }: { id: string }) {
             aria-label="Position in der Anleitung"
           />
           <small>
-            {steps.length ? index + 1 : 0} / {steps.length}
+            {steps.length ? (span > 1 ? `${index + 1}–${index + 2}` : index + 1) : 0} / {steps.length}
           </small>
         </div>
         {atEnd && nextIns ? (
@@ -494,7 +521,7 @@ export function StepViewer({ id }: { id: string }) {
             <span>Fertig!</span>
           </button>
         ) : (
-          <button class="nav-btn nav-next" onClick={() => go(1)} disabled={index >= steps.length - 1} aria-label="Nächster Schritt">
+          <button class="nav-btn nav-next" onClick={() => go(1)} disabled={atEnd} aria-label="Nächster Schritt">
             <Icon name="next" size={28} />
           </button>
         )}
@@ -523,6 +550,12 @@ export function StepViewer({ id }: { id: string }) {
                 hint="Deckblatt, Teilelisten und Werbung ausblenden"
                 checked={settings.skipInfoPages}
                 onChange={(v) => updateSettings({ skipInfoPages: v })}
+              />
+              <Toggle
+                label="Zwei Schritte nebeneinander"
+                hint="Im Querformat auf Tablet und PC, wenn beide groß genug bleiben"
+                checked={settings.twoUp}
+                onChange={(v) => updateSettings({ twoUp: v })}
               />
             </>
           )}

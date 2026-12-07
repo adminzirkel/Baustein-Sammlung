@@ -88,6 +88,23 @@ async function main() {
   const cands = buildCandidates([A, B], total);
   check(cands.map((c) => c.setNum).join(',') === 'MOC-1,MOC-3', 'doppelte Idee zusammengefasst und vorn, zu große Riesenburg fällt weg');
   check(cands[0].from.join(',') === 'A,B', 'Idee kennt beide Sets, zu denen sie gehört');
+  const alt = (setNum: string, pieces: number) => ({ setNum, name: setNum, pieces });
+  const extra = [
+    { setNum: '10698-1', alts: [alt('MOC-1', 20), alt('X-groß', 999), alt('X-klein', 5), alt('X-mittel', 25)] },
+    { setNum: '11717-1', alts: [alt('X-mittel', 25), alt('X-null', 0)] },
+  ];
+  const withExtra = buildCandidates([A, B], total, extra);
+  check(
+    withExtra.map((c) => c.setNum).join(',') === 'MOC-1,MOC-3,X-klein,X-mittel',
+    `fremde Ideen hinten, ohne Doppelte und zu große; mehr Teile als vorhanden zuletzt (${withExtra.map((c) => c.setNum).join(',')})`,
+  );
+  check(withExtra[2].via === '10698-1' && withExtra[2].from.length === 0 && !withExtra[0].via, 'fremde Idee merkt sich das LEGO-Set');
+  check(
+    buildCandidates([], 30, extra)
+      .map((c) => c.setNum)
+      .join(',') === 'X-mittel,MOC-1,X-klein',
+    'auch ganz ohne eigene Bauideen',
+  );
 
   console.log('4. Teilelisten laden und merken');
   const store = memoryStore();

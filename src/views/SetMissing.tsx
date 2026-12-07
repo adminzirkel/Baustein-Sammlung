@@ -110,11 +110,11 @@ export function MissingSection({ set }: { set: BrickSet }) {
     <section class="section">
       <h3 class="section-title">Fehlteile{total ? ` (${nf.format(total)})` : ''}</h3>
       {missing.length ? (
-        <ul class="miss-list">
+        <ul class="fehl-list">
           {missing.map((m) => (
             <li>
               <PartImg lot={m} size={44} />
-              <span class="miss-text">
+              <span class="fehl-text">
                 <strong>{m.name}</strong>
                 <small class="part-color">
                   <Swatch rgb={m.rgb} size={12} />

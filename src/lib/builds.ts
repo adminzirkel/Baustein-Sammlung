@@ -3,7 +3,7 @@
 import type { AltModel, PartLot, PartsList } from '../types';
 import type { Store } from './db';
 import { basePart } from './partnum';
-import { RebrickableError, fetchMocParts } from './rebrickable';
+import { RebrickableError, fetchAlternates, fetchMocParts } from './rebrickable';
 
 /** Steine eines Teils in einer Farbe, die zum Bauen bereitliegen (inklusive Ersatzteile), mit Herkunft */
 export interface PoolLot {
@@ -120,10 +120,22 @@ export function checkBuild(moc: PartLot[], pool: Pool): BuildCheck {
 export interface Candidate extends AltModel {
   /** Sets, zu denen Rebrickable diese Bauidee vorschlägt */
   from: string[];
+  /** Bauidee zu einem LEGO-Set, das du nicht hast (z. B. Classic-Kiste) – Setnummer */
+  via?: string;
 }
 
-/** Bauideen der gewählten Sets; zu große Modelle (mehr als ein Viertel über den vorhandenen Steinen) fallen weg. */
-export function buildCandidates(lists: PartsList[], poolTotal: number): Candidate[] {
+/** Bauideen-Sammlung zu einem fremden LEGO-Set */
+export interface ExtraIdeas {
+  setNum: string;
+  alts: AltModel[];
+}
+
+/** Höchstens so viele fremde Bauideen prüfen (die Liste soll überschaubar bleiben) */
+export const MAX_EXTRA = 150;
+
+/** Bauideen der gewählten Sets; zu große Modelle (mehr als ein Viertel über den vorhandenen Steinen) fallen weg.
+ *  Dazu auf Wunsch Ideen zu fremden LEGO-Sets – für Steine anderer Hersteller oder lose Steine. */
+export function buildCandidates(lists: PartsList[], poolTotal: number, extra: ExtraIdeas[] = []): Candidate[] {
   const map = new Map<string, Candidate>();
   for (const list of lists) {
     for (const a of list.alternates ?? []) {
@@ -132,9 +144,61 @@ export function buildCandidates(lists: PartsList[], poolTotal: number): Candidat
       if (!c.from.includes(list.setId)) c.from.push(list.setId);
     }
   }
-  return [...map.values()]
-    .filter((c) => c.pieces > 0 && c.pieces <= poolTotal * 1.25)
-    .sort((a, b) => b.from.length - a.from.length || b.pieces - a.pieces);
+  const fits = (c: AltModel) => c.pieces > 0 && c.pieces <= poolTotal * 1.25;
+  const own = [...map.values()].filter(fits).sort((a, b) => b.from.length - a.from.length || b.pieces - a.pieces);
+  const others = new Map<string, Candidate>();
+  for (const g of extra) {
+    for (const a of g.alts)
+      if (!map.has(a.setNum) && !others.has(a.setNum) && fits(a)) others.set(a.setNum, { ...a, from: [], via: g.setNum });
+  }
+  // größere Modelle zuerst, aber nicht über den vorhandenen Steinen
+  const rest = [...others.values()]
+    .sort((a, b) => Number(a.pieces > poolTotal) - Number(b.pieces > poolTotal) || b.pieces - a.pieces)
+    .slice(0, MAX_EXTRA);
+  return [...own, ...rest];
+}
+
+/** Beliebte LEGO-Sets mit vielen Bauideen aus Grundsteinen (Classic-Kisten, Creator 3-in-1) */
+export const IDEA_SETS: { setNum: string; name: string }[] = [
+  { setNum: '10698-1', name: 'Classic Große Bausteine-Box' },
+  { setNum: '10696-1', name: 'Classic Mittelgroße Bausteine-Box' },
+  { setNum: '10717-1', name: 'Classic Extra großes Set mit Bausteinen' },
+  { setNum: '11717-1', name: 'Classic Kreativ-Bauset mit Steinen und Platten' },
+  { setNum: '10713-1', name: 'Classic Bausteine-Koffer' },
+  { setNum: '11001-1', name: 'Classic Bausteine-Set' },
+  { setNum: '31120-1', name: 'Creator Mittelalterliche Burg' },
+  { setNum: '31109-1', name: 'Creator Piratenschiff' },
+  { setNum: '31141-1', name: 'Creator Hauptstraße' },
+  { setNum: '31139-1', name: 'Creator Gemütliches Haus' },
+];
+const EXTRA_KEY = 'extra-ideas';
+
+export async function cachedExtraIdeas(store: Store): Promise<{ groups: ExtraIdeas[]; at: number } | undefined> {
+  const v = (await store.kv.get(EXTRA_KEY))?.value as { groups: ExtraIdeas[]; at: number } | undefined;
+  return v && Array.isArray(v.groups) && Date.now() - v.at < MAX_AGE_MS ? v : undefined;
+}
+
+/** Bauideen der beliebten Sets laden und auf dem Gerät merken (etwa eine Abfrage pro Sekunde). */
+export async function loadExtraIdeas(
+  store: Store,
+  key: string,
+  onProgress: (done: number, total: number) => void,
+  signal?: AbortSignal,
+): Promise<ExtraIdeas[]> {
+  const groups: ExtraIdeas[] = [];
+  for (let i = 0; i < IDEA_SETS.length; i++) {
+    if (signal?.aborted) break;
+    onProgress(i, IDEA_SETS.length);
+    try {
+      const alts = await fetchAlternates(IDEA_SETS[i].setNum, key);
+      if (alts.length) groups.push({ setNum: IDEA_SETS[i].setNum, alts });
+    } catch (e) {
+      if (e instanceof RebrickableError && /ungültig/.test(e.message)) throw e;
+    }
+  }
+  onProgress(IDEA_SETS.length, IDEA_SETS.length);
+  if (groups.length && !signal?.aborted) await store.kv.put({ id: EXTRA_KEY, value: { groups, at: Date.now() } });
+  return groups;
 }
 
 // --- Teilelisten der Bauideen (nur auf diesem Gerät gespeichert) ---
