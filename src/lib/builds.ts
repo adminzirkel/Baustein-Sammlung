@@ -2,6 +2,7 @@
 // mehrerer Sets zusammen bauen – und welche Teile fehlen dafür?
 import type { AltModel, PartLot, PartsList } from '../types';
 import type { Store } from './db';
+import { basePart } from './partnum';
 import { RebrickableError, fetchMocParts } from './rebrickable';
 
 /** Steine eines Teils in einer Farbe, die zum Bauen bereitliegen (inklusive Ersatzteile), mit Herkunft */
@@ -12,7 +13,7 @@ export interface PoolLot {
 }
 export type Pool = Map<string, PoolLot>;
 
-const lotKey = (part: string, colorId: number) => `${part}|${colorId}`;
+const lotKey = (part: string, colorId: number) => `${basePart(part)}|${colorId}`;
 
 /** Alle Steine der gewählten Sets zusammenlegen. */
 export function buildPool(lists: PartsList[]): { pool: Pool; total: number } {
@@ -94,15 +95,15 @@ export function checkBuild(moc: PartLot[], pool: Pool): BuildCheck {
   const byPart = new Map<string, number>();
   for (const [k, p] of pool) {
     const rest = left.get(k)?.qty ?? p.qty;
-    if (rest > 0) byPart.set(p.lot.part, (byPart.get(p.lot.part) ?? 0) + rest);
+    if (rest > 0) byPart.set(basePart(p.lot.part), (byPart.get(basePart(p.lot.part)) ?? 0) + rest);
   }
   let otherColor = 0;
   for (const m of missing) {
-    const avail = byPart.get(m.part) ?? 0;
+    const avail = byPart.get(basePart(m.part)) ?? 0;
     const n = Math.min(avail, m.qty);
     if (!n) continue;
     m.otherColor = n;
-    byPart.set(m.part, avail - n);
+    byPart.set(basePart(m.part), avail - n);
     otherColor += n;
   }
   missing.sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name));

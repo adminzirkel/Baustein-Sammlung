@@ -196,6 +196,10 @@ export function SettingsView() {
             du.
           </li>
           <li>
+            „Teileliste aus der Anleitung lesen“ untersucht die Seiten auf dem Gerät. Nur die kleinen Bilder einzelner Teile gehen – nach
+            deiner Zustimmung – an den Bilderkennungsdienst Brickognize, nie Seiten oder die PDF.
+          </li>
+          <li>
             Der Rebrickable-Schlüssel wird nur an rebrickable.com gesendet. Mit Online-Konto wird er wie deine Sets in deiner Datenbank
             abgeglichen, damit er auf allen Geräten da ist.
           </li>

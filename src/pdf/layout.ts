@@ -341,13 +341,13 @@ export interface DigitTemplate {
   v: Float32Array;
 }
 
-interface Comp extends Box {
+export interface Comp extends Box {
   id: number;
   n: number;
 }
 
 /** Zusammenhängende Flächen in einer Maske (8er-Nachbarschaft). */
-function components(mask: Uint8Array, W: number, H: number): { labels: Int32Array; comps: Comp[] } {
+export function components(mask: Uint8Array, W: number, H: number): { labels: Int32Array; comps: Comp[] } {
   const labels = new Int32Array(W * H);
   const parent: number[] = [0];
   const find = (a: number) => {
@@ -424,7 +424,7 @@ export function glyphVector(
   return v;
 }
 
-function matchDigit(v: Float32Array, ar: number, templates: DigitTemplate[]): { digit: number; score: number } {
+export function matchDigit(v: Float32Array, ar: number, templates: DigitTemplate[]): { digit: number; score: number } {
   let best = { digit: -1, score: -Infinity };
   for (const t of templates) {
     let mn = 0, mx = 0;

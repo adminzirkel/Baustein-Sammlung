@@ -2,6 +2,8 @@
 import type { Manufacturer } from '../data/manufacturers';
 import type { AltModel, BrickSet, PartLot, PartsList, SetStatus } from '../types';
 import { getSettings, notifyChange, storePromise } from './db';
+import { basePart } from './partnum';
+import staticCats from '../data/rb-categories.json';
 import { RebrickableError, fetchAlternates, fetchCategories, fetchSetParts, toSetNum } from './rebrickable';
 
 /** Für welche Sets es automatische Teilelisten gibt (Rebrickable kennt LEGO und Duplo). */
@@ -89,6 +91,8 @@ export async function loadMissingParts(
 
 // --- Zusammenfassung ---
 
+export { basePart };
+
 export interface MergedLot extends PartLot {
   /** In welchen Sets der Posten steckt und wie oft */
   sets: { setId: string; qty: number }[];
@@ -112,7 +116,7 @@ export function mergeInventory(lists: PartsList[], setIds?: Set<string>): Invent
     setCount++;
     for (const lot of list.lots) {
       if (lot.qty <= 0) continue;
-      const id = `${lot.part}|${lot.colorId}`;
+      const id = `${basePart(lot.part)}|${lot.colorId}`;
       let m = map.get(id);
       if (!m) {
         m = { ...lot, qty: 0, spare: undefined, sets: [] };
@@ -166,19 +170,21 @@ export function topColors(
 // --- Kategorien (pro Gerät zwischengespeichert, nicht abgeglichen) ---
 const CAT_KEY = 'rb-categories';
 const CAT_MAX_AGE = 30 * 24 * 3600 * 1000;
+/** Kategorien aus dem öffentlichen Rebrickable-Download, falls kein Schlüssel da ist */
+const STATIC_CATS = staticCats as Record<number, string>;
 
 export async function getCategories(): Promise<Record<number, string>> {
   const s = await storePromise;
   const row = (await s.kv.get(CAT_KEY))?.value as { at: number; map: Record<number, string> } | undefined;
   if (row && Date.now() - row.at < CAT_MAX_AGE) return row.map;
   const { rebrickableKey } = await getSettings();
-  if (!rebrickableKey) return row?.map ?? {};
+  if (!rebrickableKey) return row?.map ?? STATIC_CATS;
   try {
     const map = await fetchCategories(rebrickableKey);
     await s.kv.put({ id: CAT_KEY, value: { at: Date.now(), map } });
     return map;
   } catch {
-    return row?.map ?? {};
+    return row?.map ?? STATIC_CATS;
   }
 }
 
@@ -206,6 +212,11 @@ const CAT_DE: Record<string, string> = {
   'Minifig Lower Body': 'Minifiguren-Beine',
   'Minifig Headwear': 'Minifiguren-Kopfbedeckung',
   Plants: 'Pflanzen',
+  'Plants & Trees': 'Pflanzen & Bäume',
+  'Plates Wedged': 'Keilplatten',
+  Minifigs: 'Minifiguren',
+  'Windscreens and Fuselage': 'Windschutzscheiben',
+  'Technic Special': 'Technic-Sonderteile',
   'Hinges, Arms and Turntables': 'Scharniere & Drehteller',
   Wheels: 'Räder',
   'Wheels and Tyres': 'Räder & Reifen',
@@ -292,5 +303,22 @@ const COLOR_DE: Record<string, string> = {
   'Trans-Orange': 'Transparent Orange',
   'Trans-Green': 'Transparent Grün',
   'Trans-Neon Green': 'Transparent Neongrün',
+  'Trans-Brown': 'Transparent Braun',
+  'Trans-Medium Blue': 'Transparent Mittelblau',
+  'Trans-Dark Pink': 'Transparent Pink',
+  'Trans-Purple': 'Transparent Lila',
+  'Light Aqua': 'Hell-Aqua',
+  Coral: 'Koralle',
+  'Dark Turquoise': 'Dunkeltürkis',
+  'Medium Green': 'Mittelgrün',
+  'Light Yellow': 'Hellgelb (alt)',
+  'Yellowish Green': 'Gelbgrün',
+  'Dark Nougat': 'Dunkel-Nougat',
+  'Pearl Dark Gray': 'Perl-Dunkelgrau',
+  'Very Light Bluish Gray': 'Sehr Hellgrau',
+  'Royal Blue': 'Königsblau',
+  'Glow In Dark White': 'Leuchtweiß',
+  Aqua: 'Aqua',
+  'Bright Light Blue': 'Hellblau',
 };
 export const colorName = (en: string) => COLOR_DE[en] ?? en;

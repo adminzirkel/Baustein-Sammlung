@@ -51,7 +51,7 @@ export function BricksView() {
   const withList = new Set(current.map((l) => l.setId));
   const eligible = data.sets.filter((s) => partsAvailable(s, pick(catalog, s.manufacturerId)));
   const missing = eligible.filter((s) => !withList.has(s.id));
-  const others = data.sets.length - eligible.length;
+  const others = data.sets.filter((s) => !withList.has(s.id) && !partsAvailable(s, pick(catalog, s.manufacturerId))).length;
 
   const loadAll = async () => {
     const ac = new AbortController();
@@ -138,7 +138,7 @@ export function BricksView() {
             <p>
               {eligible.length
                 ? 'Lade die Teilelisten deiner LEGO- und Duplo-Sets, dann siehst du hier alle Steine – sortiert, durchsuchbar und nach Farben gefiltert.'
-                : 'Teilelisten gibt es automatisch für LEGO- und Duplo-Sets (über Rebrickable). Lege ein solches Set mit Setnummer an.'}
+                : 'Teilelisten gibt es automatisch für LEGO- und Duplo-Sets (über Rebrickable). Bei anderen Herstellern lese ich die Teileliste aus der PDF-Anleitung – in der Set-Ansicht unter „Teile & Bauideen“.'}
             </p>
           </div>
         ) : (
@@ -172,8 +172,8 @@ export function BricksView() {
         )}
         {others > 0 && current.length > 0 && (
           <p class="muted small others-note">
-            {others === 1 ? '1 Set' : `${others} Sets`} anderer Hersteller {others === 1 ? 'ist' : 'sind'} nicht enthalten – dafür gibt es
-            keine automatischen Teilelisten.
+            {others === 1 ? '1 Set' : `${others} Sets`} anderer Hersteller {others === 1 ? 'hat' : 'haben'} noch keine Teileliste. Die kann
+            ich in der Set-Ansicht aus der PDF-Anleitung lesen.
           </p>
         )}
       </div>

@@ -273,6 +273,8 @@ export async function deleteSetDeep(id: string) {
   }
   if (set?.imageFileId) await s.files.delete(set.imageFileId);
   if (await s.parts.get(id)) await s.parts.delete(id);
+  // Zwischenstand vom Teileliste-Lesen (nur auf diesem Gerät)
+  await s.kv.delete(`pl-draft|${id}`);
   await s.sets.delete(id);
   notifyChange();
 }

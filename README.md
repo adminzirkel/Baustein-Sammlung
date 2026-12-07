@@ -7,7 +7,7 @@ Schritt angezeigt, ohne durch die PDF zu scrollen.
 App: <https://adminzirkel.github.io/Baustein-Sammlung/> (im Browser öffnen, dann „Zum
 Startbildschirm hinzufügen“ bzw. „App installieren“).
 
-## Funktionen (Version 0.9)
+## Funktionen (Version 0.10)
 
 - **Spielzeugladen-Optik**: Markise und Ladenschild auf der Startseite, die Sets stehen als bunte
   Schachteln in Regalen (ein Regal pro Hersteller, zur Seite wischbar), der Zustand hängt als
@@ -50,6 +50,17 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
   PDFs mit einem Tipp übernehmen, die Schritterkennung startet sofort. Seiten, die automatische Downloads
   sperren, werden respektiert (dann „Öffnen“ und selbst laden). Zusätzlich direkte Suchlinks
   (Herstellerseite, Rebrickable, BlueBrixx, PDF-Suche im Netz).
+- **Teileliste aus der Anleitung lesen** (BlueBrixx, Kiddicraft und andere Hersteller ohne
+  Teile-Datenbank): Viele Anleitungen zeigen am Ende alle Teile mit einer Menge wie „12x“. Die App
+  findet diese Seiten selbst (von hinten, Seiten mit Bauschritten werden übersprungen), liest die
+  Mengen mit vorberechneten Zeichenmustern, grenzt jedes gezeichnete Teil ab und schneidet es aus –
+  alles auf dem Gerät. Zum Bestimmen von Teil und Farbe gehen nur diese kleinen Teilebilder an den
+  kostenlosen Bilderkennungsdienst Brickognize (nach Zustimmung; nie Seiten oder PDFs). Danach eine
+  Prüfliste: Ausschnitt neben Vorschlag, Menge änderbar, bis zu drei Teile-Vorschläge und alle
+  Farben zur Auswahl, unsichere Treffer gesammelt unter „Bitte prüfen“. Zwischenstand bleibt auf dem
+  Gerät, Anhalten und Weitermachen jederzeit, auch spätere Korrekturen. Die gespeicherte Liste zählt
+  im Tab „Steine“ und bei den Bauvorschlägen mit (BrickLink-Nummern wie `3070` passen dabei zu
+  Rebrickable-Nummern wie `3070b`).
 - **Teilelisten und Steine-Übersicht** (LEGO/Duplo über Rebrickable): Teileliste je Set,
   Tab „Steine“ mit allen Teilen der Sammlung, Suche, Farb- und Kategoriefilter, Anzeige nur der
   zerlegten Sets, pro Teil die Sets, in denen es steckt.
@@ -97,11 +108,12 @@ npm install        # kopiert auch die pdf.js-Zusatzdateien nach public/pdfjs
 npm run dev        # Entwicklungsserver
 npm run build      # Produktions-Build mit Service Worker (dist/)
 npm run build:preview  # Build ohne Service Worker für die Artefakt-Vorschau (dist-preview/)
-npm test           # alle Tests: Abgleich (zwei simulierte Geräte), Suchfunktion, Sicherung
+npm test           # alle Tests: Abgleich (zwei simulierte Geräte), Suchfunktion, Sicherung, Bauvorschläge, Teileliste lesen
 npm run test:sync  # nur Abgleich
 npm run test:finder  # nur Suchfunktion (Anmeldung, Adressprüfung, PDF-Abruf)
 npm run test:backup  # nur Sicherung (ZIP wird zusätzlich mit unzip und Python geprüft)
 npm run test:builds  # nur Bauvorschläge (Steine zusammenlegen, Fehlliste)
+npm run test:reader  # nur Teileliste lesen (gezeichnete Testseite, Farben, Erkennung, Zwischenstand)
 ```
 
 Jeder Push auf `main` (oder den Arbeitszweig) baut die App und veröffentlicht sie über
@@ -110,7 +122,9 @@ zweimal pro Woche `ping()` auf, damit das kostenlose Supabase-Projekt nicht paus
 auf dem Standard-Branch `main`).
 
 Werkzeuge zum Testen der Erkennung liegen in `dev/` (PDFs in `test-pdfs/` ablegen, der Ordner
-ist von Git ausgeschlossen). Die Ziffernmuster erzeugt `scripts/gen-digit-templates.py`.
+ist von Git ausgeschlossen). Die Ziffern- und Mal-Zeichen-Muster erzeugt `scripts/gen-digit-templates.py`.
+Die Farbtabelle `src/data/rb-colors.json` und die Kategorien `src/data/rb-categories.json` stammen
+aus den öffentlichen Downloads von Rebrickable (colors.csv, part_categories.csv).
 
 ### Aufbau
 
@@ -128,6 +142,8 @@ ist von Git ausgeschlossen). Die Ziffernmuster erzeugt `scripts/gen-digit-templa
 | `src/lib/backup.ts`, `src/lib/zip.ts` | Sicherung erstellen und einspielen; kleines ZIP-Modul (ZIP64, ohne Fremdbibliothek) |
 | `src/lib/rebrickable.ts`, `src/lib/parts.ts` | Set-Daten, Teilelisten, Bauideen; Steine-Übersicht |
 | `src/lib/builds.ts`, `src/views/BuildFinder.tsx` | Bauvorschläge aus mehreren Sets mit Fehlliste |
+| `src/pdf/partsPage.ts`, `src/pdf/partsReader.ts` | Teileliste in der Anleitung: Mengen lesen, Teile abgrenzen und ausschneiden, Seiten finden |
+| `src/lib/brickognize.ts`, `src/lib/colors.ts`, `src/lib/partsDraft.ts`, `src/views/PartsReader.tsx` | Teile-Erkennung, Farbzuordnung BrickLink → Rebrickable, Zwischenstand, Prüfliste |
 | `supabase/functions/anleitung-suchen/` | Server-Funktion: Herstellerquellen, Tavily-Suche, Strichcode-Suche, sicherer PDF-Abruf |
 | `src/config.ts` | Öffentliche Supabase-Adresse und „publishable key“ |
 | `supabase/migrations/` | Tabelle, Sicherheitsregeln und Foto-Speicher der Online-Datenbank |
@@ -152,8 +168,8 @@ ist von Git ausgeschlossen). Die Ziffernmuster erzeugt `scripts/gen-digit-templa
 
 ## Geplante nächste Schritte
 
-1. **Teilelisten für Fremdhersteller** durch Auslesen der Teileliste am Ende der Anleitung
-   (KI-Bilderkennung), Zuordnung zu gemeinsamen Teilenummern.
+1. **Bauideen auch ohne LEGO-Set**: Fan-Modelle passend zu den Steinen gelesener Teilelisten
+   vorschlagen (bisher kommen die Bauideen aus den LEGO-Sets der Sammlung).
 
 ## Hinweise
 

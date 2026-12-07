@@ -102,8 +102,8 @@ const STEPS: Step[] = [
     title: 'Deine Steine',
     text: (
       <>
-        Im Tab <b>„Steine“</b> liegen alle Teile deiner LEGO- und Duplo-Sets, sortiert nach Farbe und Art. Unter <b>„Bauideen“</b> findest
-        du andere Modelle aus denselben Teilen.
+        Im Tab <b>„Steine“</b> liegen alle Teile deiner Sets, sortiert nach Farbe und Art. Bei BlueBrixx &amp; Co. lese ich die Teileliste
+        aus der PDF-Anleitung. Unter <b>„Bauideen“</b> findest du andere Modelle aus deinen Teilen.
       </>
     ),
     color: 'var(--brick-orange)',

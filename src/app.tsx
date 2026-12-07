@@ -6,6 +6,7 @@ import { ImportInstruction } from './views/ImportInstruction';
 import { Manufacturers } from './views/Manufacturers';
 import { SetDetail } from './views/SetDetail';
 import { SetForm } from './views/SetForm';
+import { PartsReader } from './views/PartsReader';
 import { SetParts } from './views/SetParts';
 import { SetList } from './views/SetList';
 import { SettingsView } from './views/SettingsView';
@@ -22,6 +23,7 @@ function Page({ path }: { path: string }) {
   if ((p = match('/set/:id/bearbeiten', path))) return <SetForm id={p.id} key={p.id} />;
   if ((p = match('/set/:id/anleitung', path))) return <ImportInstruction setId={p.id} />;
   if ((p = match('/set/:id/teile', path))) return <SetParts id={p.id} key={p.id} />;
+  if ((p = match('/set/:id/teile-lesen', path))) return <PartsReader id={p.id} key={p.id} />;
   if ((p = match('/set/:id', path))) return <SetDetail id={p.id} />;
   if ((p = match('/bauen/:id', path))) return <StepViewer id={p.id} key={p.id} />;
   if ((p = match('/korrigieren/:id', path))) return <StepEditor id={p.id} key={p.id} />;

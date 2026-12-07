@@ -140,11 +140,11 @@ export interface AltModel {
   designer?: string;
 }
 
-/** Teileliste eines Sets (ID = Set-ID). */
+/** Teileliste eines Sets (ID = Set-ID): von Rebrickable oder aus der Anleitung gelesen. */
 export interface PartsList {
   id: string;
   setId: string;
-  source: 'rebrickable';
+  source: 'rebrickable' | 'anleitung';
   setNum: string;
   lots: PartLot[];
   alternates?: AltModel[];

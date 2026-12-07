@@ -3,7 +3,7 @@
 // 2. Sonst (z. B. BlueBrixx) werden große fette Zahlen im Seitenbild gesucht.
 // 3. Anhand der Schrittnummern wird jede Seite entlang von Leerräumen aufgeteilt.
 import type { DetectMethod, PageLayout, Rect, Step } from '../types';
-import templateData from './digit-templates.json';
+import { digitTemplates } from './templates';
 import { closePdf, openPdf, pageNumbers, renderPageToCanvas, type PDFDocumentProxy, type TextNumber } from './pdf';
 import {
   bodyBox,
@@ -17,7 +17,6 @@ import {
   union,
   type Anchor,
   type Box,
-  type DigitTemplate,
   type Img,
   type RGB,
 } from './layout';
@@ -64,19 +63,7 @@ export function chooseStepFontSize(nums: TextNumber[][]): number | null {
   return best?.size ?? null;
 }
 
-let templateCache: DigitTemplate[] | null = null;
-
-/** Vergleichsmuster der Ziffern 0–9 (aus mehreren fetten Schriften vorberechnet). */
-export function digitTemplates(): DigitTemplate[] {
-  if (!templateCache) {
-    templateCache = (templateData as { d: number; ar: number; v: number[] }[]).map((t) => ({
-      digit: t.d,
-      ar: t.ar,
-      v: Float32Array.from(t.v, (x) => x / 100),
-    }));
-  }
-  return templateCache;
-}
+export { digitTemplates };
 
 interface PageWork {
   W: number;
