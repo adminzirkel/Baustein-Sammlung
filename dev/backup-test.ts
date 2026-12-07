@@ -263,6 +263,61 @@ async function main() {
   const r2 = await importBackup(target, await inspectBackup(target, evil));
   check(r2.badFiles === 1 && !(await target.files.get('p')), 'Datei, die keine PDF ist, wird nicht übernommen');
 
+  console.log('6. Bau-Tagebuch und Fehlteile');
+  const jpg = (b: number) => new Blob([new Uint8Array([0xff, 0xd8, 0xff, b])], { type: 'image/jpeg' });
+  const g = memoryStore();
+  for (const id of ['bau-1', 'bau-2']) {
+    await g.files.put({ id, name: 'bau.jpg', type: 'image/jpeg', size: 4, blob: jpg(id.length), createdAt: 5 });
+  }
+  const miss = [{ part: '3001', colorId: 4, qty: 2, name: 'Brick 2 x 4', color: 'Red', rgb: 'C91A09' }];
+  await g.sets.put(
+    set('s-07', 'Tagebuch', 100, {
+      imageFileId: 'bau-2',
+      photos: [
+        { fileId: 'bau-1', at: 1 },
+        { fileId: 'bau-2', at: 2 },
+      ],
+      missing: miss,
+      builtAt: '2026-11-30',
+    }),
+  );
+  const gp = await planBackup(g);
+  check(gp.photos === 2, 'Übersicht zählt Tagebuch-Fotos (Set-Foto nicht doppelt)');
+  const gb = await createBackup(g, { withFiles: true });
+  const gNames = pythonCheck(await onDisk(gb.blob)).split('|');
+  check(gNames.filter((x) => x.startsWith('fotos/')).length === 2, 'jedes Foto genau einmal im ZIP');
+  check(
+    gNames.some((x) => x.includes('Bau-Tagebuch')),
+    'Tagebuch-Fotos mit lesbarem Namen',
+  );
+  const h = memoryStore();
+  const ph = await inspectBackup(h, gb.blob);
+  const rh = await importBackup(h, ph);
+  const hs = await h.sets.get('s-07');
+  check(rh.photos === 2 && !!(await h.files.get('bau-1')) && !!(await h.files.get('bau-2')), 'Tagebuch-Fotos eingespielt');
+  check(hs?.missing?.[0]?.qty === 2 && hs?.builtAt === '2026-11-30' && hs?.photos?.length === 2, 'Fehlteile und Datum übernommen');
+  const badDiary = await createZip([
+    {
+      name: 'sammlung.json',
+      data: JSON.stringify({
+        format: 'baustein-sammlung-sicherung',
+        version: 1,
+        exportedAt: 1,
+        sets: [
+          set('s-08', 'Pfad', 100, { photos: [{ fileId: '../../geheim', at: 1 }] } as never),
+          set('s-09', 'Menge', 100, { missing: [{ ...miss[0], qty: -3 }] }),
+          set('s-10', 'Gut', 100, { missing: miss }),
+        ],
+        instructions: [],
+        manufacturers: [],
+        parts: [],
+        files: [],
+      }),
+    },
+  ]);
+  const pb = await inspectBackup(memoryStore(), badDiary);
+  check(pb.sets.neu === 1 && pb.invalid === 2, 'ungültige Datei-IDs und Fehlteile werden abgelehnt');
+
   rmSync(dir, { recursive: true, force: true });
   console.log(failures ? `\n${failures} Fehler` : '\nAlle Tests bestanden');
   if (failures) process.exit(1);

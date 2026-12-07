@@ -2,14 +2,15 @@
 import { useState } from 'preact/hooks';
 import { Icon, TopBar, toast } from '../components/ui';
 import type { Manufacturer } from '../data/manufacturers';
-import { getSettings, storePromise } from '../lib/db';
+import { getSettings, notifyChange, storePromise } from '../lib/db';
 import { useData } from '../lib/hooks';
+import { missingTotal, setMissing } from '../lib/missing';
 import { loadParts, partsAvailable } from '../lib/parts';
 import { loadDraft } from '../lib/partsDraft';
 import { toSetNum } from '../lib/rebrickable';
 import { back, navigate } from '../lib/router';
 import { nf } from '../lib/util';
-import type { BrickSet } from '../types';
+import { isOwned, type BrickSet, type MissingPart, type PartLot } from '../types';
 import { AltList } from './BricksView';
 import { PartsBrowser } from './PartsBrowser';
 
@@ -19,9 +20,22 @@ export function SetParts({ id }: { id: string }) {
     return { set: await s.sets.get(id), list: await s.parts.get(id) };
   }, [id]);
   const [busy, setBusy] = useState(false);
+  const [localMiss, setLocalMiss] = useState<MissingPart[] | null>(null);
 
   if (!data) return <div class="loading">Lade …</div>;
   const { set, list } = data;
+  const missing = localMiss ?? set?.missing;
+  const canMark = !!set && isOwned(set);
+  const onMissing = async (lot: PartLot, n: number) => {
+    const next = setMissing(missing, lot, n);
+    setLocalMiss(next);
+    const s = await storePromise;
+    const cur = await s.sets.get(id);
+    if (cur) {
+      await s.sets.put({ ...cur, missing: next.length ? next : undefined, updatedAt: Date.now() });
+      notifyChange();
+    }
+  };
 
   const fromPdf = list?.source === 'anleitung';
   const reload = async () => {
@@ -76,7 +90,14 @@ export function SetParts({ id }: { id: string }) {
             {spare ? ` · dazu ${nf.format(spare)} Ersatzteile` : ''} · Stand {new Date(list.fetchedAt).toLocaleDateString('de-DE')} ·{' '}
             {fromPdf ? 'aus der Anleitung gelesen (Erkennung: Brickognize)' : 'Daten: Rebrickable'}
           </p>
-          <PartsBrowser lots={list.lots} showSpare />
+          {canMark && (
+            <p class="muted small">
+              {missingTotal(missing)
+                ? `Es fehlen ${nf.format(missingTotal(missing))} Teile – sie stehen auch in der Set-Ansicht unter „Fehlteile“.`
+                : 'Fehlt dir ein Teil? Tippe es an und zähle es unter „Fehlt mir“ hoch.'}
+            </p>
+          )}
+          <PartsBrowser lots={list.lots} showSpare missing={missing} onMissing={canMark ? onMissing : undefined} />
         </section>
       )}
     </div>

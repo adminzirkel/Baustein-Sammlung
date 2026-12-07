@@ -290,6 +290,50 @@ async function main() {
   check(threw, 'Fehler bei Grunddaten werden weiterhin gemeldet');
   server.rejectKinds.clear();
 
+  console.log('15. Bau-Tagebuch: Fotos und Fehlteile werden abgeglichen');
+  await syncOnce(A, rA);
+  await syncOnce(B, rB);
+  const jpg = (b: number) => new Blob([new Uint8Array([b])], { type: 'image/jpeg' });
+  await A.files.put({ id: 'bau-1', name: 'b.jpg', type: 'image/jpeg', size: 1, blob: jpg(1), createdAt: tick() });
+  await A.files.put({ id: 'bau-2', name: 'b.jpg', type: 'image/jpeg', size: 1, blob: jpg(2), createdAt: tick() });
+  await A.sets.put(
+    makeSet('set-6', 'Tagebuch', {
+      photos: [
+        { fileId: 'bau-1', at: 1 },
+        { fileId: 'bau-2', at: 2 },
+      ],
+      missing: [{ part: '3001', colorId: 4, qty: 2, name: 'Brick 2 x 4', color: 'Red', rgb: 'C91A09' }],
+    }),
+  );
+  await syncOnce(A, rA);
+  check(server.photos.has('user-1/bau-1') && server.photos.has('user-1/bau-2'), 'Tagebuch-Fotos hochgeladen');
+  await syncOnce(B, rB);
+  check(!!(await B.files.get('bau-1')) && !!(await B.files.get('bau-2')), 'Tagebuch-Fotos auf B');
+  check((await B.sets.get('set-6'))?.missing?.[0]?.qty === 2, 'Fehlteile auf B');
+  const s6 = (await A.sets.get('set-6'))!;
+  await A.sets.put({ ...s6, photos: [{ fileId: 'bau-2', at: 2 }], updatedAt: tick() });
+  await A.files.delete('bau-1');
+  await syncOnce(A, rA);
+  check(!server.photos.has('user-1/bau-1') && server.photos.has('user-1/bau-2'), 'gelöschtes Foto auch online weg');
+  await syncOnce(B, rB);
+  check(!(await B.files.get('bau-1')) && !!(await B.files.get('bau-2')), 'B räumt das gelöschte Foto weg');
+  await deleteSetDeep('set-6');
+  await syncOnce(A, rA);
+  check(!server.photos.has('user-1/bau-2'), 'Set gelöscht: Tagebuch-Fotos online weg');
+  await syncOnce(B, rB);
+  check(!(await B.files.get('bau-2')) && !(await B.sets.get('set-6')), 'Set gelöscht: auch auf B weg');
+  server.push([
+    {
+      kind: 'set',
+      id: 'boese',
+      data: { ...makeSet('boese', 'X'), photos: [{ fileId: '../../anderer-nutzer/foto', at: 1 }] },
+      updated_at: tick(),
+      deleted: false,
+    },
+  ]);
+  await syncOnce(B, rB);
+  check(!(await B.sets.get('boese')), 'Set mit ungültiger Datei-ID wird ignoriert');
+
   console.log(failures ? `\n${failures} Fehler` : '\nAlle Tests bestanden');
   if (failures) process.exit(1);
 }

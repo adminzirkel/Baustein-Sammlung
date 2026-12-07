@@ -5,6 +5,7 @@ import { BrickStack, Icon, Progress, toast, ToyTitle } from '../components/ui';
 import { pick, useCatalog } from '../lib/catalog';
 import { getSettings, storePromise } from '../lib/db';
 import { useData } from '../lib/hooks';
+import { applyMissing } from '../lib/missing';
 import { FREE_STATUS, loadMissingParts, mergeInventory, partsAvailable } from '../lib/parts';
 import { toSetNum } from '../lib/rebrickable';
 import { navigate } from '../lib/router';
@@ -34,11 +35,13 @@ export function BricksView() {
   const setMap = useMemo(() => new Map((data?.sets ?? []).map((s) => [s.id, s])), [data]);
   const current = useMemo(() => {
     if (!data) return [];
-    // nur Listen, die noch zur Setnummer passen; Wunschliste zählt nicht mit
-    return data.lists.filter((l) => {
-      const s = setMap.get(l.setId);
-      return s && isOwned(s) && l.setNum === toSetNum(s.setNumber);
-    });
+    // nur Listen, die noch zur Setnummer passen; Wunschliste zählt nicht mit; Fehlteile sind abgezogen
+    return data.lists
+      .filter((l) => {
+        const s = setMap.get(l.setId);
+        return s && isOwned(s) && l.setNum === toSetNum(s.setNumber);
+      })
+      .map((l) => applyMissing(l, setMap.get(l.setId)?.missing));
   }, [data, setMap]);
   const chosenIds = useMemo(() => {
     if (!freeOnly) return undefined;

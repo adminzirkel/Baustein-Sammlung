@@ -1,9 +1,10 @@
 // Teile durchsuchen: Suchfeld, Farb- und Kategoriefilter, Kachelraster, Detailblatt.
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Icon, Sheet } from '../components/ui';
+import { missingQty, missingTotal } from '../lib/missing';
 import { categoryName, colorName, getCategories, topColors, type MergedLot } from '../lib/parts';
 import { nf } from '../lib/util';
-import type { BrickSet, PartLot } from '../types';
+import type { BrickSet, MissingPart, PartLot } from '../types';
 
 const PAGE = 120;
 
@@ -49,8 +50,37 @@ export function PartImg({ lot, size }: { lot: PartLot; size: number }) {
 
 type Lot = PartLot & Partial<Pick<MergedLot, 'sets'>>;
 
-export function PartsBrowser({ lots, sets, showSpare }: { lots: Lot[]; sets?: Map<string, BrickSet>; showSpare?: boolean }) {
+/** Anzahl fehlender Steine mit − und + ändern. */
+export function QtyStepper({ value, max, onChange, label }: { value: number; max: number; onChange: (n: number) => void; label: string }) {
+  return (
+    <span class="qty-stepper" role="group" aria-label={label}>
+      <button type="button" class="icon-btn" onClick={() => onChange(value - 1)} disabled={value <= 0} aria-label="Eins weniger">
+        <Icon name="minus" size={18} />
+      </button>
+      <output aria-live="polite">{nf.format(value)}</output>
+      <button type="button" class="icon-btn" onClick={() => onChange(value + 1)} disabled={value >= max} aria-label="Eins mehr">
+        <Icon name="plus" size={18} />
+      </button>
+    </span>
+  );
+}
+
+export function PartsBrowser({
+  lots,
+  sets,
+  showSpare,
+  missing,
+  onMissing,
+}: {
+  lots: Lot[];
+  sets?: Map<string, BrickSet>;
+  showSpare?: boolean;
+  /** Fehlteile des Sets; mit onMissing lassen sie sich im Detailblatt ändern */
+  missing?: MissingPart[];
+  onMissing?: (lot: PartLot, qty: number) => void;
+}) {
   const [q, setQ] = useState('');
+  const [onlyMissing, setOnlyMissing] = useState(false);
   const [color, setColor] = useState<number | null>(null);
   const [cat, setCat] = useState<number | null>(null);
   const [limit, setLimit] = useState(PAGE);
@@ -64,7 +94,11 @@ export function PartsBrowser({ lots, sets, showSpare }: { lots: Lot[]; sets?: Ma
       alive = false;
     };
   }, []);
-  useEffect(() => setLimit(PAGE), [q, color, cat, lots]);
+  useEffect(() => setLimit(PAGE), [q, color, cat, lots, onlyMissing]);
+  const missCount = missingTotal(missing);
+  useEffect(() => {
+    if (!missCount) setOnlyMissing(false);
+  }, [missCount]);
 
   const colors = useMemo(() => topColors(lots), [lots]);
   const catOptions = useMemo(() => {
@@ -78,6 +112,7 @@ export function PartsBrowser({ lots, sets, showSpare }: { lots: Lot[]; sets?: Ma
   const needle = q.trim().toLowerCase();
   const shown = lots.filter(
     (l) =>
+      (!onlyMissing || missingQty(missing, l.part, l.colorId) > 0) &&
       (color === null || l.colorId === color) &&
       (cat === null || l.cat === cat) &&
       (!needle ||
@@ -128,24 +163,40 @@ export function PartsBrowser({ lots, sets, showSpare }: { lots: Lot[]; sets?: Ma
           </select>
         </label>
       )}
+      {onMissing && missCount > 0 && (
+        <div class="parts-filter">
+          <button
+            type="button"
+            class={'chip' + (onlyMissing ? ' chip-on' : '')}
+            aria-pressed={onlyMissing}
+            onClick={() => setOnlyMissing(!onlyMissing)}
+          >
+            Nur fehlende ({nf.format(missCount)})
+          </button>
+        </div>
+      )}
       <p class="muted small parts-count">
         {nf.format(shown.length)} {shown.length === 1 ? 'Teileart' : 'Teilearten'} · {nf.format(shownQty)} Teile
         {color !== null && ` · ${colorName(colors.find((c) => c.colorId === color)?.color ?? '')}`}
       </p>
       <ul class="part-grid">
-        {shown.slice(0, limit).map((l) => (
-          <li>
-            <button class="part" onClick={() => setOpen(l)}>
-              <span class="part-qty">{nf.format(l.qty)}×</span>
-              <PartImg lot={l} size={72} />
-              <span class="part-name">{l.name}</span>
-              <span class="part-color">
-                <Swatch rgb={l.rgb} trans={l.trans} />
-                {colorName(l.color)}
-              </span>
-            </button>
-          </li>
-        ))}
+        {shown.slice(0, limit).map((l) => {
+          const miss = missingQty(missing, l.part, l.colorId);
+          return (
+            <li>
+              <button class={'part' + (miss ? ' part-missing' : '')} onClick={() => setOpen(l)}>
+                <span class="part-qty">{nf.format(l.qty)}×</span>
+                {miss > 0 && <span class="part-miss">fehlt {nf.format(miss)}</span>}
+                <PartImg lot={l} size={72} />
+                <span class="part-name">{l.name}</span>
+                <span class="part-color">
+                  <Swatch rgb={l.rgb} trans={l.trans} />
+                  {colorName(l.color)}
+                </span>
+              </button>
+            </li>
+          );
+        })}
       </ul>
       {shown.length > limit && (
         <button class="btn btn-secondary btn-wide" onClick={() => setLimit(limit + PAGE * 2)}>
@@ -171,6 +222,20 @@ export function PartsBrowser({ lots, sets, showSpare }: { lots: Lot[]; sets?: Ma
                 {showSpare && open.spare ? <p class="muted small">+ {open.spare} Ersatzteil(e) im Set</p> : null}
               </div>
             </div>
+            {onMissing && (
+              <div class="miss-row">
+                <span class="miss-row-text">
+                  <strong>Fehlt mir</strong>
+                  <small class="muted">zählt dann nicht bei den Steinen</small>
+                </span>
+                <QtyStepper
+                  label="Fehlende Anzahl"
+                  value={missingQty(missing, open.part, open.colorId)}
+                  max={open.qty + (open.spare ?? 0)}
+                  onChange={(n) => onMissing(open, n)}
+                />
+              </div>
+            )}
             {open.sets && sets && (
               <>
                 <h3 class="sheet-sub">In deinen Sets</h3>

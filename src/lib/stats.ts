@@ -1,5 +1,5 @@
 // Kennzahlen der Sammlung (reine Rechnung, ohne Oberfläche – damit testbar).
-import { STATUS_LABEL, isOwned, type BrickSet, type SetStatus } from '../types';
+import { STATUS_LABEL, isOwned, type BrickSet, type Instruction, type SetStatus } from '../types';
 
 /** Sehr kleine Sets verzerren die Rangliste „Preis pro Stein“ (Schlüsselanhänger, Polybags). */
 const MIN_PIECES_RANK = 50;
@@ -25,9 +25,20 @@ export interface Stats {
   wishes: number;
   wishPriced: number;
   wishSum: number;
+  /** Bauzeit (ms) aus den Anleitungen der eigenen Sets */
+  buildMs: number;
+  /** Sets mit gemessener Bauzeit */
+  buildSets: number;
+  /** Fertig gebaut je Jahr (Bau-Tagebuch) */
+  built: { year: number; sets: number }[];
+  builtTotal: number;
+  longestBuilds: { set: BrickSet; ms: number }[];
+  /** Fehlende Steine und Sets, in denen etwas fehlt */
+  missing: number;
+  missingSets: number;
 }
 
-export function computeStats(all: BrickSet[]): Stats {
+export function computeStats(all: BrickSet[], instructions: Pick<Instruction, 'setId' | 'buildMs'>[] = []): Stats {
   const owned = all.filter(isOwned);
   const wishes = all.filter((s) => !isOwned(s));
   const hasPrice = (s: BrickSet) => s.price != null && Number.isFinite(s.price) && s.price > 0;
@@ -86,6 +97,19 @@ export function computeStats(all: BrickSet[]): Stats {
 
   const wishPriced = wishes.filter((s) => s.wishPrice != null && s.wishPrice > 0);
 
+  const ownedById = new Map(owned.map((s) => [s.id, s]));
+  const buildBySet = new Map<string, number>();
+  for (const i of instructions) {
+    const ms = i.buildMs ?? 0;
+    if (ms > 0 && Number.isFinite(ms) && ownedById.has(i.setId)) buildBySet.set(i.setId, (buildBySet.get(i.setId) ?? 0) + ms);
+  }
+  const builtMap = new Map<number, number>();
+  for (const s of owned) {
+    const y = Number(s.builtAt?.slice(0, 4));
+    if (y >= 1950) builtMap.set(y, (builtMap.get(y) ?? 0) + 1);
+  }
+  const missingOf = (s: BrickSet) => (s.missing ?? []).reduce((n, m) => n + m.qty, 0);
+
   return {
     owned: owned.length,
     pieces: sum(owned, (s) => s.pieces ?? 0),
@@ -116,5 +140,15 @@ export function computeStats(all: BrickSet[]): Stats {
     wishes: wishes.length,
     wishPriced: wishPriced.length,
     wishSum: sum(wishPriced, (s) => s.wishPrice!),
+    buildMs: [...buildBySet.values()].reduce((a, b) => a + b, 0),
+    buildSets: buildBySet.size,
+    built: [...builtMap.entries()].map(([year, sets]) => ({ year, sets })).sort((a, b) => a.year - b.year),
+    builtTotal: [...builtMap.values()].reduce((a, b) => a + b, 0),
+    longestBuilds: [...buildBySet.entries()]
+      .map(([id, ms]) => ({ set: ownedById.get(id)!, ms }))
+      .sort((a, b) => b.ms - a.ms)
+      .slice(0, 3),
+    missing: sum(owned, missingOf),
+    missingSets: owned.filter((s) => missingOf(s) > 0).length,
   };
 }

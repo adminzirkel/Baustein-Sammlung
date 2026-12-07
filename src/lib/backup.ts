@@ -9,7 +9,8 @@
 // als jetzt geändert, damit der Online-Abgleich sie auf alle Geräte bringt.
 import { MANUFACTURERS } from '../data/manufacturers';
 import type { BrickSet, CustomManufacturer, Instruction, PartsList, StoredFile } from '../types';
-import { STATUS_LABEL } from '../types';
+import { STATUS_LABEL, setFileIds, validPhotos } from '../types';
+import { validMissing } from './missing';
 import { APP_VERSION } from '../version';
 import type { Store } from './db';
 import { ZipError, createZip, entryBlob, entryText, readZip, type ZipEntry, type ZipInput } from './zip';
@@ -87,12 +88,14 @@ export async function planBackup(store: Store): Promise<BackupPlan> {
     }
   }
   for (const set of sets) {
-    if (!set.imageFileId || seen.has(set.imageFileId)) continue;
-    seen.add(set.imageFileId);
-    const f = await store.files.get(set.imageFileId);
-    if (f) {
-      plan.photos++;
-      plan.photoBytes += fileSize(f);
+    for (const id of setFileIds(set)) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const f = await store.files.get(id);
+      if (f) {
+        plan.photos++;
+        plan.photoBytes += fileSize(f);
+      }
     }
   }
   return plan;
@@ -206,7 +209,10 @@ export async function createBackup(
       const extra = generic ? '' : ` – ${ins.title}`;
       await add(ins.fileId, 'anleitung', `${label(set)}${extra}`);
     }
-    for (const set of sets) if (set.imageFileId) await add(set.imageFileId, 'foto', label(set));
+    for (const set of sets) {
+      if (set.imageFileId) await add(set.imageFileId, 'foto', label(set));
+      for (const p of set.photos ?? []) await add(p.fileId, 'foto', `${label(set)} – Bau-Tagebuch`);
+    }
   }
 
   const manifest: BackupManifest = {
@@ -253,7 +259,9 @@ function validSet(v: unknown): v is BrickSet {
     typeof v.status === 'string' &&
     v.status in STATUS_LABEL &&
     (v.scale === 'system' || v.scale === 'gross') &&
-    (v.imageFileId === undefined || str(v.imageFileId, ID))
+    (v.imageFileId === undefined || str(v.imageFileId, ID)) &&
+    validPhotos(v.photos) &&
+    validMissing(v.missing)
   );
 }
 function validInstruction(v: unknown): v is Instruction {
@@ -431,7 +439,7 @@ export async function inspectBackup(store: Store, file: Blob): Promise<BackupPre
   // Dateien, die nach dem Einspielen gebraucht werden und auf dem Gerät fehlen
   const needed = new Set<string>();
   for (const i of finalInstructions.values()) needed.add(i.fileId);
-  for (const s of finalSets.values()) if (s.imageFileId) needed.add(s.imageFileId);
+  for (const s of finalSets.values()) for (const f of setFileIds(s)) needed.add(f);
   for (const id of needed) {
     const f = fileInBackup.get(id);
     if (f && !(await hasLocalFile(id))) {

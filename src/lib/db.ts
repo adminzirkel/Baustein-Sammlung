@@ -8,7 +8,7 @@
 // heruntergeladene Daten nicht wieder in der Ausgangsliste landen.
 import Dexie, { type Table as DexieTable } from 'dexie';
 import type { BrickSet, CustomManufacturer, Instruction, PartsList, Settings, StoredFile, SyncedSettings } from '../types';
-import { DEFAULT_SETTINGS } from '../types';
+import { DEFAULT_SETTINGS, setFileIds } from '../types';
 
 export interface Table<T extends { id: string }> {
   all(): Promise<T[]>;
@@ -271,7 +271,7 @@ export async function deleteSetDeep(id: string) {
     await s.files.delete(ins.fileId);
     await s.instructions.delete(ins.id);
   }
-  if (set?.imageFileId) await s.files.delete(set.imageFileId);
+  if (set) for (const f of setFileIds(set)) await s.files.delete(f);
   if (await s.parts.get(id)) await s.parts.delete(id);
   // Zwischenstand vom Teileliste-Lesen (nur auf diesem Gerät)
   await s.kv.delete(`pl-draft|${id}`);

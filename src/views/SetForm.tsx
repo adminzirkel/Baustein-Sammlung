@@ -317,7 +317,8 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
     const now = Date.now();
     let imageFileId = draft.imageFileId;
     if (photo) {
-      if (imageFileId) await s.files.delete(imageFileId);
+      // Fotos aus dem Bau-Tagebuch bleiben, auch wenn eines davon das Set-Foto war
+      if (imageFileId && !(draft.photos ?? []).some((p) => p.fileId === imageFileId)) await s.files.delete(imageFileId);
       imageFileId = uuid();
       await s.files.put({ id: imageFileId, name: 'foto.jpg', type: 'image/jpeg', size: photo.size, blob: photo, createdAt: now });
     }
@@ -567,6 +568,16 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
                 ))}
               </datalist>
             </label>
+            {(draft.status === 'gebaut' || draft.status === 'ausgestellt' || draft.status === 'zerlegt' || draft.builtAt) && (
+              <label class="field">
+                <span>Fertig gebaut am</span>
+                <input
+                  type="date"
+                  value={draft.builtAt ?? ''}
+                  onInput={(e) => set('builtAt', (e.target as HTMLInputElement).value || undefined)}
+                />
+              </label>
+            )}
           </>
         )}
 

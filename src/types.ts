@@ -34,6 +34,12 @@ export interface BrickSet {
   wishPrice?: number;
   /** Aufbewahrungsort, z. B. „Regal Wohnzimmer“ oder „Kiste 3“ */
   location?: string;
+  /** Bau-Tagebuch: fertig gebaut am (JJJJ-MM-TT) */
+  builtAt?: string;
+  /** Bau-Tagebuch: Fortschrittsfotos */
+  photos?: BuildPhoto[];
+  /** Teile, die in diesem Set fehlen */
+  missing?: MissingPart[];
   notes?: string;
   /** Eigenes Foto (Datei-ID) oder Bild-URL aus einer Online-Datenbank */
   imageFileId?: string;
@@ -42,6 +48,36 @@ export interface BrickSet {
   ean?: string;
   createdAt: number;
   updatedAt: number;
+}
+
+/** Foto im Bau-Tagebuch (Datei liegt in `files`, wird wie das Set-Foto abgeglichen). */
+export interface BuildPhoto {
+  fileId: string;
+  at: number;
+}
+
+/** Ein fehlendes Teil eines Sets (Teil und Farbe wie in der Teileliste). */
+export interface MissingPart {
+  part: string;
+  colorId: number;
+  qty: number;
+  name: string;
+  color: string;
+  rgb: string;
+  img?: string;
+}
+
+/** Datei-IDs sind UUIDs; sie werden auch als Pfad im Online-Speicher benutzt. */
+export const isFileId = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(v);
+
+/** Fotos des Bau-Tagebuchs prüfen (aus Sicherung oder Abgleich). */
+export const validPhotos = (v: unknown) =>
+  v === undefined || (Array.isArray(v) && v.length <= 500 && v.every((p) => !!p && typeof p === 'object' && isFileId((p as BuildPhoto).fileId)));
+
+/** Alle Dateien (Fotos) eines Sets: Set-Foto und Fotos aus dem Bau-Tagebuch. */
+export function setFileIds(s: Pick<BrickSet, 'imageFileId' | 'photos'>): string[] {
+  const ids = [s.imageFileId, ...(s.photos ?? []).map((p) => p.fileId)].filter((x): x is string => !!x);
+  return [...new Set(ids)];
 }
 
 /** Rechteck in relativen Seitenkoordinaten (0..1). */
@@ -97,6 +133,9 @@ export interface Instruction {
   /** Seitenansicht statt Einzelschritte */
   pageMode?: boolean;
   sourceUrl?: string;
+  /** Bau-Tagebuch: zum ersten Mal geöffnet und aktive Bauzeit in Millisekunden */
+  startedAt?: number;
+  buildMs?: number;
   createdAt: number;
   updatedAt: number;
 }

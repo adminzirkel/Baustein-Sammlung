@@ -3912,3 +3912,135 @@ body {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
+
+/* --- 0.13: Fehlteile --- */
+.qty-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.qty-stepper output {
+  min-width: 2.2em;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.qty-stepper .icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+.miss-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--red-soft);
+}
+.miss-row-text {
+  display: grid;
+}
+.part-miss {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 1px 6px 2px;
+  border-radius: 6px;
+  background: var(--red);
+  color: #fff;
+  font-weight: 700;
+  font-size: 12px;
+}
+.part.part-missing {
+  border-color: color-mix(in srgb, var(--red) 55%, var(--line));
+}
+.parts-filter {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.miss-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.miss-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.miss-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.miss-text strong {
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qty-field {
+  width: 96px;
+  flex: none;
+}
+
+/* --- 0.13: Bau-Tagebuch --- */
+.diary-grid {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 6px;
+}
+.diary-thumb {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface-2);
+  color: var(--muted);
+  cursor: pointer;
+}
+.diary-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.diary-sheet {
+  display: grid;
+  gap: 12px;
+}
+.diary-big {
+  width: 100%;
+  max-height: 65vh;
+  object-fit: contain;
+  border-radius: 12px;
+  background: var(--stage);
+}
+label.btn.disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.nav-finish {
+  gap: 6px;
+  padding: 0 14px 0 10px;
+}

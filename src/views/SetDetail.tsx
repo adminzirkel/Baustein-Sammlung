@@ -6,11 +6,13 @@ import { FinderPanel } from './FinderPanel';
 import { requestInfoLookup } from './SetForm';
 import { consumeAutoSearch } from '../lib/finder';
 import { SetPartsSection } from './SetParts';
+import { MissingSection } from './SetMissing';
+import { BuildDiary } from './BuildDiary';
 import { pick, useCatalog } from '../lib/catalog';
 import { deleteInstruction, deleteSetDeep, notifyChange, storePromise } from '../lib/db';
 import { useData, useFileUrl } from '../lib/hooks';
 import { back, navigate } from '../lib/router';
-import { formatBytes, formatPrice, nf } from '../lib/util';
+import { formatBytes, formatPrice, nf, today } from '../lib/util';
 import { STATUS_LABEL, countBuildSteps, flattenSteps, indexOfRef, type Instruction, type SetStatus } from '../types';
 
 const METHOD_LABEL = {
@@ -54,7 +56,10 @@ export function SetDetail({ id }: { id: string }) {
 
   const setStatus = async (status: SetStatus) => {
     const s = await storePromise;
-    await s.sets.put({ ...set, status, updatedAt: Date.now() });
+    const cur = (await s.sets.get(set.id)) ?? set;
+    // Vom Bauen zu „gebaut“: Datum fürs Bau-Tagebuch merken
+    const done = cur.status === 'im-bau' && (status === 'gebaut' || status === 'ausgestellt') && !cur.builtAt;
+    await s.sets.put({ ...cur, status, builtAt: done ? today() : cur.builtAt, updatedAt: Date.now() });
     notifyChange();
   };
 
@@ -112,8 +117,7 @@ export function SetDetail({ id }: { id: string }) {
   const sources = searchSources(m, set);
   const wish = set.status === 'wunsch';
 
-  const openBuy = () =>
-    setBuy({ price: set.wishPrice != null ? String(set.wishPrice).replace('.', ',') : '', date: new Date().toISOString().slice(0, 10) });
+  const openBuy = () => setBuy({ price: set.wishPrice != null ? String(set.wishPrice).replace('.', ',') : '', date: today() });
 
   const confirmBuy = async () => {
     if (!buy) return;
@@ -406,6 +410,10 @@ export function SetDetail({ id }: { id: string }) {
           </form>
         )}
       </Sheet>
+
+      <MissingSection set={set} />
+
+      <BuildDiary set={set} ins={ins} />
 
       <SetPartsSection set={set} m={m} />
 

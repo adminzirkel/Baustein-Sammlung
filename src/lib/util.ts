@@ -31,3 +31,19 @@ export async function downscaleImage(file: Blob, max = 1400): Promise<Blob> {
   bmp.close();
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Bild konnte nicht verarbeitet werden'))), 'image/jpeg', 0.85));
 }
+
+/** Heutiges Datum (Ortszeit) als JJJJ-MM-TT. */
+export function today(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/** Dauer lesbar: „unter 1 Min.“, „45 Min.“, „3 Std. 20 Min.“ */
+export function formatDuration(ms: number): string {
+  const min = Math.floor(ms / 60_000);
+  if (min < 1) return 'unter 1 Min.';
+  if (min < 60) return `${min} Min.`;
+  const h = Math.floor(min / 60);
+  const rest = min % 60;
+  return rest ? `${nf.format(h)} Std. ${rest} Min.` : `${nf.format(h)} Std.`;
+}

@@ -4,7 +4,9 @@ import { getSettings, notifyChange, saveSettings, storePromise } from '../lib/db
 import { back, navigate } from '../lib/router';
 import { closePdf, openPdf, type PDFDocumentProxy } from '../pdf/pdf';
 import { StepRenderer } from '../pdf/stepRenderer';
-import { flattenSteps, indexOfRef, type FlatStep, type Instruction, type Settings } from '../types';
+import { formatDuration, today } from '../lib/util';
+import { flattenSteps, indexOfRef, type BrickSet, type FlatStep, type Instruction, type Settings, type StepRef } from '../types';
+import { requestMissingAdd } from './SetMissing';
 
 interface Zoom {
   s: number;
@@ -12,6 +14,8 @@ interface Zoom {
   ty: number;
 }
 const NO_ZOOM: Zoom = { s: 1, tx: 0, ty: 0 };
+/** Längere Pausen zählen höchstens so lange als Bauzeit (an einem großen Schritt baut man auch mal länger) */
+const IDLE_CAP = 8 * 60_000;
 
 export function StepViewer({ id }: { id: string }) {
   const [ins, setIns] = useState<Instruction | null>(null);
@@ -26,6 +30,7 @@ export function StepViewer({ id }: { id: string }) {
   const [jump, setJump] = useState('');
   /** nächster Teil einer mehrteiligen Anleitung */
   const [nextIns, setNextIns] = useState<Instruction | null>(null);
+  const [set, setSet] = useState<BrickSet | null>(null);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const holderRef = useRef<HTMLDivElement>(null);
@@ -52,6 +57,7 @@ export function StepViewer({ id }: { id: string }) {
         setIns(i);
         setNextIns(sib[sib.findIndex((x) => x.id === i.id) + 1] ?? null);
         setSetName(set?.name ?? '');
+        setSet(set ?? null);
         setSettings(st);
         setRenderer(new StepRenderer(doc));
         setIndex(indexOfRef(flattenSteps(i, st), i.progress));
@@ -159,18 +165,66 @@ export function StepViewer({ id }: { id: string }) {
     };
   }, [renderer, step, stageSize, settings?.unifyBackground]);
 
+  // --- Bauzeit: zählt, solange die Anleitung sichtbar ist; lange Pausen nur bis IDLE_CAP ---
+  const timeRef = useRef({ last: 0, pending: 0 });
+  /** zuletzt angezeigter Schritt – wird beim Verlassen sofort gespeichert */
+  const progRef = useRef<StepRef | undefined>(undefined);
+  const tick = () => {
+    const t = timeRef.current;
+    if (!t.last) return;
+    const now = Date.now();
+    t.pending += Math.min(now - t.last, IDLE_CAP);
+    t.last = now;
+  };
+
+  /** Fortschritt und gesammelte Bauzeit speichern */
+  const persist = async (insId: string, progress?: StepRef) => {
+    tick();
+    const t = timeRef.current;
+    const add = t.pending >= 1000 ? Math.round(t.pending) : 0;
+    if (!progress && !add) return;
+    t.pending -= add;
+    const s = await storePromise;
+    const cur = await s.instructions.get(insId);
+    if (!cur) return;
+    const moved = !!progress && (progress.page !== cur.progress?.page || progress.idx !== cur.progress?.idx);
+    if (!moved && !add) return;
+    if (moved) cur.progress = progress!;
+    if (add) {
+      cur.buildMs = (cur.buildMs ?? 0) + add;
+      cur.startedAt ??= Date.now() - add;
+    }
+    cur.updatedAt = Date.now();
+    await s.instructions.put(cur);
+    notifyChange();
+  };
+
+  useEffect(() => {
+    if (!ins?.id) return;
+    const insId = ins.id;
+    timeRef.current.last = document.visibilityState === 'visible' ? Date.now() : 0;
+    const onVis = () => {
+      if (document.visibilityState === 'visible') timeRef.current.last = Date.now();
+      else {
+        tick();
+        timeRef.current.last = 0;
+        void persist(insId, progRef.current);
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      tick();
+      timeRef.current.last = 0;
+      void persist(insId, progRef.current);
+    };
+  }, [ins?.id]);
+
   // --- Fortschritt speichern ---
   useEffect(() => {
     if (!ins || !step) return;
-    const t = setTimeout(async () => {
-      const s = await storePromise;
-      const cur = await s.instructions.get(ins.id);
-      if (!cur) return;
-      cur.progress = { page: step.page, idx: step.idx };
-      cur.updatedAt = Date.now();
-      await s.instructions.put(cur);
-      notifyChange();
-    }, 400);
+    progRef.current = { page: step.page, idx: step.idx };
+    const t = setTimeout(() => void persist(ins.id, { page: step.page, idx: step.idx }), 400);
     return () => clearTimeout(t);
   }, [step]);
 
@@ -183,6 +237,7 @@ export function StepViewer({ id }: { id: string }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (menu) return;
+      tick();
       if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') go(1);
       else if (e.key === 'ArrowLeft' || e.key === 'PageUp') go(-1);
       else return;
@@ -208,6 +263,7 @@ export function StepViewer({ id }: { id: string }) {
   };
 
   const onPointerDown = (e: PointerEvent) => {
+    tick();
     const g = gesture.current;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     g.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -289,11 +345,37 @@ export function StepViewer({ id }: { id: string }) {
     } else setChrome((c) => !c);
   };
 
-  // Am Ende eines Teils: Hinweis auf den nächsten Teil
+  // Am Ende eines Teils: Hinweis auf den nächsten Teil, am Ende der ganzen Anleitung: „Fertig!“
   const atEnd = steps.length > 0 && index >= steps.length - 1;
   const forward = () => {
     if (atEnd && nextIns) toast(`Das war der letzte Schritt von „${ins?.title}“. Unten geht es weiter mit „${nextIns.title}“.`);
+    else if (atEnd) toast('Das war der letzte Schritt. Unten rechts auf „Fertig!“ tippen.');
     else go(1);
+  };
+
+  const finish = async () => {
+    if (!ins) return;
+    await persist(ins.id, step ? { page: step.page, idx: step.idx } : undefined);
+    const s = await storePromise;
+    const cur = await s.sets.get(ins.setId);
+    const total = (await s.instructions.where('setId', ins.setId)).reduce((n, i) => n + (i.buildMs ?? 0), 0);
+    if (cur && (cur.status === 'ovp' || cur.status === 'im-bau' || cur.status === 'zerlegt')) {
+      await s.sets.put({ ...cur, status: 'gebaut', builtAt: cur.builtAt ?? today(), updatedAt: Date.now() });
+      notifyChange();
+    }
+    toast(total >= 60_000 ? `Geschafft! Bauzeit: ${formatDuration(total)}` : 'Geschafft! Das Set ist jetzt gebaut.');
+    navigate(`/set/${ins.setId}`, true);
+  };
+
+  const noteMissing = async () => {
+    if (!ins) return;
+    setMenu(false);
+    const s = await storePromise;
+    if (await s.parts.get(ins.setId)) navigate(`/set/${ins.setId}/teile`);
+    else {
+      requestMissingAdd(ins.setId);
+      navigate(`/set/${ins.setId}`);
+    }
   };
 
   // --- Einstellungen im Menü (Position bleibt erhalten) ---
@@ -311,7 +393,9 @@ export function StepViewer({ id }: { id: string }) {
     setIns(next);
     setIndex(indexOfRef(flattenSteps(next, settings), ref));
     const s = await storePromise;
-    await s.instructions.put(next);
+    // aktuellen Stand nehmen, damit Bauzeit und Fortschritt nicht zurückgesetzt werden
+    const cur = await s.instructions.get(ins.id);
+    await s.instructions.put({ ...(cur ?? next), pageMode, updatedAt: Date.now() });
     notifyChange();
   };
   const doJump = () => {
@@ -404,6 +488,11 @@ export function StepViewer({ id }: { id: string }) {
             <span>Weiter: {nextIns.title}</span>
             <Icon name="next" size={20} />
           </button>
+        ) : atEnd && set ? (
+          <button class="nav-btn nav-next nav-part nav-finish" onClick={finish}>
+            <Icon name="check" size={20} />
+            <span>Fertig!</span>
+          </button>
         ) : (
           <button class="nav-btn nav-next" onClick={() => go(1)} disabled={index >= steps.length - 1} aria-label="Nächster Schritt">
             <Icon name="next" size={28} />
@@ -460,6 +549,11 @@ export function StepViewer({ id }: { id: string }) {
           >
             <Icon name="restart" /> Von vorn beginnen
           </button>
+          {set && set.status !== 'wunsch' && (
+            <button class="btn btn-ghost btn-wide" onClick={noteMissing}>
+              <Icon name="brick" /> Fehlendes Teil notieren
+            </button>
+          )}
           <button class="btn btn-ghost btn-wide" onClick={() => navigate(`/korrigieren/${id}`)}>
             <Icon name="crop" /> Schritte korrigieren
           </button>

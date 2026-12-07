@@ -5,6 +5,7 @@ import type { Manufacturer } from '../data/manufacturers';
 // --- Symbole (eigene SVG-Pfade, 24×24) ---
 const PATHS: Record<string, string> = {
   plus: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
   back: 'M15 5l-7 7 7 7',
   next: 'M9 5l7 7-7 7',
   prev: 'M15 5l-7 7 7 7',

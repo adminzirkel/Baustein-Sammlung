@@ -7,7 +7,7 @@ Schritt angezeigt, ohne durch die PDF zu scrollen.
 App: <https://adminzirkel.github.io/Baustein-Sammlung/> (im Browser öffnen, dann „Zum
 Startbildschirm hinzufügen“ bzw. „App installieren“).
 
-## Funktionen (Version 0.12)
+## Funktionen (Version 0.13)
 
 - **Spielzeugladen-Optik**: Markise und Ladenschild auf der Startseite, die Sets stehen als bunte
   Schachteln in Regalen (ein Regal pro Hersteller, zur Seite wischbar), der Zustand hängt als
@@ -30,7 +30,17 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
 - **Statistik** (Zähler auf der Startseite antippen): Sets, Teile, Ausgaben und Preis pro Stein,
   dazu Balken je Hersteller (auch Preis pro Stein je Hersteller), je Zustand, Ausgaben pro Jahr und
   je Aufbewahrungsort, Ranglisten (günstigste und teuerste Sets pro Stein, größte Sets) und die
-  Summe der Wunschpreise. Alles wird auf dem Gerät berechnet.
+  Summe der Wunschpreise, Bauzeit, Fehlteile und fertig gebaute Sets pro Jahr. Alles wird auf dem
+  Gerät berechnet.
+- **Fehlteile**: Fehlt ein Stein, in der Teileliste antippen und unter „Fehlt mir“ hochzählen
+  (Filter „Nur fehlende“) oder in der Set-Ansicht „Teil eintragen“ (Teilenummer, Farbe, Anzahl).
+  Fehlteile zählen nicht bei den Steinen und Bauvorschlägen. Die Liste lässt sich kopieren oder als
+  CSV-Datei für Rebrickable (Teil, Farbe, Anzahl) speichern, z. B. zum Nachbestellen. Beim Bauen
+  über das Menü „Fehlendes Teil notieren“.
+- **Bau-Tagebuch**: Die App misst beim Bauen mit der Anleitung die aktive Bauzeit (nur solange die
+  Anleitung sichtbar ist, lange Pausen zählen höchstens 8 Minuten) und merkt sich, wann es losging.
+  Am letzten Schritt setzt „Fertig!“ das Set auf „aufgebaut“ mit Datum. Dazu Fortschrittsfotos
+  (werden verkleinert, abgeglichen und gesichert); ein Foto kann auch zum Set-Foto werden.
 - **Set-Daten automatisch**: Setnummer eintippen, die App füllt den Rest aus. LEGO/Duplo: Name,
   Teilezahl, Jahr, Serie und Bild über die Rebrickable-API (kostenloser API-Schlüssel nötig).
   Andere Hersteller (mit Online-Konto): Name, Teilezahl und Bild – bei BlueBrixx und Kiddicraft
@@ -133,7 +143,7 @@ npm run test:finder  # nur Suchfunktion (Anmeldung, Adressprüfung, PDF-Abruf)
 npm run test:backup  # nur Sicherung (ZIP wird zusätzlich mit unzip und Python geprüft)
 npm run test:builds  # nur Bauvorschläge (Steine zusammenlegen, Fehlliste)
 npm run test:reader  # nur Teileliste lesen (gezeichnete Testseite, Farben, Erkennung, Zwischenstand)
-npm run test:collection  # nur Sammlung (Statistik, Wunschliste, Preis-Links)
+npm run test:collection  # nur Sammlung (Statistik, Wunschliste, Preis-Links, Fehlteile, Bau-Tagebuch)
 ```
 
 Jeder Push auf `main` (oder den Arbeitszweig) baut die App und veröffentlicht sie über
@@ -163,6 +173,8 @@ aus den öffentlichen Downloads von Rebrickable (colors.csv, part_categories.csv
 | `src/lib/rebrickable.ts`, `src/lib/parts.ts` | Set-Daten, Teilelisten, Bauideen; Steine-Übersicht |
 | `src/lib/builds.ts`, `src/views/BuildFinder.tsx` | Bauvorschläge aus mehreren Sets mit Fehlliste |
 | `src/lib/stats.ts`, `src/views/StatsView.tsx` | Statistik der Sammlung |
+| `src/lib/missing.ts`, `src/views/SetMissing.tsx` | Fehlteile notieren, abziehen, als CSV/Text ausgeben |
+| `src/views/BuildDiary.tsx` | Bau-Tagebuch: Bauzeit, Fertig-Datum, Fortschrittsfotos |
 | `src/pdf/partsPage.ts`, `src/pdf/partsReader.ts` | Teileliste in der Anleitung: Mengen lesen, Teile abgrenzen und ausschneiden, Seiten finden |
 | `src/lib/brickognize.ts`, `src/lib/colors.ts`, `src/lib/partsDraft.ts`, `src/views/PartsReader.tsx` | Teile-Erkennung, Farbzuordnung BrickLink → Rebrickable, Zwischenstand, Prüfliste |
 | `supabase/functions/anleitung-suchen/` | Server-Funktion: Herstellerquellen, Tavily-Suche, Strichcode-Suche, sicherer PDF-Abruf |

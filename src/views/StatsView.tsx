@@ -9,7 +9,7 @@ import { storePromise } from '../lib/db';
 import { useData } from '../lib/hooks';
 import { back } from '../lib/router';
 import { computeStats } from '../lib/stats';
-import { formatPrice, nf } from '../lib/util';
+import { formatDuration, formatPrice, nf } from '../lib/util';
 import { STATUS_LABEL, type BrickSet } from '../types';
 
 const cents = (v: number) => `${v.toLocaleString('de-DE', { maximumFractionDigits: v < 10 ? 1 : 0 })} ct`;
@@ -87,10 +87,11 @@ export function StatsView() {
   const catalog = useCatalog();
   const data = useData(async () => {
     const s = await storePromise;
-    return { sets: await s.sets.all() };
+    return { sets: await s.sets.all(), ins: await s.instructions.all() };
   });
   if (!data) return <div class="loading">Rechne …</div>;
-  const st = computeStats(data.sets);
+  const st = computeStats(data.sets, data.ins);
+  const setsWord = (n: number) => `${nf.format(n)} ${n === 1 ? 'Set' : 'Sets'}`;
 
   return (
     <div class="view">
@@ -185,6 +186,38 @@ export function StatsView() {
           {st.biggest.length > 0 && (
             <Card title="Größte Sets">
               <SetRanking items={st.biggest} value={(x) => `${nf.format(x.set.pieces ?? 0)} Teile`} />
+            </Card>
+          )}
+
+          {(st.buildMs > 0 || st.builtTotal > 0 || st.missing > 0) && (
+            <section class="section stat-card">
+              <h3 class="section-title">Bauen</h3>
+              <div class="stat-tiles stat-tiles-2">
+                <Tile
+                  label="Bauzeit"
+                  value={st.buildMs > 0 ? formatDuration(st.buildMs) : '–'}
+                  note={st.buildSets ? `gemessen bei ${setsWord(st.buildSets)}` : 'misst die App beim Bauen mit'}
+                />
+                <Tile
+                  label="Fehlteile"
+                  value={nf.format(st.missing)}
+                  note={st.missingSets ? `in ${setsWord(st.missingSets)}` : 'alles komplett'}
+                />
+              </div>
+            </section>
+          )}
+          {st.built.length > 0 && (
+            <Card title="Fertig gebaut pro Jahr" sub="Aus dem Bau-Tagebuch (Datum „fertig gebaut“).">
+              <Bars
+                label="Fertig gebaute Sets pro Jahr"
+                format={(v) => nf.format(v)}
+                rows={st.built.map((y) => ({ key: String(y.year), name: String(y.year), value: y.sets }))}
+              />
+            </Card>
+          )}
+          {st.longestBuilds.length > 0 && (
+            <Card title="Längste Bauzeit">
+              <SetRanking items={st.longestBuilds} value={(x) => formatDuration(x.ms)} />
             </Card>
           )}
 

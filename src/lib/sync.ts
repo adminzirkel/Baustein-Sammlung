@@ -6,7 +6,8 @@
 //  * Löschungen werden als Markierung (deleted) übertragen, damit andere Geräte sie mitbekommen.
 //  * PDFs bleiben auf dem Gerät (Speichergrenze im kostenlosen Tarif); Schritt-Aufteilung und Fortschritt
 //    werden übertragen. Fotos der Sets liegen im privaten Speicher-Bucket.
-import type { BrickSet, Instruction } from '../types';
+import { setFileIds, validPhotos, type BrickSet, type Instruction } from '../types';
+import { validMissing } from './missing';
 import { UPLOADED_PHOTOS_KEY, type OutboxEntry, type Store, type SyncKind } from './db';
 
 export interface RemoteRow {
@@ -96,7 +97,7 @@ function isRecord(kind: SyncKind, id: string, data: unknown): data is AnyRecord 
   if (!data || typeof data !== 'object') return false;
   const d = data as Record<string, unknown>;
   if (d.id !== id || typeof d.updatedAt !== 'number') return false;
-  if (kind === 'set') return typeof d.name === 'string' && typeof d.manufacturerId === 'string';
+  if (kind === 'set') return typeof d.name === 'string' && typeof d.manufacturerId === 'string' && validPhotos(d.photos) && validMissing(d.missing);
   if (kind === 'instruction') return typeof d.setId === 'string' && Array.isArray(d.pages) && typeof d.fileId === 'string';
   if (kind === 'parts') return typeof d.setId === 'string' && Array.isArray(d.lots);
   if (kind === 'settings') return id === 'main' && (d.rebrickableKey === undefined || typeof d.rebrickableKey === 'string');
@@ -139,9 +140,7 @@ async function applyRow(store: Store, row: RemoteRow, needPhotos: Set<string>): 
     if (local.updatedAt > row.updated_at) return false;
     await t.delete(row.id);
     // Zugehörige Dateien auf diesem Gerät entfernen (werden nicht abgeglichen)
-    if (row.kind === 'set' && (local as unknown as BrickSet).imageFileId) {
-      await store.raw.files.delete((local as unknown as BrickSet).imageFileId!);
-    }
+    if (row.kind === 'set') for (const f of setFileIds(local as unknown as BrickSet)) await store.raw.files.delete(f);
     if (row.kind === 'instruction') await store.raw.files.delete((local as unknown as Instruction).fileId);
     return true;
   }
@@ -151,8 +150,9 @@ async function applyRow(store: Store, row: RemoteRow, needPhotos: Set<string>): 
   if (row.kind === 'set') {
     const set = next as unknown as BrickSet;
     const old = local as unknown as BrickSet | undefined;
-    if (old?.imageFileId && old.imageFileId !== set.imageFileId) await store.raw.files.delete(old.imageFileId);
-    if (set.imageFileId && !(await store.raw.files.get(set.imageFileId))) needPhotos.add(set.imageFileId);
+    const keep = new Set(setFileIds(set));
+    for (const f of old ? setFileIds(old) : []) if (!keep.has(f)) await store.raw.files.delete(f);
+    for (const f of keep) if (!(await store.raw.files.get(f))) needPhotos.add(f);
   }
   await t.put(next);
   return true;
@@ -233,13 +233,13 @@ async function pushEntries(
         rows.push({ kind, id: e.rid, data: null, updated_at: e.at, deleted: true });
         continue;
       }
-      // Foto vor dem Datensatz hochladen, damit andere Geräte es finden
-      const imageFileId = kind === 'set' ? (rec as unknown as BrickSet).imageFileId : undefined;
-      if (imageFileId && !uploaded.has(imageFileId)) {
-        const f = await store.raw.files.get(imageFileId);
+      // Fotos vor dem Datensatz hochladen, damit andere Geräte sie finden
+      for (const fileId of kind === 'set' ? setFileIds(rec as unknown as BrickSet) : []) {
+        if (uploaded.has(fileId)) continue;
+        const f = await store.raw.files.get(fileId);
         if (f) {
-          await remote.uploadPhoto(`${remote.uid}/${imageFileId}`, f.blob);
-          uploaded.add(imageFileId);
+          await remote.uploadPhoto(`${remote.uid}/${fileId}`, f.blob);
+          uploaded.add(fileId);
           onPhoto();
           result.photosUp++;
         }
@@ -261,7 +261,7 @@ async function removeIfUnchanged(store: Store, e: OutboxEntry) {
 async function downloadPhotos(store: Store, remote: Remote, need: Set<string>, result: SyncResult) {
   // Auch früher fehlgeschlagene Downloads erneut versuchen
   for (const set of await store.raw.sets.all()) {
-    if (set.imageFileId && !(await store.raw.files.get(set.imageFileId))) need.add(set.imageFileId);
+    for (const f of setFileIds(set)) if (!(await store.raw.files.get(f))) need.add(f);
   }
   if (!need.size) return;
   const uploaded = await uploadedPhotos(store);
