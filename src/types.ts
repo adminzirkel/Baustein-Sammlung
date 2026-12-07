@@ -1,7 +1,7 @@
 // Gemeinsame Datentypen. Alle Datensätze haben eine UUID und Zeitstempel,
 // damit sie später mit einer Online-Datenbank abgeglichen werden können.
 
-export type SetStatus = 'ovp' | 'im-bau' | 'gebaut' | 'zerlegt' | 'ausgestellt';
+export type SetStatus = 'ovp' | 'im-bau' | 'gebaut' | 'zerlegt' | 'ausgestellt' | 'wunsch';
 
 export const STATUS_LABEL: Record<SetStatus, string> = {
   ovp: 'Originalverpackt',
@@ -9,7 +9,11 @@ export const STATUS_LABEL: Record<SetStatus, string> = {
   gebaut: 'Aufgebaut',
   zerlegt: 'Zerlegt',
   ausgestellt: 'Ausgestellt',
+  wunsch: 'Wunschliste',
 };
+
+/** Sets auf der Wunschliste gehören (noch) nicht zur Sammlung: keine Steine, nicht in den Zählern. */
+export const isOwned = (s: { status: SetStatus }) => s.status !== 'wunsch';
 
 /** Steingröße: normale Klemmbausteine oder große (Duplo-kompatible) Steine. */
 export type BrickScale = 'system' | 'gross';
@@ -26,6 +30,10 @@ export interface BrickSet {
   scale: BrickScale;
   purchaseDate?: string;
   price?: number;
+  /** Wunschliste: so viel darf das Set höchstens kosten */
+  wishPrice?: number;
+  /** Aufbewahrungsort, z. B. „Regal Wohnzimmer“ oder „Kiste 3“ */
+  location?: string;
   notes?: string;
   /** Eigenes Foto (Datei-ID) oder Bild-URL aus einer Online-Datenbank */
   imageFileId?: string;

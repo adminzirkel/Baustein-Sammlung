@@ -7,7 +7,7 @@ Schritt angezeigt, ohne durch die PDF zu scrollen.
 App: <https://adminzirkel.github.io/Baustein-Sammlung/> (im Browser öffnen, dann „Zum
 Startbildschirm hinzufügen“ bzw. „App installieren“).
 
-## Funktionen (Version 0.11)
+## Funktionen (Version 0.12)
 
 - **Spielzeugladen-Optik**: Markise und Ladenschild auf der Startseite, die Sets stehen als bunte
   Schachteln in Regalen (ein Regal pro Hersteller, zur Seite wischbar), der Zustand hängt als
@@ -20,7 +20,17 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
 - **Sammlung**: Sets verschiedener Hersteller erfassen (LEGO, LEGO Duplo, BlueBrixx, Kiddicraft,
   Lumibricks, Pantasy, CaDA, Mould King, COBI, MEGA, Reobrix, Xingbao, Wange, Sluban, JMBricklayer,
   Funwhole, Keeppley/Qman, GoBricks und eigene Hersteller). Mit Zustand (originalverpackt, im Bau,
-  aufgebaut, zerlegt, ausgestellt), Steingröße, Foto, Preis, Kaufdatum und Notizen.
+  aufgebaut, zerlegt, ausgestellt), Steingröße, Foto, Preis, Kaufdatum, Aufbewahrungsort (mit
+  Vorschlägen aus den bisherigen Orten, auch über die Suche findbar, z. B. „Kiste 3“) und Notizen.
+- **Wunschliste**: Sets mit Wunschpreis vormerken („Set auf die Wunschliste setzen“ auf der
+  Startseite). Sie stehen in einem eigenen Regal „Wunschzettel“ und zählen nicht zur Sammlung, zu den
+  Steinen oder den Bauvorschlägen. „Preise vergleichen“ öffnet die Suche bei idealo, Geizhals,
+  Google Shopping, Kleinanzeigen, beim Hersteller und (LEGO) bei BrickLink – nur als Links, die App
+  liest dort nichts aus. „Gekauft!“ übernimmt das Set mit Preis und Datum in die Sammlung.
+- **Statistik** (Zähler auf der Startseite antippen): Sets, Teile, Ausgaben und Preis pro Stein,
+  dazu Balken je Hersteller (auch Preis pro Stein je Hersteller), je Zustand, Ausgaben pro Jahr und
+  je Aufbewahrungsort, Ranglisten (günstigste und teuerste Sets pro Stein, größte Sets) und die
+  Summe der Wunschpreise. Alles wird auf dem Gerät berechnet.
 - **Set-Daten automatisch**: Setnummer eintippen, die App füllt den Rest aus. LEGO/Duplo: Name,
   Teilezahl, Jahr, Serie und Bild über die Rebrickable-API (kostenloser API-Schlüssel nötig).
   Andere Hersteller (mit Online-Konto): Name, Teilezahl und Bild – bei BlueBrixx und Kiddicraft
@@ -117,12 +127,13 @@ npm install        # kopiert auch die pdf.js-Zusatzdateien nach public/pdfjs
 npm run dev        # Entwicklungsserver
 npm run build      # Produktions-Build mit Service Worker (dist/)
 npm run build:preview  # Build ohne Service Worker für die Artefakt-Vorschau (dist-preview/)
-npm test           # alle Tests: Abgleich (zwei simulierte Geräte), Suchfunktion, Sicherung, Bauvorschläge, Teileliste lesen
+npm test           # alle Tests: Abgleich (zwei simulierte Geräte), Suchfunktion, Sicherung, Bauvorschläge, Teileliste lesen, Sammlung
 npm run test:sync  # nur Abgleich
 npm run test:finder  # nur Suchfunktion (Anmeldung, Adressprüfung, PDF-Abruf)
 npm run test:backup  # nur Sicherung (ZIP wird zusätzlich mit unzip und Python geprüft)
 npm run test:builds  # nur Bauvorschläge (Steine zusammenlegen, Fehlliste)
 npm run test:reader  # nur Teileliste lesen (gezeichnete Testseite, Farben, Erkennung, Zwischenstand)
+npm run test:collection  # nur Sammlung (Statistik, Wunschliste, Preis-Links)
 ```
 
 Jeder Push auf `main` (oder den Arbeitszweig) baut die App und veröffentlicht sie über
@@ -151,6 +162,7 @@ aus den öffentlichen Downloads von Rebrickable (colors.csv, part_categories.csv
 | `src/lib/backup.ts`, `src/lib/zip.ts` | Sicherung erstellen und einspielen; kleines ZIP-Modul (ZIP64, ohne Fremdbibliothek) |
 | `src/lib/rebrickable.ts`, `src/lib/parts.ts` | Set-Daten, Teilelisten, Bauideen; Steine-Übersicht |
 | `src/lib/builds.ts`, `src/views/BuildFinder.tsx` | Bauvorschläge aus mehreren Sets mit Fehlliste |
+| `src/lib/stats.ts`, `src/views/StatsView.tsx` | Statistik der Sammlung |
 | `src/pdf/partsPage.ts`, `src/pdf/partsReader.ts` | Teileliste in der Anleitung: Mengen lesen, Teile abgrenzen und ausschneiden, Seiten finden |
 | `src/lib/brickognize.ts`, `src/lib/colors.ts`, `src/lib/partsDraft.ts`, `src/views/PartsReader.tsx` | Teile-Erkennung, Farbzuordnung BrickLink → Rebrickable, Zwischenstand, Prüfliste |
 | `supabase/functions/anleitung-suchen/` | Server-Funktion: Herstellerquellen, Tavily-Suche, Strichcode-Suche, sicherer PDF-Abruf |

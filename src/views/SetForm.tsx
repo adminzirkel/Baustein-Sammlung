@@ -12,7 +12,7 @@ import { loadPartsInBackground } from '../lib/parts';
 import { RebrickableError, lookupSet } from '../lib/rebrickable';
 import { back, navigate } from '../lib/router';
 import { downscaleImage, nf, uuid } from '../lib/util';
-import { STATUS_LABEL, type BrickScale, type BrickSet, type SetStatus } from '../types';
+import { STATUS_LABEL, isOwned, type BrickScale, type BrickSet, type SetStatus } from '../types';
 
 type Draft = Omit<BrickSet, 'id' | 'createdAt' | 'updatedAt'>;
 
@@ -47,9 +47,9 @@ const EMPTY: Draft = {
   scale: 'system',
 };
 
-export function SetForm({ id, fromShare }: { id?: string; fromShare?: boolean }) {
+export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: boolean; wish?: boolean }) {
   const catalog = useCatalog();
-  const [draft, setDraft] = useState<Draft | null>(id ? null : EMPTY);
+  const [draft, setDraft] = useState<Draft | null>(id ? null : { ...EMPTY, status: wish ? 'wunsch' : 'ovp' });
   const [orig, setOrig] = useState<BrickSet | null>(null);
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string>();
@@ -65,7 +65,21 @@ export function SetForm({ id, fromShare }: { id?: string; fromShare?: boolean })
   const lookupRef = useRef<(mode: LookupMode) => void>();
   const [scanning, setScanning] = useState(false);
   const [dupe, setDupe] = useState<BrickSet | null>(null);
+  /** Bisher benutzte Aufbewahrungsorte als Vorschläge */
+  const [places, setPlaces] = useState<string[]>([]);
   const canScan = !id && scannerSupported();
+
+  useEffect(() => {
+    storePromise.then(async (s) => {
+      const all = await s.sets.all();
+      const seen = new Map<string, string>();
+      for (const x of all) {
+        const p = x.location?.trim();
+        if (p && !seen.has(p.toLowerCase())) seen.set(p.toLowerCase(), p);
+      }
+      setPlaces([...seen.values()].sort((a, b) => a.localeCompare(b, 'de', { numeric: true })));
+    });
+  }, []);
 
   // Neues Set: nach kurzer Tipp-Pause automatisch Daten suchen
   const nrKey = draft ? `${draft.manufacturerId}|${draft.setNumber.trim()}` : '';
@@ -311,6 +325,7 @@ export function SetForm({ id, fromShare }: { id?: string; fromShare?: boolean })
       ...draft,
       name: draft.name.trim(),
       setNumber: draft.setNumber.trim(),
+      location: draft.location?.trim() || undefined,
       imageFileId,
       id: orig?.id ?? uuid(),
       createdAt: orig?.createdAt ?? now,
@@ -319,10 +334,12 @@ export function SetForm({ id, fromShare }: { id?: string; fromShare?: boolean })
     await s.sets.put(rec);
     notifyChange();
     setBusy(false);
-    // Teileliste und Bauideen im Hintergrund holen (LEGO/Duplo mit Schlüssel)
-    void loadPartsInBackground(rec, m);
-    // Neues Set: in der Set-Ansicht gleich nach der Anleitung suchen
-    if (!orig && !fromShare) requestAutoSearch(rec.id);
+    if (isOwned(rec)) {
+      // Teileliste und Bauideen im Hintergrund holen (LEGO/Duplo mit Schlüssel)
+      void loadPartsInBackground(rec, m);
+      // Neues Set: in der Set-Ansicht gleich nach der Anleitung suchen
+      if (!orig && !fromShare) requestAutoSearch(rec.id);
+    }
     navigate(fromShare ? `/set/${rec.id}/anleitung/geteilt` : `/set/${rec.id}`, true);
   };
 
@@ -331,7 +348,7 @@ export function SetForm({ id, fromShare }: { id?: string; fromShare?: boolean })
 
   return (
     <div class="view">
-      <TopBar title={id ? 'Set bearbeiten' : 'Neues Set'} onBack={() => back(id ? `/set/${id}` : '/')} />
+      <TopBar title={id ? 'Set bearbeiten' : wish ? 'Auf die Wunschliste' : 'Neues Set'} onBack={() => back(id ? `/set/${id}` : '/')} />
       <form class="form" onSubmit={save}>
         {!id && (
           <NoppiTip id="neues-set">
@@ -418,10 +435,17 @@ export function SetForm({ id, fromShare }: { id?: string; fromShare?: boolean })
         {dupe && (
           <p class="dupe-hint" role="status">
             <Icon name="bulb" size={18} />
-            <span>
-              Das Set hast du schon: <a href={`#/set/${dupe.id}`}>{dupe.name || dupe.setNumber}</a>. Speichern legt ein weiteres Exemplar
-              an.
-            </span>
+            {dupe.status === 'wunsch' ? (
+              <span>
+                Das Set steht schon auf deiner Wunschliste: <a href={`#/set/${dupe.id}`}>{dupe.name || dupe.setNumber}</a>. Dort kannst du
+                es mit „Gekauft!“ in die Sammlung übernehmen.
+              </span>
+            ) : (
+              <span>
+                Das Set hast du schon: <a href={`#/set/${dupe.id}`}>{dupe.name || dupe.setNumber}</a>. Speichern legt ein weiteres Exemplar
+                an.
+              </span>
+            )}
           </p>
         )}
 
@@ -498,24 +522,53 @@ export function SetForm({ id, fromShare }: { id?: string; fromShare?: boolean })
           </div>
         </div>
 
-        <div class="field-row">
-          <label class="field grow">
-            <span>Kaufdatum</span>
-            <input
-              type="date"
-              value={draft.purchaseDate ?? ''}
-              onInput={(e) => set('purchaseDate', (e.target as HTMLInputElement).value || undefined)}
-            />
-          </label>
-          <label class="field grow">
-            <span>Preis (€)</span>
+        {draft.status === 'wunsch' ? (
+          <label class="field">
+            <span>Wunschpreis (€)</span>
             <input
               inputMode="decimal"
-              value={draft.price != null ? String(draft.price).replace('.', ',') : ''}
-              onInput={(e) => set('price', num((e.target as HTMLInputElement).value))}
+              placeholder="So viel darf es höchstens kosten"
+              value={draft.wishPrice != null ? String(draft.wishPrice).replace('.', ',') : ''}
+              onInput={(e) => set('wishPrice', num((e.target as HTMLInputElement).value))}
             />
           </label>
-        </div>
+        ) : (
+          <>
+            <div class="field-row">
+              <label class="field grow">
+                <span>Kaufdatum</span>
+                <input
+                  type="date"
+                  value={draft.purchaseDate ?? ''}
+                  onInput={(e) => set('purchaseDate', (e.target as HTMLInputElement).value || undefined)}
+                />
+              </label>
+              <label class="field grow">
+                <span>Preis (€)</span>
+                <input
+                  inputMode="decimal"
+                  value={draft.price != null ? String(draft.price).replace('.', ',') : ''}
+                  onInput={(e) => set('price', num((e.target as HTMLInputElement).value))}
+                />
+              </label>
+            </div>
+            <label class="field">
+              <span>Aufbewahrungsort</span>
+              <input
+                value={draft.location ?? ''}
+                list="place-list"
+                autoComplete="off"
+                placeholder="z. B. Regal Wohnzimmer, Kiste 3"
+                onInput={(e) => set('location', (e.target as HTMLInputElement).value || undefined)}
+              />
+              <datalist id="place-list">
+                {places.map((p) => (
+                  <option value={p} />
+                ))}
+              </datalist>
+            </label>
+          </>
+        )}
 
         <label class="field">
           <span>Notizen</span>

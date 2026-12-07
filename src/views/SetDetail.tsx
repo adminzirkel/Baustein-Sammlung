@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { BrandBadge, Icon, Progress, Sheet, TopBar, confirmDialog, toast } from '../components/ui';
-import { searchSources } from '../lib/search';
+import { priceSources, searchSources } from '../lib/search';
+import { loadPartsInBackground } from '../lib/parts';
 import { FinderPanel } from './FinderPanel';
 import { requestInfoLookup } from './SetForm';
 import { consumeAutoSearch } from '../lib/finder';
@@ -33,6 +34,8 @@ export function SetDetail({ id }: { id: string }) {
   const photo = useFileUrl(data?.set?.imageFileId);
   const [imgFailed, setImgFailed] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [priceOpen, setPriceOpen] = useState(false);
+  const [buy, setBuy] = useState<{ price: string; date: string } | null>(null);
   // Gerade angelegt? Dann sucht die Anleitungssuche sofort (einmalig)
   const [autoSearch] = useState(() => consumeAutoSearch(id));
 
@@ -107,6 +110,29 @@ export function SetDetail({ id }: { id: string }) {
   };
 
   const sources = searchSources(m, set);
+  const wish = set.status === 'wunsch';
+
+  const openBuy = () =>
+    setBuy({ price: set.wishPrice != null ? String(set.wishPrice).replace('.', ',') : '', date: new Date().toISOString().slice(0, 10) });
+
+  const confirmBuy = async () => {
+    if (!buy) return;
+    const s = await storePromise;
+    const cur = (await s.sets.get(set.id)) ?? set;
+    const price = buy.price.trim() ? Number(buy.price.replace(',', '.')) : undefined;
+    const next = {
+      ...cur,
+      status: 'ovp' as const,
+      price: price != null && Number.isFinite(price) ? price : cur.price,
+      purchaseDate: buy.date || cur.purchaseDate,
+      updatedAt: Date.now(),
+    };
+    await s.sets.put(next);
+    notifyChange();
+    setBuy(null);
+    void loadPartsInBackground(next, m);
+    toast('Glückwunsch! Das Set steht jetzt in deiner Sammlung.');
+  };
 
   return (
     <div class="view">
@@ -176,13 +202,35 @@ export function SetDetail({ id }: { id: string }) {
               <dd>{formatPrice(set.price)}</dd>
             </div>
           )}
-          {set.purchaseDate && (
+          {set.purchaseDate && !wish && (
             <div>
               <dt>Gekauft</dt>
               <dd>{new Date(set.purchaseDate + 'T12:00:00').toLocaleDateString('de-DE')}</dd>
             </div>
           )}
+          {set.location && !wish && (
+            <div>
+              <dt>Aufbewahrt</dt>
+              <dd>{set.location}</dd>
+            </div>
+          )}
         </dl>
+        {wish && (
+          <div class="wish-box">
+            <p>
+              <Icon name="heart" size={20} /> <strong>Auf deiner Wunschliste</strong>
+              {set.wishPrice != null && <span class="muted"> · bis {formatPrice(set.wishPrice)}</span>}
+            </p>
+            <div class="btn-row">
+              <button class="btn btn-primary" onClick={openBuy}>
+                <Icon name="cart" /> Gekauft!
+              </button>
+              <button class="btn btn-secondary" onClick={() => setPriceOpen(true)}>
+                <Icon name="tag" /> Preise vergleichen
+              </button>
+            </div>
+          </div>
+        )}
         <div class="segmented segmented-scroll" role="group" aria-label="Zustand">
           {(Object.keys(STATUS_LABEL) as SetStatus[]).map((st) => (
             <button class={set.status === st ? 'on' : ''} onClick={() => setStatus(st)}>
@@ -303,6 +351,60 @@ export function SetDetail({ id }: { id: string }) {
             <p class="muted small">Teilen funktioniert, wenn die App installiert ist (Chrome-Menü → „App installieren“).</p>
           </div>
         </div>
+      </Sheet>
+
+      <Sheet open={priceOpen} onClose={() => setPriceOpen(false)} title="Preise vergleichen">
+        <div class="sheet-body">
+          <p class="muted small">
+            Die Links öffnen die Suche im Browser. Die App liest dort nichts automatisch aus – schau selbst, ob ein Angebot unter deinem
+            Wunschpreis liegt.
+          </p>
+          <ul class="source-list">
+            {priceSources(m, set).map((src) => (
+              <li>
+                <a class="source" href={src.url} target="_blank" rel="noopener noreferrer">
+                  <Icon name="tag" />
+                  <span>
+                    <strong>{src.label}</strong>
+                    <small class="muted">{src.hint}</small>
+                  </span>
+                  <Icon name="next" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Sheet>
+
+      <Sheet open={!!buy} onClose={() => setBuy(null)} title="Gekauft!">
+        {buy && (
+          <form
+            class="sheet-body form-tight"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void confirmBuy();
+            }}
+          >
+            <p>„{set.name}“ kommt in deine Sammlung (Zustand: originalverpackt).</p>
+            <div class="field-row">
+              <label class="field grow">
+                <span>Preis (€)</span>
+                <input
+                  inputMode="decimal"
+                  value={buy.price}
+                  onInput={(e) => setBuy({ ...buy, price: (e.target as HTMLInputElement).value })}
+                />
+              </label>
+              <label class="field grow">
+                <span>Kaufdatum</span>
+                <input type="date" value={buy.date} onInput={(e) => setBuy({ ...buy, date: (e.target as HTMLInputElement).value })} />
+              </label>
+            </div>
+            <button type="submit" class="btn btn-primary btn-wide">
+              <Icon name="check" /> In die Sammlung
+            </button>
+          </form>
+        )}
       </Sheet>
 
       <SetPartsSection set={set} m={m} />

@@ -9,7 +9,7 @@ import { FREE_STATUS, loadMissingParts, mergeInventory, partsAvailable } from '.
 import { toSetNum } from '../lib/rebrickable';
 import { navigate } from '../lib/router';
 import { nf } from '../lib/util';
-import type { AltModel, BrickSet, PartsList } from '../types';
+import { isOwned, type AltModel, type BrickSet, type PartsList } from '../types';
 import { BuildFinder } from './BuildFinder';
 import { PartsBrowser } from './PartsBrowser';
 
@@ -34,10 +34,10 @@ export function BricksView() {
   const setMap = useMemo(() => new Map((data?.sets ?? []).map((s) => [s.id, s])), [data]);
   const current = useMemo(() => {
     if (!data) return [];
-    // nur Listen, die noch zur Setnummer passen
+    // nur Listen, die noch zur Setnummer passen; Wunschliste zählt nicht mit
     return data.lists.filter((l) => {
       const s = setMap.get(l.setId);
-      return s && l.setNum === toSetNum(s.setNumber);
+      return s && isOwned(s) && l.setNum === toSetNum(s.setNumber);
     });
   }, [data, setMap]);
   const chosenIds = useMemo(() => {
@@ -49,9 +49,10 @@ export function BricksView() {
   if (!data) return <div class="loading">Lade Steine …</div>;
 
   const withList = new Set(current.map((l) => l.setId));
-  const eligible = data.sets.filter((s) => partsAvailable(s, pick(catalog, s.manufacturerId)));
+  const owned = data.sets.filter(isOwned);
+  const eligible = owned.filter((s) => partsAvailable(s, pick(catalog, s.manufacturerId)));
   const missing = eligible.filter((s) => !withList.has(s.id));
-  const others = data.sets.filter((s) => !withList.has(s.id) && !partsAvailable(s, pick(catalog, s.manufacturerId))).length;
+  const others = owned.filter((s) => !withList.has(s.id) && !partsAvailable(s, pick(catalog, s.manufacturerId))).length;
 
   const loadAll = async () => {
     const ac = new AbortController();

@@ -40,3 +40,29 @@ export function searchSources(m: Manufacturer, set: Pick<BrickSet, 'setNumber' |
   out.push({ label: 'Allgemeine Websuche', hint: 'Auch Händler, Foren und Anleitungsportale', url: google([brand, nr, set.name].filter(Boolean).join(' ') + ' Bauanleitung') });
   return out;
 }
+
+/** Wo man den Preis eines Sets nachschauen kann (nur Links, die App liest dort nichts aus). */
+export function priceSources(m: Manufacturer, set: Pick<BrickSet, 'setNumber' | 'name'>): SearchSource[] {
+  const nr = set.setNumber.trim();
+  const brand = m.id === 'sonstige' || m.custom ? '' : m.id === 'duplo' ? 'LEGO Duplo' : m.name;
+  const q = [brand, nr || set.name.trim()].filter(Boolean).join(' ');
+  const enc = encodeURIComponent(q);
+  const out: SearchSource[] = [
+    { label: 'idealo.de', hint: 'Preisvergleich vieler Händler', url: `https://www.idealo.de/preisvergleich/MainSearchProductCategory.html?q=${enc}` },
+    { label: 'geizhals.de', hint: 'Preisvergleich mit Preisverlauf', url: `https://geizhals.de/?fs=${enc}` },
+    { label: 'Google Shopping', hint: 'Angebote aus vielen Shops', url: `https://www.google.com/search?tbm=shop&q=${enc}` },
+  ];
+  if (m.id === 'lego' || m.id === 'duplo') {
+    if (nr) out.push({ label: 'lego.com', hint: 'Offizieller Shop', url: `https://www.lego.com/de-de/search?q=${encodeURIComponent(nr)}` });
+    if (nr) {
+      const sn = /-\d+$/.test(nr) ? nr : nr + '-1';
+      out.push({ label: 'BrickLink', hint: 'Gebraucht- und Neupreise von Sammlern', url: `https://www.bricklink.com/v2/catalog/catalogitem.page?S=${encodeURIComponent(sn)}#T=P` });
+    }
+  } else if (VIA_BLUEBRIXX.has(m.id)) {
+    out.push({ label: 'bluebrixx.com', hint: 'Shop des Herstellers', url: `https://www.bluebrixx.com/de/search?search=${encodeURIComponent(nr || set.name.trim())}` });
+  } else if (m.website) {
+    out.push({ label: host(m.website), hint: 'Website des Herstellers', url: m.website });
+  }
+  out.push({ label: 'kleinanzeigen.de', hint: 'Gebraucht in deiner Nähe', url: `https://www.kleinanzeigen.de/s-${encodeURIComponent(q.replace(/\s+/g, '-'))}/k0` });
+  return out;
+}

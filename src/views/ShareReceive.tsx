@@ -7,7 +7,7 @@ import { navigate } from '../lib/router';
 import { clearShared, getShared, numberHints, type SharedFileInfo, type SharedMeta } from '../lib/shared';
 import { formatBytes } from '../lib/util';
 
-const STATUS_ORDER: Record<string, number> = { 'im-bau': 0, ovp: 1, zerlegt: 2, gebaut: 3, ausgestellt: 4 };
+const STATUS_ORDER: Record<string, number> = { 'im-bau': 0, ovp: 1, zerlegt: 2, gebaut: 3, ausgestellt: 4, wunsch: 5 };
 
 /** Empfang über „Teilen → Baustein-Sammlung“: Set auswählen, dann startet der Import. */
 export function ShareReceive() {

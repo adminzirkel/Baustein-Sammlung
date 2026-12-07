@@ -43,7 +43,7 @@ export async function loadParts(set: BrickSet, key?: string): Promise<PartsList>
 
 /** Nach dem Speichern eines Sets im Hintergrund laden, wenn möglich und noch nicht vorhanden. */
 export async function loadPartsInBackground(set: BrickSet, m: Manufacturer) {
-  if (!partsAvailable(set, m)) return;
+  if (!partsAvailable(set, m) || set.status === 'wunsch') return;
   const { rebrickableKey } = await getSettings();
   if (!rebrickableKey) return;
   const s = await storePromise;

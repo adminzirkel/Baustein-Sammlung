@@ -8,11 +8,11 @@ import { pick, useCatalog } from '../lib/catalog';
 import { storePromise } from '../lib/db';
 import { useData, useFileUrl } from '../lib/hooks';
 import { navigate } from '../lib/router';
-import { nf } from '../lib/util';
-import { STATUS_LABEL, flattenSteps, indexOfRef, type BrickSet, type Instruction, type SetStatus } from '../types';
+import { formatPrice, nf } from '../lib/util';
+import { STATUS_LABEL, flattenSteps, indexOfRef, isOwned, type BrickSet, type Instruction, type SetStatus } from '../types';
 
 /** Kurze Texte für das Preisschild an der Schachtel. */
-const TAG_LABEL: Record<SetStatus, string> = { ...STATUS_LABEL, ovp: 'OVP' };
+const TAG_LABEL: Record<SetStatus, string> = { ...STATUS_LABEL, ovp: 'OVP', wunsch: 'Wunsch' };
 /** Leichte, abwechselnde Schräglage der Schachteln (in Grad). */
 const TILTS = [-1.6, 1.1, -0.6, 1.5, -1.1, 0.7];
 
@@ -53,9 +53,13 @@ function SetBox({ s, m, ins, i }: { s: BrickSet; m: Manufacturer; ins: Instructi
         <span class="toybox-label">
           <h3 class="card-title">{s.name}</h3>
           <span class="toybox-facts">
-            {s.pieces ? `${nf.format(s.pieces)} Teile` : ''}
-            {s.pieces && main ? ' · ' : ''}
-            {main ? (ins.length > 1 ? `${ins.length} Anleitungen` : 'Anleitung') : ''}
+            {[
+              s.pieces ? `${nf.format(s.pieces)} Teile` : '',
+              main ? (ins.length > 1 ? `${ins.length} Anleitungen` : 'Anleitung') : '',
+              s.status === 'wunsch' && s.wishPrice != null ? `bis ${formatPrice(s.wishPrice)}` : '',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </span>
           {main && pos > 0 && <Progress value={pos + 1} max={steps.length} />}
         </span>
@@ -76,6 +80,7 @@ export function SetList() {
   const [status, setStatus] = useState<SetStatus | null>(null);
 
   const sets = data?.sets ?? [];
+  const owned = sets.filter(isOwned);
   const insBySet = useMemo(() => {
     const m = new Map<string, Instruction[]>();
     for (const i of data?.instructions ?? []) m.set(i.setId, [...(m.get(i.setId) ?? []), i]);
@@ -91,19 +96,20 @@ export function SetList() {
     .filter((s) => {
       if (!needle) return true;
       const m = pick(catalog, s.manufacturerId);
-      return [s.name, s.setNumber, s.theme ?? '', m.name].some((t) => t.toLowerCase().includes(needle));
+      return [s.name, s.setNumber, s.theme ?? '', s.location ?? '', m.name].some((t) => t.toLowerCase().includes(needle));
     })
     .sort((a, b) => b.updatedAt - a.updatedAt);
 
-  // ein Regal pro Hersteller, das größte zuerst
+  // ein Regal pro Hersteller, das größte zuerst; die Wunschliste bekommt ein eigenes Regal
   const shelves = useMemo(() => {
     const by = new Map<string, BrickSet[]>();
-    for (const s of shown) by.set(s.manufacturerId, [...(by.get(s.manufacturerId) ?? []), s]);
+    for (const s of shown) if (isOwned(s)) by.set(s.manufacturerId, [...(by.get(s.manufacturerId) ?? []), s]);
     return [...by.entries()].sort((a, b) => b[1].length - a[1].length);
   }, [shown]);
+  const wishes = shown.filter((s) => !isOwned(s));
 
-  const totalPieces = sets.reduce((n, s) => n + (s.pieces ?? 0), 0);
-  const building = sets.filter((s) => s.status === 'im-bau').length;
+  const totalPieces = owned.reduce((n, s) => n + (s.pieces ?? 0), 0);
+  const building = owned.filter((s) => s.status === 'im-bau').length;
 
   // zuletzt benutzte, angefangene Anleitung
   const resume = useMemo(() => {
@@ -128,10 +134,10 @@ export function SetList() {
         <div class="shop-sign">
           <div class="shop-sign-text">
             <ToyTitle text="Meine Sammlung" />
-            {sets.length > 0 && (
-              <div class="stats">
+            {owned.length > 0 && (
+              <a class="stats stats-link" href="#/statistik" aria-label="Statistik öffnen">
                 <span class="stat" style={{ '--c': 'var(--brick-red)' } as never}>
-                  <b>{nf.format(sets.length)}</b> {sets.length === 1 ? 'Set' : 'Sets'}
+                  <b>{nf.format(owned.length)}</b> {owned.length === 1 ? 'Set' : 'Sets'}
                 </span>
                 {totalPieces > 0 && (
                   <span class="stat" style={{ '--c': 'var(--brick-blue)' } as never}>
@@ -143,7 +149,10 @@ export function SetList() {
                     <b>{building}</b> im Bau
                   </span>
                 )}
-              </div>
+                <span class="stat stat-more">
+                  <Icon name="chart" size={16} /> Statistik
+                </span>
+              </a>
             )}
           </div>
           <button class="noppi-btn" onClick={() => openHelp()} aria-label="Hilfe von Noppi">
@@ -270,6 +279,29 @@ export function SetList() {
                 </section>
               );
             })
+          )}
+          {!filtering && wishes.length > 0 && (
+            <section class="shelf shelf-wish" aria-label="Wunschzettel">
+              <div class="shelf-head">
+                <h2 class="shelf-sign">
+                  <Icon name="heart" size={18} /> Wunschzettel
+                </h2>
+                <span class="shelf-count">{wishes.length === 1 ? '1 Wunsch' : `${wishes.length} Wünsche`}</span>
+                <button class="shelf-all" onClick={() => navigate('/neu/wunsch')}>
+                  <Icon name="plus" size={16} /> Wunsch
+                </button>
+              </div>
+              <ul class="shelf-row">
+                {wishes.map((s) => (
+                  <SetBox s={s} m={pick(catalog, s.manufacturerId)} ins={insBySet.get(s.id) ?? []} i={boxIndex++} />
+                ))}
+              </ul>
+            </section>
+          )}
+          {!filtering && wishes.length === 0 && (
+            <button class="wish-add" onClick={() => navigate('/neu/wunsch')}>
+              <Icon name="heart" size={18} /> Set auf die Wunschliste setzen
+            </button>
           )}
         </>
       )}
