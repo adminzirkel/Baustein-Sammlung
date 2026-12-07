@@ -19,7 +19,7 @@ const STEPS: Step[] = [
   {
     pose: 'wave',
     title: 'Hallo, ich bin Noppi!',
-    text: 'Ich zeige dir in ein paar kurzen Schritten, wie deine Baustein-Sammlung funktioniert. Du kannst jederzeit abbrechen.',
+    text: 'Ich zeige dir in ein paar kurzen Schritten, wie Noppi Bricks funktioniert. Du kannst jederzeit abbrechen.',
     color: 'var(--brick-yellow)',
     ill: (
       <div class="ill-bricks" aria-hidden="true">

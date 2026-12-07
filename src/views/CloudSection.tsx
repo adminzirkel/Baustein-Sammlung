@@ -226,7 +226,7 @@ function TotpEnroll() {
           {showQr && <img class="qr" src={setup.qr} alt="QR-Code für die Authenticator-App" />}
         </li>
         <li>
-          Gib den 6-stelligen Code ein, den die App jetzt für „Baustein-Sammlung“ anzeigt.
+          Gib den 6-stelligen Code ein, den die App jetzt für „Noppi Bricks“ (früher „Baustein-Sammlung“) anzeigt.
           <CodeInput value={code} onInput={setCode} />
         </li>
       </ol>

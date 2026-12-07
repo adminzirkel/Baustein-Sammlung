@@ -231,7 +231,7 @@ export async function renderShelfImage(opts: {
   ctx.fillStyle = C.muted;
   ctx.font = `600 26px ${FUN}`;
   ctx.textAlign = 'center';
-  ctx.fillText('Baustein-Sammlung', W / 2, H - 40);
+  ctx.fillText('Noppi Bricks', W / 2, H - 40);
 
   return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('Bild konnte nicht erstellt werden'))), 'image/png'));
 }

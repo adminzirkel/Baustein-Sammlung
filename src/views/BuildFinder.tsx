@@ -16,6 +16,7 @@ import {
   type ExtraIdeas,
 } from '../lib/builds';
 import { getSettings, storePromise } from '../lib/db';
+import { navigate } from '../lib/router';
 import { colorName } from '../lib/parts';
 import { nf } from '../lib/util';
 import type { BrickSet, PartLot, PartsList } from '../types';
@@ -98,7 +99,7 @@ export function BuildFinder({
   const start = async () => {
     const { rebrickableKey } = await getSettings();
     if (!rebrickableKey) {
-      toast('Dafür wird der Rebrickable-Schlüssel benötigt (Einstellungen).');
+      navigate('/rebrickable');
       return;
     }
     const todo = unchecked.slice(0, BATCH).map((c) => c.setNum);

@@ -355,7 +355,7 @@ export async function startTotpSetup(): Promise<TotpSetup> {
   }
   const { data, error } = await c.auth.mfa.enroll({
     factorType: 'totp',
-    issuer: 'Baustein-Sammlung',
+    issuer: 'Noppi Bricks',
     friendlyName: 'Authenticator ' + new Date().toISOString().slice(0, 16).replace('T', ' '),
   });
   if (error) throw new Error(authMessage(error));

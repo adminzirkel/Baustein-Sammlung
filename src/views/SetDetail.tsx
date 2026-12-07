@@ -348,7 +348,7 @@ export function SetDetail({ id }: { id: string }) {
             <ol>
               <li>PDF im Browser herunterladen.</li>
               <li>
-                In der Download-Meldung oder unter „Downloads“ auf <strong>Teilen → Baustein-Sammlung</strong> tippen.
+                In der Download-Meldung oder unter „Downloads“ auf <strong>Teilen → Noppi Bricks</strong> tippen.
               </li>
               <li>Set antippen – die Schritte werden automatisch erkannt.</li>
             </ol>

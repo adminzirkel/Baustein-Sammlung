@@ -1,4 +1,4 @@
-// Baustein-Sammlung Plus: Kauf über Google Play (nur in der Android-App aus dem Play Store).
+// Noppi Bricks Plus: Kauf über Google Play (nur in der Android-App aus dem Play Store).
 //
 // In der Android-App (Trusted Web Activity) stellt Chrome die Digital Goods API bereit; gekauft wird
 // mit der Payment Request API und der Zahlungsart von Google Play. Die Kauf-Kennung prüft der Server
@@ -98,7 +98,7 @@ export async function buyPlus(item: PlusItem): Promise<VerifyResult> {
   if (getCloudState().phase !== 'bereit') throw new Error('Plus gehört zu deinem Online-Konto. Bitte zuerst anmelden.');
   if (!(await playBilling())) throw new Error('Plus kannst du in der Android-App aus dem Play Store abschließen.');
   const request = new PaymentRequest([{ supportedMethods: PLAY_BILLING, data: { sku: item } }], {
-    total: { label: 'Baustein-Sammlung Plus', amount: { currency: 'EUR', value: '0' } },
+    total: { label: 'Noppi Bricks Plus', amount: { currency: 'EUR', value: '0' } },
   });
   const response = await request.show();
   const purchaseToken = (response.details as { purchaseToken?: string } | null)?.purchaseToken;

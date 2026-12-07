@@ -11,7 +11,7 @@ const BENEFITS = [
   'Hilft, die Server-Kosten zu decken – danke!',
 ];
 
-/** Baustein-Sammlung Plus: Stand, Kontingent und Kauf (nur in der Android-App aus dem Play Store) */
+/** Noppi Bricks Plus: Stand, Kontingent und Kauf (nur in der Android-App aus dem Play Store) */
 export function PlusSection() {
   const c = useCloud();
   const [offers, setOffers] = useState<PlusOffer[] | null>(null);
@@ -57,7 +57,7 @@ export function PlusSection() {
 
   return (
     <section class="section plus-section">
-      <h3 class="section-title">Baustein-Sammlung Plus</h3>
+      <h3 class="section-title">Noppi Bricks Plus</h3>
       {c.phase !== 'bereit' ? (
         <p class="muted">
           Plus gehört zu deinem Online-Konto: Abgleich zwischen deinen Geräten und mehr Websuchen. Ohne Konto bleibt alles wie gewohnt auf

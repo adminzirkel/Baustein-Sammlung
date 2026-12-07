@@ -109,11 +109,11 @@ export function BricksView() {
           <div class="info-box">
             <h3>Rebrickable-Schlüssel fehlt</h3>
             <p>
-              Teilelisten und Bauideen für LEGO- und Duplo-Sets kommen von Rebrickable. Den kostenlosen Schlüssel trägst du in den
-              Einstellungen ein.
+              Teilelisten und Bauideen für LEGO- und Duplo-Sets kommen von Rebrickable. Dafür brauchst du einen kostenlosen Schlüssel –
+              Noppi zeigt dir Schritt für Schritt, wie du ihn bekommst.
             </p>
-            <button class="btn btn-secondary" onClick={() => navigate('/einstellungen')}>
-              <Icon name="key" size={18} /> Zu den Einstellungen
+            <button class="btn btn-secondary" onClick={() => navigate('/rebrickable')}>
+              <Icon name="key" size={18} /> Schlüssel holen
             </button>
           </div>
         )}
@@ -217,7 +217,7 @@ function ExtraIdeasBox({
   useEffect(() => () => abortRef.current?.abort(), []);
   const load = async () => {
     const { rebrickableKey } = await getSettings();
-    if (!rebrickableKey) return toast('Dafür wird der Rebrickable-Schlüssel benötigt (Einstellungen).');
+    if (!rebrickableKey) return navigate('/rebrickable');
     const ac = new AbortController();
     abortRef.current = ac;
     setRun({ done: 0, total: IDEA_SETS.length });

@@ -57,6 +57,28 @@ async function callNow<T>(path: string, key: string, retry = true): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+/** Rebrickable-Schlüssel aus eingefügtem Text holen (32 Hex-Zeichen, auch mitten im Text). */
+export function extractKey(text: string): string | null {
+  const m = text.match(/(?:^|[^0-9a-f])([0-9a-f]{32})(?![0-9a-f])/i);
+  return m ? m[1].toLowerCase() : null;
+}
+
+export type KeyCheck = 'ok' | 'ungueltig' | 'offline' | 'besetzt' | 'fehler';
+
+/** Prüft einen Schlüssel mit einer kleinen Anfrage (eine Farbe). */
+export async function checkKey(key: string, fetchFn: typeof fetch = fetch): Promise<KeyCheck> {
+  let res: Response;
+  try {
+    res = await fetchFn(`${API}/lego/colors/?page_size=1`, { headers: { Authorization: `key ${key}`, Accept: 'application/json' } });
+  } catch {
+    return 'offline';
+  }
+  if (res.ok) return 'ok';
+  if (res.status === 401 || res.status === 403) return 'ungueltig';
+  if (res.status === 429) return 'besetzt';
+  return 'fehler';
+}
+
 /** Setnummer im Rebrickable-Format („60367“ → „60367-1“). */
 export function toSetNum(setNumber: string): string {
   const num = setNumber.trim();

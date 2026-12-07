@@ -1,4 +1,4 @@
-# Baustein-Sammlung
+# Noppi Bricks
 
 Web-App (PWA) zur Verwaltung einer Klemmbaustein-Sammlung, optimiert für Android-Handys.
 Bauanleitungen als PDF werden automatisch in **einzelne Schritte** zerlegt und Schritt für
@@ -112,7 +112,7 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
   Creator-3-in-1-Sets von Rebrickable (ein halbes Jahr auf dem Gerät gemerkt). Sie werden wie oben
   gegen die eigenen Steine geprüft; zu große Modelle fallen weg, und bei jeder Idee steht, zu
   welchem LEGO-Set sie gehört. Abschaltbar.
-- **Teilen → Baustein-Sammlung** (Android, installierte App): heruntergeladene PDF an die App
+- **Teilen → Noppi Bricks** (Android, installierte App): heruntergeladene PDF an die App
   teilen, Set antippen (passendes Set wird anhand der Nummer im Dateinamen vorgeschlagen),
   die Schritterkennung startet automatisch. Mehrere PDFs nacheinander möglich.
 - **Mehrteilige Anleitungen**: mehrere PDFs auf einmal auswählen (z. B. Teil 1 und Teil 2, in
@@ -138,7 +138,7 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
   (Größenvergleich), die Schritte müssen nicht neu erkannt werden.
   „Konto löschen“ entfernt Konto, Online-Daten und Fotos auf dem Server endgültig; die Daten auf
   dem Gerät bleiben.
-- **Baustein-Sammlung Plus** (vorbereitet, Kauf nur in der Android-App über Google Play): Abgleich
+- **Noppi Bricks Plus** (vorbereitet, Kauf nur in der Android-App über Google Play): Abgleich
   zwischen Geräten und mehr Websuchen pro Monat (Anleitungssuche, Set-Daten, Strichcode: 60 statt 5).
   Ohne Plus bleibt alles auf dem Gerät nutzbar; vorhandene Online-Daten lassen sich weiter
   herunterladen. Bestehende Konten haben Plus unbefristet. Der Kauf wird auf dem Server bei Google

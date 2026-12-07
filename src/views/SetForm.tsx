@@ -26,6 +26,8 @@ interface LookupState {
   applied?: string;
   /** Vorschläge aus der Websuche nach einem Strichcode */
   eanHits?: EanHit[];
+  /** Rebrickable-Schlüssel fehlt: Link zur Anleitung zeigen */
+  needKey?: boolean;
 }
 
 /** Setnummer ohne Variante („60337-1“ → „60337“) für den Doppelt-Vergleich */
@@ -188,7 +190,7 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
     if (isRebrickable) {
       const settings = await getSettings();
       if (!settings.rebrickableKey) {
-        setLook({ busy: false, msg: 'Für den automatischen Abruf wird ein kostenloser Rebrickable-Schlüssel benötigt (Einstellungen).' });
+        setLook({ busy: false, needKey: true, msg: 'Für den automatischen Abruf brauchst du einen kostenlosen Rebrickable-Schlüssel.' });
         return;
       }
       setLook({ busy: true, msg: 'Suche bei Rebrickable …' });
@@ -397,6 +399,12 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
         {look.msg && (
           <p class={'hint lookup-msg' + (look.busy ? ' busy' : '')} aria-live="polite">
             {look.msg}
+            {look.needKey && (
+              <>
+                {' '}
+                <a href="#/rebrickable">So bekommst du ihn</a>
+              </>
+            )}
           </p>
         )}
         {!!look.candidates?.length && (

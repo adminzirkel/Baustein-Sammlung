@@ -45,9 +45,9 @@ Erzeugt wird das Projekt mit [Bubblewrap](https://github.com/GoogleChromeLabs/bu
 
    Danach ist der Text in der Zwischenablage und kann in das Feld bei GitHub eingefügt werden.
 5. **App bauen**: Actions → „Android-App bauen“ → „Run workflow“. Unter „Artifacts“ liegt dann
-   `android-app` mit `baustein-sammlung.aab` (für Google Play), `baustein-sammlung.apk` (signiert) und
-   `baustein-sammlung-test.apk` (zum Ausprobieren, auch ohne Schlüssel).
-6. **In der Play Console** eine App anlegen (Paketname `de.baustein_sammlung.app`, lässt sich später
+   `android-app` mit `noppi-bricks.aab` (für Google Play), `noppi-bricks.apk` (signiert) und
+   `noppi-bricks-test.apk` (zum Ausprobieren, auch ohne Schlüssel).
+6. **In der Play Console** eine App anlegen (Paketname `com.noppibricks.app`, lässt sich später
    nicht ändern), die `.aab` in einen internen oder geschlossenen Test hochladen.
 7. **Fingerabdrücke eintragen**: Play Console → Testen und veröffentlichen → App-Integrität →
    App-Signatur. Den SHA-256-Fingerabdruck des **App-Signaturschlüssels** (und für Tests den des
@@ -58,7 +58,7 @@ Erzeugt wird das Projekt mit [Bubblewrap](https://github.com/GoogleChromeLabs/bu
    `plus_monat` und `plus_jahr`, je ein Basis-Abo. Für die Prüfung der Käufe ein Dienstkonto in der
    Google Cloud anlegen, es in der Play Console unter „Nutzer und Berechtigungen“ einladen, ihm das
    Recht geben, Bestellungen und Abos zu verwalten, und den JSON-Schlüssel als Supabase-Secret `GOOGLE_PLAY_SERVICE_ACCOUNT`
-   hinterlegen, dazu `PLAY_PACKAGE_NAME=de.baustein_sammlung.app`.
+   hinterlegen, dazu `PLAY_PACKAGE_NAME=com.noppibricks.app`.
 
 ## Neue Version
 

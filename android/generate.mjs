@@ -24,8 +24,8 @@ if (!(versionCode > 0)) throw new Error(`Ungültige Version ${pkg.version}`);
 const twa = new TwaManifest({
   ...TwaManifest.fromWebManifestJson(manifestUrl, webManifest).toJson(),
   packageId: site.androidPackage,
-  name: 'Baustein-Sammlung',
-  launcherName: 'Bausteine',
+  name: 'Noppi Bricks',
+  launcherName: 'Noppi Bricks',
   appVersion: pkg.version,
   appVersionCode: versionCode,
   startUrl: base,
@@ -45,7 +45,7 @@ const twa = new TwaManifest({
   maskableIconUrl: 'https://adminzirkel.github.io/Baustein-Sammlung/icon-maskable-512.png',
   signingKey: { path: './upload.keystore', alias: 'upload' },
   fingerprints: site.androidFingerprints.map((value) => ({ name: 'play', value })),
-  generatorApp: 'baustein-sammlung/android/generate.mjs',
+  generatorApp: 'noppi-bricks/android/generate.mjs',
 });
 
 const problem = twa.validate();

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { openHelp, resetTips } from '../components/Help';
 import { MovedBanner } from '../components/MovedBanner';
+import { RebrickableKeyForm } from '../components/RebrickableKey';
 import { Noppi } from '../components/Noppi';
 import { Icon, toast, Toggle, ToyTitle } from '../components/ui';
 import { notifyChange, saveSettings, storePromise } from '../lib/db';
@@ -18,13 +19,7 @@ import { BRICKOGNIZE_CONSENT_KEY } from './PhotoPartSearch';
 export function SettingsView() {
   const settings = useData(getSettings);
   const store = useData(() => storePromise);
-  const [key, setKey] = useState('');
-  const [showKey, setShowKey] = useState(false);
   const [storage, setStorage] = useState<{ usage?: number; quota?: number; persisted?: boolean }>({});
-
-  useEffect(() => {
-    if (settings?.rebrickableKey) setKey(settings.rebrickableKey);
-  }, [settings?.rebrickableKey]);
 
   const refreshStorage = async () => {
     try {
@@ -101,38 +96,12 @@ export function SettingsView() {
       <section class="section">
         <h3 class="section-title">Set-Daten und Teilelisten für LEGO und Duplo</h3>
         <p class="muted">
-          Name, Teilezahl, Jahr, Bild, Teileliste und alternative Modelle kommen von Rebrickable. Dafür brauchst du einen kostenlosen
-          API-Schlüssel: Konto auf rebrickable.com anlegen, dann unter Profil → Einstellungen → API einen Schlüssel erzeugen. Mit
-          Online-Konto reicht es, ihn auf einem Gerät einzutragen.
+          Name, Teilezahl, Jahr, Bild, Teileliste und Bauideen kommen von Rebrickable. Dafür brauchst du einen kostenlosen Schlüssel.
         </p>
-        <form
-          class="field-row"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            await saveSettings({ rebrickableKey: key.trim() || undefined });
-            toast(key.trim() ? 'Schlüssel gespeichert' : 'Schlüssel entfernt');
-          }}
-        >
-          <label class="field grow">
-            <span>Rebrickable-API-Schlüssel</span>
-            <input
-              type={showKey ? 'text' : 'password'}
-              autoComplete="off"
-              spellcheck={false}
-              value={key}
-              onInput={(e) => setKey((e.target as HTMLInputElement).value)}
-            />
-          </label>
-          <button type="button" class="icon-btn field-btn" onClick={() => setShowKey(!showKey)} aria-label="Schlüssel anzeigen">
-            <Icon name={showKey ? 'eyeOff' : 'eye'} />
-          </button>
-          <button type="submit" class="btn btn-secondary field-btn">
-            Speichern
-          </button>
-        </form>
-        <a href="https://rebrickable.com/api/" target="_blank" rel="noopener noreferrer" class="small">
-          rebrickable.com/api
+        <a class="btn btn-secondary rb-guide-link" href="#/rebrickable">
+          <Icon name="key" size={18} /> So bekommst du den Schlüssel (3 Minuten)
         </a>
+        <RebrickableKeyForm />
       </section>
 
       <section class="section">

@@ -27,7 +27,7 @@ function operatorBlocks(op: Operator): Block[] {
 export function privacyDoc(op: Operator): LegalDoc {
   return {
     title: 'Datenschutzerklärung',
-    intro: `Stand: ${LEGAL_UPDATED}. Diese Erklärung gilt für die App „Baustein-Sammlung“ im Browser und als Android-App.`,
+    intro: `Stand: ${LEGAL_UPDATED}. Diese Erklärung gilt für die App „Noppi Bricks“ im Browser und als Android-App.`,
     sections: [
       { title: 'Verantwortlich', blocks: operatorBlocks(op) },
       {
@@ -68,7 +68,7 @@ export function privacyDoc(op: Operator): LegalDoc {
         ],
       },
       {
-        title: 'Baustein-Sammlung Plus',
+        title: 'Noppi Bricks Plus',
         blocks: [
           'Plus wird in der Android-App über Google Play abgeschlossen (Google Ireland Limited, Irland). Zahlungsdaten verarbeitet ausschließlich Google; es gilt die [Datenschutzerklärung von Google](https://policies.google.com/privacy).',
           'Der Betreiber erhält von Google nur die Kaufbestätigung (Produkt, Kauf-Kennung, Laufzeit, Status). Sie wird mit deinem Online-Konto gespeichert, damit Plus auf all deinen Geräten freigeschaltet ist, und zur Prüfung an Google zurückgeschickt (Art. 6 Abs. 1 lit. b DSGVO). Außerdem zählt die App, wie oft du die Anleitungssuche und die Strichcode-Suche im Monat nutzt, um das Kontingent einzuhalten.',
@@ -128,7 +128,7 @@ export function imprintDoc(op: Operator): LegalDoc {
       {
         title: 'Marken',
         blocks: [
-          'LEGO® ist eine Marke der LEGO Gruppe, die diese App weder unterstützt noch autorisiert. Alle weiteren Marken- und Herstellernamen gehören ihren jeweiligen Inhabern. Baustein-Sammlung ist ein unabhängiges Projekt und mit keinem der genannten Hersteller verbunden.',
+          'LEGO® ist eine Marke der LEGO Gruppe, die diese App weder unterstützt noch autorisiert. Alle weiteren Marken- und Herstellernamen gehören ihren jeweiligen Inhabern. Noppi Bricks ist ein unabhängiges Projekt und mit keinem der genannten Hersteller verbunden.',
         ],
       },
       {
@@ -192,7 +192,7 @@ export function legalHtml(doc: LegalDoc, appHref = './'): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(doc.title)} – Baustein-Sammlung</title>
+<title>${esc(doc.title)} – Noppi Bricks</title>
 <meta name="robots" content="noindex">
 <style>
 :root{color-scheme:light dark;--bg:#f6f3ec;--fg:#2b2622;--muted:#6b625a;--link:#c8102e}

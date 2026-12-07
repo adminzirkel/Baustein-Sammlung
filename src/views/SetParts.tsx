@@ -148,7 +148,10 @@ export function SetPartsSection({ set, m }: { set: BrickSet; m: Manufacturer }) 
               {busy ? <span class="mini-spin" aria-hidden="true" /> : <Icon name="download" size={18} />} Teileliste laden
             </button>
           ) : (
-            <p class="muted small">Mit einem Rebrickable-Schlüssel (Einstellungen) lädt die App die Teileliste und alternative Modelle.</p>
+            <p class="muted small">
+              Mit einem kostenlosen Rebrickable-Schlüssel lädt die App die Teileliste und alternative Modelle.{' '}
+              <a href="#/rebrickable">So bekommst du ihn</a>
+            </p>
           ))}
         {readLink}
         {!rebrickable && (

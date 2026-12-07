@@ -146,7 +146,7 @@ async function main() {
   );
   let progressCalls = 0;
   const full = await createBackup(a, { withFiles: true, onProgress: () => progressCalls++ });
-  check(/^baustein-sammlung-\d{4}-\d{2}-\d{2}\.zip$/.test(full.fileName), `Dateiname ${full.fileName}`);
+  check(/^noppi-bricks-\d{4}-\d{2}-\d{2}\.zip$/.test(full.fileName), `Dateiname ${full.fileName}`);
   const names = pythonCheck(await onDisk(full.blob)).split('|');
   check(names[0] === 'OK', 'Sicherung ist ein gültiges ZIP (Python)');
   check(names.includes('sammlung.json') && names.includes('LIESMICH.txt'), 'enthält sammlung.json und LIESMICH.txt');

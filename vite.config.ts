@@ -54,8 +54,8 @@ export default defineConfig(({ mode }) => {
           manifest: {
             // feste App-Kennung (entspricht der bisherigen Startadresse, installierte Apps bleiben dieselben)
             id: './',
-            name: 'Baustein-Sammlung',
-            short_name: 'Bausteine',
+            name: 'Noppi Bricks',
+            short_name: 'Noppi Bricks',
             description: 'Klemmbaustein-Sammlung mit Schritt-für-Schritt-Anleitungen',
             lang: 'de',
             start_url: './',
@@ -64,7 +64,7 @@ export default defineConfig(({ mode }) => {
             orientation: 'any',
             background_color: '#f6f3ec',
             theme_color: '#c8102e',
-            // „Teilen → Baustein-Sammlung“ für heruntergeladene PDFs (Android, installierte App)
+            // „Teilen → Noppi Bricks“ für heruntergeladene PDFs (Android, installierte App)
             share_target: {
               action: './teilen',
               method: 'POST',

@@ -9,7 +9,7 @@ import { formatBytes } from '../lib/util';
 
 const STATUS_ORDER: Record<string, number> = { 'im-bau': 0, ovp: 1, zerlegt: 2, gebaut: 3, ausgestellt: 4, wunsch: 5 };
 
-/** Empfang über „Teilen → Baustein-Sammlung“: Set auswählen, dann startet der Import. */
+/** Empfang über „Teilen → Noppi Bricks“: Set auswählen, dann startet der Import. */
 export function ShareReceive() {
   const catalog = useCatalog();
   const [shared, setShared] = useState<{ meta: SharedMeta | null; files: SharedFileInfo[] } | null>(null);
@@ -57,7 +57,7 @@ export function ShareReceive() {
               <p>Es wurde ein Link geteilt, aber keine Datei.</p>
               <p class="muted">
                 Öffne den Link, lade dort die PDF herunter und teile danach die heruntergeladene Datei (z. B. aus „Downloads“
-                oder der Download-Meldung) an Baustein-Sammlung.
+                oder der Download-Meldung) an Noppi Bricks.
               </p>
               <a class="btn btn-primary" href={link} target="_blank" rel="noopener noreferrer">
                 <Icon name="link" /> Link öffnen

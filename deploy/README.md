@@ -4,7 +4,7 @@
 
 | Feld | Bedeutung |
 | --- | --- |
-| `domain` | Eigene Domain ohne `https://`, z. B. `baustein-sammlung.de`. Leer: die App bleibt unter `adminzirkel.github.io/Baustein-Sammlung/`. Gesetzt: der Build schreibt die Datei `CNAME`, und die alte Adresse zeigt einen Umzugshinweis. |
+| `domain` | Eigene Domain ohne `https://`, z. B. `noppibricks.com`. Leer: die App bleibt unter `adminzirkel.github.io/Baustein-Sammlung/`. Gesetzt: der Build schreibt die Datei `CNAME`, und die alte Adresse zeigt einen Umzugshinweis. |
 | `androidPackage` | Paketname der Android-App im Play Store (lässt sich nach der ersten Veröffentlichung nicht mehr ändern). |
 | `androidFingerprints` | SHA-256-Fingerabdrücke der App-Signatur (Play Console → Einrichtung → App-Signatur). Gesetzt: der Build schreibt `.well-known/assetlinks.json`, damit die Android-App ohne Browserleiste startet. |
 

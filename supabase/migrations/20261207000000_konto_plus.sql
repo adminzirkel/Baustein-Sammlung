@@ -1,4 +1,4 @@
--- Konto löschen, Baustein-Sammlung Plus und Kontingent für die Websuche
+-- Konto löschen, Noppi Bricks Plus und Kontingent für die Websuche
 --
 -- Plus: Abgleich zwischen Geräten (Schreiben in records und photos) und mehr Websuchen im Monat.
 -- Lesen und Löschen bleiben immer erlaubt, damit niemand den Zugriff auf seine Daten verliert.

@@ -1,4 +1,4 @@
-// Baustein-Sammlung Plus: Käufe aus Google Play prüfen.
+// Noppi Bricks Plus: Käufe aus Google Play prüfen.
 //
 // Nötige Secrets in Supabase (werden erst gebraucht, wenn die App im Play Store ist):
 //   PLAY_PACKAGE_NAME            Paketname der Android-App

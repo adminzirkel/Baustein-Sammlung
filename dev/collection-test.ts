@@ -10,6 +10,7 @@ import { matchLots } from '../src/lib/partnum';
 import { newAddress, OLD_HOST } from '../src/lib/site';
 import { wrapText } from '../src/lib/shareImage';
 import { applyMissing, missingQty, missingTotal, setMissing, toMissingLots, validMissing } from '../src/lib/missing';
+import { checkKey, extractKey } from '../src/lib/rebrickable';
 import { priceSources } from '../src/lib/search';
 import { computeStats } from '../src/lib/stats';
 import { formatDuration, today } from '../src/lib/util';
@@ -371,9 +372,33 @@ check(
   'Datenschutz nennt Bilderkennung und Konto löschen',
 );
 check(newAddress('', OLD_HOST) === null, 'ohne eigene Domain kein Umzug');
-check(newAddress('baustein-sammlung.de', OLD_HOST) === 'https://baustein-sammlung.de/', 'alte Adresse zeigt auf die neue');
-check(newAddress('baustein-sammlung.de', 'baustein-sammlung.de') === null, 'auf der neuen Adresse kein Hinweis');
+check(newAddress('noppibricks.com', OLD_HOST) === 'https://noppibricks.com/', 'alte Adresse zeigt auf die neue');
+check(newAddress('noppibricks.com', 'noppibricks.com') === null, 'auf der neuen Adresse kein Hinweis');
 check(newAddress('evil.de/" onclick="x', OLD_HOST) === null, 'ungültige Domain wird ignoriert');
+
+console.log('\n9. Rebrickable-Schlüssel');
+const KEY = '3f9a0c1b2d4e5f60718293a4b5c6d7e8';
+check(extractKey(KEY) === KEY, 'Schlüssel erkannt');
+check(extractKey(`  ${KEY.toUpperCase()}\n`) === KEY, 'Leerzeichen und Großbuchstaben');
+check(extractKey(`Your API Key: ${KEY} (keep it secret)`) === KEY, 'Schlüssel mitten im eingefügten Text');
+check(extractKey(KEY.slice(0, 31)) === null && extractKey(KEY + 'a') === null, 'zu kurz oder zu lang: kein Schlüssel');
+check(extractKey('mein passwort') === null, 'kein Schlüssel im Text');
+const fakeRb = (status: number) =>
+  (async (url: string | URL | Request, init?: RequestInit) => {
+    const auth = new Headers(init?.headers).get('Authorization');
+    if (!String(url).startsWith('https://rebrickable.com/api/v3/lego/colors/') || auth !== `key ${KEY}`) throw new Error('falsche Anfrage');
+    return new Response('{}', { status });
+  }) as typeof fetch;
+check((await checkKey(KEY, fakeRb(200))) === 'ok', 'gültiger Schlüssel');
+check((await checkKey(KEY, fakeRb(401))) === 'ungueltig', 'ungültiger Schlüssel');
+check((await checkKey(KEY, fakeRb(429))) === 'besetzt', 'Rebrickable ausgelastet');
+check((await checkKey(KEY, fakeRb(500))) === 'fehler', 'Serverfehler');
+check(
+  (await checkKey(KEY, (async () => {
+    throw new TypeError('offline');
+  }) as typeof fetch)) === 'offline',
+  'keine Verbindung',
+);
 
 if (failures) {
   console.log(`\n${failures} Fehler`);

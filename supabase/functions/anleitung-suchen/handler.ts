@@ -35,7 +35,7 @@ export function allowedOrigins(env: Env): Set<string> {
 }
 export const MAX_PDF_BYTES = 200 * 1024 * 1024;
 const MAX_REDIRECTS = 5;
-const USER_AGENT = 'Baustein-Sammlung/0.8 (privater Anleitungs-Download; +https://adminzirkel.github.io/Baustein-Sammlung/)';
+const USER_AGENT = 'NoppiBricks/0.16 (privater Anleitungs-Download; +https://adminzirkel.github.io/Baustein-Sammlung/)';
 const MARKETPLACES = /(^|\.)(amazon\.[a-z.]+|ebay\.[a-z.]+|aliexpress\.com|temu\.com|alibaba\.com|idealo\.de|kleinanzeigen\.de)$/i;
 
 type Json = Record<string, unknown>;
@@ -109,7 +109,7 @@ async function useQuota(auth: Extract<Auth, { ok: true }>, env: Env, fetchImpl: 
 export function quotaMessage(q: Quota): string {
   return q.plus
     ? `Du hast diesen Monat schon alle ${q.limit} Websuchen genutzt. Ab dem 1. geht es weiter.`
-    : `Deine ${q.limit} kostenlosen Websuchen für diesen Monat sind aufgebraucht. Mit Baustein-Sammlung Plus sind es mehr.`;
+    : `Deine ${q.limit} kostenlosen Websuchen für diesen Monat sind aufgebraucht. Mit Noppi Bricks Plus sind es mehr.`;
 }
 
 /** Vor einer Abfrage beim Suchdienst: null = weiter, sonst die Antwort „Kontingent aufgebraucht“ */
@@ -696,9 +696,9 @@ async function officialManuals(src: Source, nr: string, fetchImpl: typeof fetch)
 }
 
 const GENERIC_LABEL = /^(bau)?anleitung(en)?(\s+(herunterladen|download|als pdf|pdf))?$|^(herunterladen|download|pdf|hier|öffnen)$/i;
-const HINT_FILE = 'Öffnet die Anleitung in Google Drive. Dort herunterladen und hier über „PDF hinzufügen“ wählen – am Handy geht auch „Teilen → Baustein-Sammlung“.';
+const HINT_FILE = 'Öffnet die Anleitung in Google Drive. Dort herunterladen und hier über „PDF hinzufügen“ wählen – am Handy geht auch „Teilen → Noppi Bricks“.';
 const HINT_FOLDER =
-  'Öffnet einen Google-Drive-Ordner des Herstellers. Dort die PDF herunterladen und hier über „PDF hinzufügen“ wählen – am Handy geht auch „Teilen → Baustein-Sammlung“.';
+  'Öffnet einen Google-Drive-Ordner des Herstellers. Dort die PDF herunterladen und hier über „PDF hinzufügen“ wählen – am Handy geht auch „Teilen → Noppi Bricks“.';
 
 function directFound(page: ProductPage, officialDomain: string, setName: string): Found[] {
   const base = `Bauanleitung${page.name ? ` – ${page.name}` : setName ? ` – ${setName}` : ''}`;

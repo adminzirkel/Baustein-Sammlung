@@ -1,5 +1,5 @@
 {
-  "name": "baustein-sammlung-android",
+  "name": "noppi-bricks-android",
   "private": true,
   "description": "Erzeugt die Android-App (Trusted Web Activity) aus der Web-App",
   "type": "module",

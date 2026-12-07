@@ -534,9 +534,9 @@ async function main() {
     tavilyCalls = [];
     check((await qcall(searchBody)).status === 200 && tavilyCalls.length === 2, 'noch nicht eingerichtet: Suche läuft wie bisher');
 
-    const oh = createHandler(env({ SUPABASE_URL: 'https://proj.supabase.co', APP_ORIGINS: 'https://baustein-sammlung.de/, http://unsicher.example' }), fakeFetch);
+    const oh = createHandler(env({ SUPABASE_URL: 'https://proj.supabase.co', APP_ORIGINS: 'https://noppibricks.com/, http://unsicher.example' }), fakeFetch);
     const pre2 = (o: string) => oh(new Request('https://x/f', { method: 'OPTIONS', headers: { Origin: o } }));
-    check((await pre2('https://baustein-sammlung.de')).headers.get('Access-Control-Allow-Origin') === 'https://baustein-sammlung.de', 'eigene Domain über APP_ORIGINS erlaubt');
+    check((await pre2('https://noppibricks.com')).headers.get('Access-Control-Allow-Origin') === 'https://noppibricks.com', 'eigene Domain über APP_ORIGINS erlaubt');
     check(!(await pre2('http://unsicher.example')).headers.get('Access-Control-Allow-Origin'), 'unverschlüsselte Adresse wird ignoriert');
     check((await pre2('https://adminzirkel.github.io')).headers.get('Access-Control-Allow-Origin') === 'https://adminzirkel.github.io', 'alte Adresse bleibt erlaubt');
   }

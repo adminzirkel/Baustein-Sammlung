@@ -135,10 +135,10 @@ function pad(n: number) {
 
 export function backupFileName(at: number, withFiles: boolean): string {
   const d = new Date(at);
-  return `baustein-sammlung-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}${withFiles ? '' : '-ohne-dateien'}.zip`;
+  return `noppi-bricks-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}${withFiles ? '' : '-ohne-dateien'}.zip`;
 }
 
-const README = (m: BackupManifest) => `Baustein-Sammlung – Sicherung vom ${new Date(m.exportedAt).toLocaleString('de-DE')}
+const README = (m: BackupManifest) => `Noppi Bricks – Sicherung vom ${new Date(m.exportedAt).toLocaleString('de-DE')}
 
 Enthalten:
   ${m.sets.length} Sets, ${m.instructions.length} Anleitungen (mit Schritt-Aufteilung und Fortschritt),
@@ -345,14 +345,14 @@ export async function inspectBackup(store: Store, file: Blob): Promise<BackupPre
   }
   const byName = new Map(entries.map((e) => [e.name, e]));
   const manifestEntry = byName.get(MANIFEST);
-  if (!manifestEntry) throw new BackupError('Das ist keine Sicherung der Baustein-Sammlung (sammlung.json fehlt).');
+  if (!manifestEntry) throw new BackupError('Das ist keine Sicherung von Noppi Bricks (sammlung.json fehlt).');
   let raw: unknown;
   try {
     raw = JSON.parse(await entryText(file, manifestEntry));
   } catch (e) {
     throw new BackupError(e instanceof ZipError ? e.message : 'sammlung.json ist beschädigt.');
   }
-  if (!obj(raw) || raw.format !== BACKUP_FORMAT) throw new BackupError('Das ist keine Sicherung der Baustein-Sammlung.');
+  if (!obj(raw) || raw.format !== BACKUP_FORMAT) throw new BackupError('Das ist keine Sicherung von Noppi Bricks.');
   if (!num(raw.version) || (raw.version as number) > BACKUP_VERSION) {
     throw new BackupError(
       'Diese Sicherung stammt aus einer neueren Version der App. Bitte die App zuerst aktualisieren (Seite neu laden).',

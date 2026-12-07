@@ -1,3 +1,4 @@
+import { RebrickableGuide } from './components/RebrickableKey';
 import { HelpHost, useWelcome } from './components/Help';
 import { Icon, Overlays } from './components/ui';
 import { BricksView } from './views/BricksView';
@@ -36,6 +37,7 @@ function Page({ path }: { path: string }) {
   if (match('/einstellungen', path)) return <SettingsView />;
   if (match('/datenschutz', path)) return <LegalView kind="datenschutz" key="d" />;
   if (match('/impressum', path)) return <LegalView kind="impressum" key="i" />;
+  if (match('/rebrickable', path)) return <RebrickableGuide />;
   return <SetList />;
 }
 
