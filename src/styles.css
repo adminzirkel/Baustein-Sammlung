@@ -1104,6 +1104,22 @@ textarea {
 .nav-btn:disabled {
   opacity: 0.35;
 }
+.nav-part {
+  display: flex;
+  gap: 4px;
+  width: auto;
+  max-width: 46vw;
+  padding: 0 10px 0 12px;
+  font: 600 14px/1.15 var(--font-fun);
+  text-align: left;
+  background: var(--brick-green);
+  border-color: var(--brick-green);
+}
+.nav-part span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .scrub {
   flex: 1;
   display: grid;
@@ -3609,4 +3625,102 @@ body {
   display: grid;
   gap: 8px;
   justify-items: start;
+}
+/* Farbwahl mit Suche */
+.color-picker {
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+}
+.cp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.reader-body .color-picker p {
+  margin: 0;
+}
+.cp-measured {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cp-list {
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 2px;
+  overscroll-behavior: contain;
+}
+.cp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 10px 4px 6px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.cp-suggest .cp-chip {
+  background: var(--surface);
+}
+.cp-chip.on {
+  border-color: var(--brick-green);
+  box-shadow: inset 0 0 0 1px var(--brick-green);
+  font-weight: 600;
+}
+.cp-chip .swatch {
+  flex: none;
+}
+.cp-search {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+.cp-search:focus {
+  outline: none;
+  border-color: var(--blue);
+}
+
+/* Teilelisten-Seiten mehrerer PDFs */
+.page-group {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.page-group .page-picks {
+  justify-self: stretch;
+}
+.page-group-title {
+  margin: 4px 0 0;
+  font-family: var(--font-fun);
+  font-size: 1rem;
+}
+.page-range .field:has(select) {
+  max-width: 10em;
+}
+.page-range .field select {
+  min-height: 40px;
+}
+.done-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 4px;
 }

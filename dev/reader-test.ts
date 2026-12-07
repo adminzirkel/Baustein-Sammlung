@@ -4,8 +4,20 @@
 declare const process: { exit(code: number): never };
 import { recognizePart, partCategory, toLot, BrickognizeError, type BgResult } from '../src/lib/brickognize';
 import { buildPool, checkBuild } from '../src/lib/builds';
-import { colorByName, rbColors } from '../src/lib/colors';
-import { draftLots, draftState, draftToList, suggestedColor, withResult, type DraftPart, type PartsDraft } from '../src/lib/partsDraft';
+import { colorByName, deltaE, rbColors, searchColors } from '../src/lib/colors';
+import {
+  colorDoubt,
+  colorOptions,
+  draftDoubts,
+  draftLots,
+  draftState,
+  draftToList,
+  refreshColors,
+  suggestedColor,
+  withResult,
+  type DraftPart,
+  type PartsDraft,
+} from '../src/lib/partsDraft';
 import { basePart } from '../src/lib/partnum';
 import type { DigitTemplate, Img } from '../src/pdf/layout';
 import { cropSpot, findQtyLabels, locateParts, pickPartsRun, spotColor } from '../src/pdf/partsPage';
@@ -74,13 +86,18 @@ label('124x', 60, 370);
 part(560, 300, 600, 340, GREEN);
 rect(570, 310, 590, 330, [30, 30, 30]); // dunkle Noppe auf dem Teil
 label('1x', 560, 380);
+// schwarzes Teil: dunkle Fläche mit hellen Kanten wie in BlueBrixx-Zeichnungen
+part(700, 60, 860, 160, [14, 14, 18]);
+rect(705, 64, 855, 66, [190, 190, 190]);
+rect(705, 64, 707, 155, [190, 190, 190]);
+label('6x', 700, 200);
 label('17', 900, 960); // Seitenzahl ohne „x“
 
 async function main() {
   console.log('1. Mengenangaben lesen');
   const labels = findQtyLabels(page, digitTemplates(), markTemplates());
   const qtys = labels.map((l) => l.qty).sort((a, b) => a - b);
-  check(JSON.stringify(qtys) === '[1,3,12,124]', `vier Mengen gelesen (${qtys.join(', ')})`);
+  check(JSON.stringify(qtys) === '[1,3,6,12,124]', `fünf Mengen gelesen (${qtys.join(', ')})`);
   check(!labels.some((l) => l.qty === 17), 'Seitenzahl ohne „x“ wird nicht als Menge gelesen');
 
   console.log('2. Teile zuordnen und ausschneiden');
@@ -219,6 +236,9 @@ async function main() {
     'sicherer Vorschlag bleibt',
   );
   check(spotColor(page, res, spotOf(124))?.join(',') === TAN.join(','), 'Farbe der Zeichnung gemessen');
+  check(spotColor(page, res, spotOf(1))?.join(',') === GREEN.join(','), 'dunkle Noppe verfälscht die Farbe nicht');
+  const black = spotColor(page, res, spotOf(6));
+  check(!!black && Math.max(...black) < 40, `schwarzes Teil wird schwarz gemessen, nicht nach seinen hellen Kanten (${black?.join(',')})`);
   check(
     draftState(parts[0]) === 'ok' &&
       draftState(parts[3]) === 'unsicher' &&
@@ -236,7 +256,96 @@ async function main() {
   const pl = draftToList(draft, '104367-1', 99);
   check(pl.source === 'anleitung' && pl.setNum === '104367-1' && pl.id === 'S' && pl.fetchedAt === 99, 'Teileliste mit Quelle „anleitung“');
 
-  console.log('7. Gelesene Listen zählen bei den Bauvorschlägen mit');
+  console.log('7. Farbwahl mit gemessener Farbe');
+  check(
+    Math.abs(deltaE([50, 2.6772, -79.7751], [50, 0, -82.7485]) - 2.0425) < 1e-3 &&
+      Math.abs(deltaE([50, 2.5, 0], [73, 25, -18]) - 27.1492) < 1e-3,
+    'Farbabstand nach CIEDE2000 (Referenzwerte)',
+  );
+  // Erkennung meint Gelb, die Zeichnung ist aber eindeutig braun (Rückmeldung aus der Praxis)
+  const yellowish: BgResult = {
+    items: [{ id: '3023', name: 'Plate 1 x 2', score: 0.9 }],
+    colors: [
+      { id: '3', name: 'Yellow', score: 0.55 },
+      { id: '88', name: 'Reddish Brown', score: 0.3 },
+      { id: '86', name: 'Light Bluish Gray', score: 0.1 },
+    ],
+  };
+  const brownOpts = colorOptions(yellowish, '54240E');
+  check(suggestedColor(yellowish, '54240E') === 70, 'braun gezeichnet → Rotbraun, auch wenn die Erkennung Gelb vorn sieht');
+  check(!brownOpts.some((o) => o.id === 14 || o.id === 71), 'Gelb und Hellgrau tauchen bei einem braunen Teil nicht als Vorschlag auf');
+  check(
+    brownOpts.some((o) => o.id === 308) && brownOpts.length <= 6,
+    `ähnliche Farben kommen dazu (${brownOpts.map((o) => o.id).join(',')})`,
+  );
+  check(suggestedColor(yellowish, 'FED52E') === 14, 'gelb gezeichnet → Gelb');
+  const whiteBg: BgResult = {
+    items: [],
+    colors: [
+      { id: '1', name: 'White', score: 0.68 },
+      { id: '12', name: 'Trans-Clear', score: 0.35 },
+    ],
+  };
+  check(suggestedColor(whiteBg, 'B1B1B1') === 15, 'weiße Teile wirken in der Zeichnung grau – Weiß bleibt');
+  check(suggestedColor({ items: [], colors: [{ id: '11', name: 'Black', score: 0.7 }] }, '030813') === 0, 'schwarz gemessen → Schwarz');
+  check(suggestedColor(yellowish, '0A0F18') === 0, 'schwarz gemessen schlägt eine falsche Erkennung');
+  const darkTan: BgResult = {
+    items: [],
+    colors: [
+      { id: '10', name: 'Dark Gray', score: 0.24 },
+      { id: '2', name: 'Tan', score: 0.16 },
+    ],
+  };
+  check(suggestedColor(darkTan, '948A72') === 28, 'unsichere Erkennung: die gemessene Farbe entscheidet (Dunkelbeige)');
+  check(
+    suggestedColor({ items: [], colors: [{ id: '69', name: 'Dark Tan', score: 0.84 }] }) === 28,
+    'ohne gemessene Farbe zählt die Erkennung',
+  );
+  const pd = (rgb: string, r: BgResult): DraftPart => ({ id: 'x', page: 0, qty: 1, conf: 1, item: 0, rgb, result: r });
+  const tileRes: BgResult = { items: [{ id: '3070', name: 'Tile 1 x 1', score: 0.9 }], colors: [{ id: '69', name: 'Dark Tan', score: 0.83 }] };
+  check(!colorDoubt(pd('958A71', tileRes)) && draftState(pd('958A71', tileRes)) === 'ok', 'Erkennung und Zeichnung passen → kein Prüfhinweis');
+  const knapp: BgResult = {
+    ...tileRes,
+    colors: [
+      { id: '1', name: 'White', score: 0.5 },
+      { id: '12', name: 'Trans-Clear', score: 0.43 },
+    ],
+  };
+  check(JSON.stringify(draftDoubts(pd('CFCFCF', knapp))) === '["farbe"]', 'knapp zwischen Weiß und Durchsichtig → „Farbe prüfen“');
+  check(draftState({ ...pd('CFCFCF', knapp), colorPicked: true, colorId: 15 }) === 'ok', 'selbst gewählte Farbe gilt als geprüft');
+  check(JSON.stringify(draftDoubts({ ...pd('958A71', tileRes), conf: 0.2 })) === '["menge"]', 'unsichere Menge → „Menge prüfen“');
+  const old: PartsDraft = {
+    setId: 'S',
+    insId: 'I',
+    pages: [0],
+    parts: [
+      { ...pd('54240E', yellowish), colorId: 14 },
+      { ...pd('54240E', yellowish), id: 'y', colorId: 1, colorPicked: true },
+    ],
+    createdAt: 1,
+    updatedAt: 1,
+  };
+  const fresh = refreshColors(old);
+  check(
+    fresh.parts[0].colorId === 70 && fresh.parts[1].colorId === 1,
+    'alter Zwischenstand: Farben neu vorbelegt, selbst gewählte bleiben',
+  );
+
+  console.log('8. Farbsuche');
+  const names = (q: string) => searchColors(q).map((c) => c.name);
+  check(
+    names('braun')[0] === 'Brown' && names('braun').includes('Reddish Brown') && names('braun').includes('Dark Brown'),
+    '„braun“ findet Braun zuerst, dann Rotbraun, Dunkelbraun',
+  );
+  check(names('grun').includes('Green') && names('GRÜN').includes('Dark Green'), 'Umlaute und Großschreibung egal');
+  check(names('dunkel grün')[0] === 'Dark Green', 'mehrere Wörter');
+  check(names('reddish brown')[0] === 'Reddish Brown', 'englische Namen gehen auch');
+  check(
+    names('weiss').includes('White') && names('xyzq').length === 0 && names('').length === rbColors().length,
+    'ß = ss, keine Treffer, leere Suche zeigt alles',
+  );
+
+  console.log('9. Gelesene Listen zählen bei den Bauvorschlägen mit');
   const lego: PartsList = { ...pl, id: 'L', setId: 'L', source: 'rebrickable', lots: [] };
   const { pool } = buildPool([pl, lego]);
   const moc: PartLot[] = [{ part: '3070b', name: 'Tile 1 x 1', colorId: 28, color: 'Dark Tan', rgb: '958A73', qty: 12 }];

@@ -330,6 +330,10 @@ export function spotColor(img: Img, page: PartsPage, spot: PartSpot): RGB | unde
   const rs: number[] = [],
     gs: number[] = [],
     bs: number[] = [];
+  // sehr dunkle Pixel: meist Umrisslinien – bei schwarzen Teilen aber die Fläche selbst
+  const dr: number[] = [],
+    dg: number[] = [],
+    db: number[] = [];
   for (let y = b.y0; y < b.y1; y += step) {
     const grow = Math.floor(y / s) * gw;
     for (let x = b.x0; x < b.x1; x += step) {
@@ -338,13 +342,17 @@ export function spotColor(img: Img, page: PartsPage, spot: PartSpot): RGB | unde
       const r = data[i],
         g = data[i + 1],
         bl = data[i + 2];
-      if (Math.max(r, g, bl) < 50) continue;
       if (Math.abs(r - br) + Math.abs(g - bgc) + Math.abs(bl - bb) <= 40) continue;
-      rs.push(r);
-      gs.push(g);
-      bs.push(bl);
+      const dark = Math.max(r, g, bl) < 50;
+      (dark ? dr : rs).push(r);
+      (dark ? dg : gs).push(g);
+      (dark ? db : bs).push(bl);
     }
   }
+  const n = rs.length + dr.length;
+  if (n < 30) return undefined;
+  // überwiegend dunkel: schwarzes (oder sehr dunkles) Teil, die hellen Kanten nicht überbewerten
+  if (dr.length >= n * 0.4) return [median([...rs, ...dr]), median([...gs, ...dg]), median([...bs, ...db])];
   if (rs.length < 30) return undefined;
   return [median(rs), median(gs), median(bs)];
 }

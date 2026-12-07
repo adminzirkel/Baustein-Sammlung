@@ -261,12 +261,15 @@ export function SetDetail({ id }: { id: string }) {
         </ul>
         <div class="btn-row">
           <button class="btn btn-secondary" onClick={() => navigate(`/set/${set.id}/anleitung`)}>
-            <Icon name="upload" /> PDF hinzufügen
+            <Icon name="upload" /> {ins.length ? 'Weitere PDF hinzufügen' : 'PDF hinzufügen'}
           </button>
           <button class="btn btn-ghost" onClick={() => setSearchOpen(true)}>
             <Icon name="search" /> Anleitung suchen
           </button>
         </div>
+        {ins.length === 1 && (
+          <p class="hint">Besteht die Anleitung aus mehreren PDFs (Teil 1, Teil 2 …)? Füge die weiteren einfach hier hinzu.</p>
+        )}
         <p class="hint">{m.instructionsNote}</p>
       </section>
 

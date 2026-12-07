@@ -24,6 +24,8 @@ export function StepViewer({ id }: { id: string }) {
   const [menu, setMenu] = useState(false);
   const [busy, setBusy] = useState(false);
   const [jump, setJump] = useState('');
+  /** nächster Teil einer mehrteiligen Anleitung */
+  const [nextIns, setNextIns] = useState<Instruction | null>(null);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const holderRef = useRef<HTMLDivElement>(null);
@@ -43,10 +45,12 @@ export function StepViewer({ id }: { id: string }) {
         const f = await s.files.get(i.fileId);
         if (!f) throw new Error('Die PDF-Datei dieser Anleitung fehlt auf diesem Gerät. Ordne sie in der Set-Ansicht über „PDF zuordnen“ zu.');
         const set = await s.sets.get(i.setId);
+        const sib = (await s.instructions.where('setId', i.setId)).sort((a, b) => a.createdAt - b.createdAt);
         const st = await getSettings();
         doc = await openPdf(f.blob);
         if (!alive) return;
         setIns(i);
+        setNextIns(sib[sib.findIndex((x) => x.id === i.id) + 1] ?? null);
         setSetName(set?.name ?? '');
         setSettings(st);
         setRenderer(new StepRenderer(doc));
@@ -278,11 +282,18 @@ export function StepViewer({ id }: { id: string }) {
     }
     const fx = (p.x + p.w / 2) / p.w;
     if (fx < 0.3) go(-1);
-    else if (fx > 0.7) go(1);
+    else if (fx > 0.7) forward();
     else if (isDouble) {
       const s = 2.5;
       applyZoom({ s, tx: p.x - s * p.x, ty: p.y - s * p.y });
     } else setChrome((c) => !c);
+  };
+
+  // Am Ende eines Teils: Hinweis auf den nächsten Teil
+  const atEnd = steps.length > 0 && index >= steps.length - 1;
+  const forward = () => {
+    if (atEnd && nextIns) toast(`Das war der letzte Schritt von „${ins?.title}“. Unten geht es weiter mit „${nextIns.title}“.`);
+    else go(1);
   };
 
   // --- Einstellungen im Menü (Position bleibt erhalten) ---
@@ -388,9 +399,16 @@ export function StepViewer({ id }: { id: string }) {
             {steps.length ? index + 1 : 0} / {steps.length}
           </small>
         </div>
-        <button class="nav-btn nav-next" onClick={() => go(1)} disabled={index >= steps.length - 1} aria-label="Nächster Schritt">
-          <Icon name="next" size={28} />
-        </button>
+        {atEnd && nextIns ? (
+          <button class="nav-btn nav-next nav-part" onClick={() => navigate(`/bauen/${nextIns.id}`, true)}>
+            <span>Weiter: {nextIns.title}</span>
+            <Icon name="next" size={20} />
+          </button>
+        ) : (
+          <button class="nav-btn nav-next" onClick={() => go(1)} disabled={index >= steps.length - 1} aria-label="Nächster Schritt">
+            <Icon name="next" size={28} />
+          </button>
+        )}
       </footer>
 
       <Sheet open={menu} onClose={() => setMenu(false)} title="Anzeige">

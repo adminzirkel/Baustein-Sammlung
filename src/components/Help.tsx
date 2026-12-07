@@ -60,7 +60,8 @@ const STEPS: Step[] = [
     text: (
       <>
         Nach dem Speichern suche ich im Netz nach der Anleitung. Bei einem <b>PDF</b>-Treffer tippst du auf <b>„Übernehmen“</b>. Eine PDF
-        aus dem Browser kannst du auch einfach <b>an die App teilen</b>.
+        aus dem Browser kannst du auch einfach <b>an die App teilen</b>. Hat die Anleitung mehrere PDFs, füge alle hinzu – ich führe sie als{' '}
+        <b>Teil 1, Teil 2 …</b>
       </>
     ),
     color: 'var(--brick-green)',

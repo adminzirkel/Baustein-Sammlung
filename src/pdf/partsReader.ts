@@ -152,6 +152,8 @@ export async function extractParts(
   pages: number[],
   onProgress: (done: number, total: number) => void,
   signal?: AbortSignal,
+  /** vor die Teile-IDs (mehrere PDFs in einem Zwischenstand) */
+  idPrefix = '',
 ): Promise<DraftPart[]> {
   const canvas = document.createElement('canvas');
   const out: DraftPart[] = [];
@@ -168,7 +170,7 @@ export async function extractParts(
       const crop = cropSpot(img, parsed, sp);
       const rgb = spotColor(img, parsed, sp);
       out.push({
-        id: `${index}-${i}`,
+        id: `${idPrefix}${index}-${i}`,
         page: index,
         qty: sp.label.qty,
         conf: sp.label.conf,

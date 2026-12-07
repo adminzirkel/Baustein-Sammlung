@@ -7,7 +7,7 @@ Schritt angezeigt, ohne durch die PDF zu scrollen.
 App: <https://adminzirkel.github.io/Baustein-Sammlung/> (im Browser öffnen, dann „Zum
 Startbildschirm hinzufügen“ bzw. „App installieren“).
 
-## Funktionen (Version 0.10)
+## Funktionen (Version 0.11)
 
 - **Spielzeugladen-Optik**: Markise und Ladenschild auf der Startseite, die Sets stehen als bunte
   Schachteln in Regalen (ein Regal pro Hersteller, zur Seite wischbar), der Zustand hängt als
@@ -56,8 +56,14 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
   Mengen mit vorberechneten Zeichenmustern, grenzt jedes gezeichnete Teil ab und schneidet es aus –
   alles auf dem Gerät. Zum Bestimmen von Teil und Farbe gehen nur diese kleinen Teilebilder an den
   kostenlosen Bilderkennungsdienst Brickognize (nach Zustimmung; nie Seiten oder PDFs). Danach eine
-  Prüfliste: Ausschnitt neben Vorschlag, Menge änderbar, bis zu drei Teile-Vorschläge und alle
-  Farben zur Auswahl, unsichere Treffer gesammelt unter „Bitte prüfen“. Zwischenstand bleibt auf dem
+  Prüfliste: Ausschnitt neben Vorschlag, Menge änderbar, bis zu drei Teile-Vorschläge, unsichere
+  Treffer gesammelt unter „Bitte prüfen“ (mit Grund: Teil, Farbe oder Menge). Die Farbe der
+  Zeichnung wird gemessen und im Lab-Farbraum (CIEDE2000) mit den Rebrickable-Farben verglichen:
+  Sie entscheidet mit, und offensichtlich unpassende Vorschläge der Bilderkennung (braun gezeichnet,
+  Gelb vorgeschlagen) fallen weg; weiße Teile wirken in der Zeichnung grau, schwarze werden an ihrer
+  Fläche statt an den hellen Kanten gemessen. Farbwahl mit Farbfeldern und Suche (deutsch oder
+  englisch, Umlaute egal). Mehrteilige Anleitungen: die Teileliste wird in allen PDFs des Sets
+  gesucht und zusammengeführt. Zwischenstand bleibt auf dem
   Gerät, Anhalten und Weitermachen jederzeit, auch spätere Korrekturen. Die gespeicherte Liste zählt
   im Tab „Steine“ und bei den Bauvorschlägen mit (BrickLink-Nummern wie `3070` passen dabei zu
   Rebrickable-Nummern wie `3070b`).
@@ -74,6 +80,9 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
 - **Teilen → Baustein-Sammlung** (Android, installierte App): heruntergeladene PDF an die App
   teilen, Set antippen (passendes Set wird anhand der Nummer im Dateinamen vorgeschlagen),
   die Schritterkennung startet automatisch. Mehrere PDFs nacheinander möglich.
+- **Mehrteilige Anleitungen**: mehrere PDFs auf einmal auswählen (z. B. Teil 1 und Teil 2, in
+  natürlicher Reihenfolge der Dateinamen) oder nacheinander hinzufügen; sie heißen automatisch
+  „Teil 1“, „Teil 2“ … Am letzten Schritt eines Teils geht es mit „Weiter: Teil 2“ direkt weiter.
 - **Schritterkennung**:
   - PDFs mit Textebene (z. B. LEGO): Schrittnummern werden direkt aus dem Text gelesen.
   - Bild-PDFs (z. B. BlueBrixx): große, fette Zahlen werden im Seitenbild gesucht und mit

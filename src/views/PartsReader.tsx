@@ -4,19 +4,22 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { NoppiSays } from '../components/Noppi';
 import { confirmDialog, Icon, Progress, toast, TopBar } from '../components/ui';
 import { BrickognizeError, recognizePart, toLot } from '../lib/brickognize';
-import { colorByName, rbColors } from '../lib/colors';
 import { notifyChange, storePromise } from '../lib/db';
 import { useData } from '../lib/hooks';
 import { colorName } from '../lib/parts';
 import {
+  colorOptions,
   deleteDraft,
+  draftDoubts,
   draftLots,
   draftState,
   draftToList,
   loadDraft,
   saveDraft,
+  refreshColors,
   withResult,
   type DraftPart,
+  type Doubt,
   type PartsDraft,
 } from '../lib/partsDraft';
 import { toSetNum } from '../lib/rebrickable';
@@ -25,20 +28,29 @@ import { nf } from '../lib/util';
 import type { FoundPage } from '../pdf/partsReader';
 import { closePdf, openPdf, type PDFDocumentProxy } from '../pdf/pdf';
 import type { Instruction } from '../types';
+import { ColorPicker } from './ColorPicker';
 import { PartImg, Swatch } from './PartsBrowser';
 
 const CONSENT_KEY = 'brickognize-ok';
 const PAGE = 60;
 const GAP_MS = 250;
 
+/** Gefundene Seite mit der Anleitung (PDF), in der sie steht. */
+type Found = FoundPage & { ins: string };
+type PagesPhase = { k: 'pages'; found: Found[]; off: Set<string>; missing: string[] };
 type Phase =
   | { k: 'start' }
-  | { k: 'scan'; checked: number; page: number }
-  | { k: 'pages'; found: FoundPage[]; off: Set<number> }
+  | { k: 'scan'; part: number; page: number }
+  | PagesPhase
   | { k: 'cut'; done: number; total: number }
   | { k: 'work' };
+type Manual = { from: string; to: string; ins: string };
+
+const pageKey = (f: Found) => `${f.ins}|${f.page}`;
 
 type Filter = 'alle' | 'pruefen' | 'fehlt';
+
+const DOUBT_LABEL: Record<Doubt, string> = { teil: 'Teil prüfen', farbe: 'Farbe prüfen', menge: 'Menge prüfen' };
 
 const parts = (n: number) => (n === 1 ? '1 Teil' : `${nf.format(n)} Teile`);
 const kinds = (n: number) => (n === 1 ? '1 Teileart' : `${nf.format(n)} Teilearten`);
@@ -56,14 +68,13 @@ export function PartsReader({ id }: { id: string }) {
       consent: !!(await s.kv.get(CONSENT_KEY))?.value,
     };
   }, [id]);
-  const [insId, setInsId] = useState<string>();
   const [phase, setPhase] = useState<Phase>({ k: 'start' });
   const [draft, setDraftState] = useState<PartsDraft | null>(null);
   const draftRef = useRef<PartsDraft | null>(null);
   const [run, setRun] = useState<{ done: number; total: number } | null>(null);
   const [consent, setConsent] = useState(false);
-  const [manual, setManual] = useState({ from: '', to: '' });
-  const docRef = useRef<{ insId: string; doc: PDFDocumentProxy } | null>(null);
+  const [manual, setManual] = useState<Manual>({ from: '', to: '', ins: '' });
+  const docsRef = useRef(new Map<string, PDFDocumentProxy>());
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -72,7 +83,7 @@ export function PartsReader({ id }: { id: string }) {
   useEffect(
     () => () => {
       abortRef.current?.abort();
-      if (docRef.current) closePdf(docRef.current.doc);
+      for (const doc of docsRef.current.values()) closePdf(doc);
     },
     [],
   );
@@ -110,17 +121,21 @@ export function PartsReader({ id }: { id: string }) {
       </div>
     );
   }
-  const chosen: Instruction = ins.find((i) => i.id === insId) ?? ins.find((i) => i.id === data.draft?.insId) ?? ins[0];
+  const multi = ins.length > 1;
+  const insOrder = new Map(ins.map((i, k) => [i.id, k]));
+  const byOrder = (a: Found, b: Found) => (insOrder.get(a.ins) ?? 0) - (insOrder.get(b.ins) ?? 0) || a.page - b.page;
 
-  const getDoc = async (): Promise<PDFDocumentProxy> => {
-    if (docRef.current?.insId === chosen.id) return docRef.current.doc;
-    if (docRef.current) await closePdf(docRef.current.doc);
-    docRef.current = null;
+  const getDoc = async (i: Instruction): Promise<PDFDocumentProxy> => {
+    const have = docsRef.current.get(i.id);
+    if (have) return have;
     const s = await storePromise;
-    const f = await s.files.get(chosen.fileId);
-    if (!f) throw new Error('Die PDF-Datei dieser Anleitung fehlt auf diesem Gerät.');
+    const f = await s.files.get(i.fileId);
+    if (!f)
+      throw new Error(
+        multi ? `Die PDF von „${i.title}“ fehlt auf diesem Gerät.` : 'Die PDF-Datei dieser Anleitung fehlt auf diesem Gerät.',
+      );
     const doc = await openPdf(f.blob);
-    docRef.current = { insId: chosen.id, doc };
+    docsRef.current.set(i.id, doc);
     return doc;
   };
 
@@ -131,47 +146,84 @@ export function PartsReader({ id }: { id: string }) {
     return ac;
   };
 
+  // Bei mehrteiligen Anleitungen wird in jeder PDF gesucht (die Teileliste kann in jedem Teil stehen)
   const scan = async () => {
     const ac = newAbort();
-    setPhase({ k: 'scan', checked: 0, page: 0 });
+    setPhase({ k: 'scan', part: 0, page: 0 });
     try {
-      const doc = await getDoc();
       const { findPartsPages } = await import('../pdf/partsReader');
-      const found = await findPartsPages(doc, chosen, (checked, page) => setPhase({ k: 'scan', checked, page }), ac.signal);
-      setPhase({ k: 'pages', found, off: new Set() });
+      const found: Found[] = [];
+      const missing: string[] = [];
+      for (let k = 0; k < ins.length; k++) {
+        const i = ins[k];
+        let doc: PDFDocumentProxy;
+        try {
+          doc = await getDoc(i);
+        } catch (e) {
+          if (!multi) throw e;
+          missing.push(i.title);
+          continue;
+        }
+        const res = await findPartsPages(doc, i, (_checked, page) => setPhase({ k: 'scan', part: k, page }), ac.signal);
+        found.push(...res.map((f) => ({ ...f, ins: i.id })));
+      }
+      if (missing.length === ins.length) throw new Error('Die PDF-Dateien dieser Anleitung fehlen auf diesem Gerät.');
+      setManual((m) => ({ ...m, ins: m.ins || ins.find((i) => !missing.includes(i.title))!.id }));
+      setPhase({ k: 'pages', found, off: new Set(), missing });
     } catch (e) {
       if (!isAbort(e)) toast((e as Error).message);
       setPhase({ k: 'start' });
     }
   };
 
-  const addPages = async (indices: number[], found: FoundPage[], off: Set<number>) => {
+  const addPages = async (insId: string, indices: number[], cur: PagesPhase) => {
     const ac = newAbort();
     try {
-      const doc = await getDoc();
+      const i = ins.find((x) => x.id === insId);
+      if (!i) return;
+      const doc = await getDoc(i);
       const { pageThumb } = await import('../pdf/partsReader');
-      const have = new Set(found.map((f) => f.page));
-      const extra: FoundPage[] = [];
-      for (const i of indices) {
+      const have = new Set(cur.found.filter((f) => f.ins === insId).map((f) => f.page));
+      const extra: Found[] = [];
+      for (const n of indices) {
         if (ac.signal.aborted) return;
-        if (i < 0 || i >= doc.numPages || have.has(i)) continue;
-        extra.push(await pageThumb(doc, i));
+        if (n < 0 || n >= doc.numPages || have.has(n)) continue;
+        extra.push({ ...(await pageThumb(doc, n)), ins: insId });
       }
-      setPhase({ k: 'pages', found: [...found, ...extra].sort((a, b) => a.page - b.page), off });
+      setPhase({ ...cur, found: [...cur.found, ...extra].sort(byOrder) });
     } catch (e) {
       if (!isAbort(e)) toast((e as Error).message);
     }
   };
 
-  const cut = async (pages: number[]) => {
+  const cut = async (sel: Found[]) => {
     const ac = newAbort();
-    setPhase({ k: 'cut', done: 0, total: pages.length });
+    setPhase({ k: 'cut', done: 0, total: sel.length });
     try {
-      const doc = await getDoc();
       const { extractParts } = await import('../pdf/partsReader');
-      const list = await extractParts(doc, pages, (done, total) => setPhase({ k: 'cut', done, total }), ac.signal);
+      const groups = ins
+        .map((i, k) => ({ i, k, pages: sel.filter((f) => f.ins === i.id).map((f) => f.page) }))
+        .filter((g) => g.pages.length);
+      const list: DraftPart[] = [];
+      let done = 0;
+      for (const g of groups) {
+        const doc = await getDoc(g.i);
+        // Teile aus weiteren PDFs bekommen eigene IDs
+        const prefix = g.k ? `${g.k}:` : '';
+        const parts = await extractParts(doc, g.pages, (d) => setPhase({ k: 'cut', done: done + d, total: sel.length }), ac.signal, prefix);
+        list.push(...parts);
+        done += g.pages.length;
+      }
       const now = Date.now();
-      const d: PartsDraft = { setId: id, insId: chosen.id, pages, parts: list, createdAt: now, updatedAt: now };
+      const d: PartsDraft = {
+        setId: id,
+        insId: groups[0].i.id,
+        pages: sel.map((f) => f.page),
+        sources: groups.map((g) => ({ insId: g.i.id, pages: g.pages })),
+        parts: list,
+        createdAt: now,
+        updatedAt: now,
+      };
       await saveDraft(await storePromise, d);
       setDraft(d);
       setPhase({ k: 'work' });
@@ -264,7 +316,8 @@ export function PartsReader({ id }: { id: string }) {
 
   const resume = () => {
     if (!data.draft) return;
-    setDraft(data.draft);
+    // ältere Zwischenstände bekommen die verbesserte Farbwahl (selbst gewählte Farben bleiben)
+    setDraft(refreshColors(data.draft));
     setPhase({ k: 'work' });
   };
 
@@ -276,17 +329,8 @@ export function PartsReader({ id }: { id: string }) {
           <NoppiSays pose="point">
             Viele Anleitungen zeigen am Ende alle Teile mit einer Menge wie <b>„12x“</b>. Ich suche diese Seiten, schneide jedes Teil aus
             und lasse es erkennen. Danach schaust du die Liste kurz durch – fertig ist die Teileliste.
+            {multi && <> Deine Anleitung hat {ins.length} Teile – ich schaue in allen nach.</>}
           </NoppiSays>
-          {ins.length > 1 && (
-            <label class="field">
-              <span>Anleitung</span>
-              <select value={chosen.id} onChange={(e) => setInsId((e.target as HTMLSelectElement).value)}>
-                {ins.map((i) => (
-                  <option value={i.id}>{i.title}</option>
-                ))}
-              </select>
-            </label>
-          )}
           {data.draft && !draft && (
             <div class="info-box">
               <h3>
@@ -314,7 +358,10 @@ export function PartsReader({ id }: { id: string }) {
       {phase.k === 'scan' && (
         <section class="section reader">
           <p>
-            <strong>Suche die Teileliste …</strong> <span class="muted small">Seite {phase.page + 1}</span>
+            <strong>Suche die Teileliste …</strong>{' '}
+            <span class="muted small">
+              {multi && `${ins[phase.part]?.title} · `}Seite {phase.page + 1}
+            </span>
           </p>
           <div class="mini-spin" aria-hidden="true" />
           <button class="btn btn-ghost btn-small" onClick={() => abortRef.current?.abort()}>
@@ -324,7 +371,7 @@ export function PartsReader({ id }: { id: string }) {
       )}
 
       {phase.k === 'pages' && (
-        <PagePicker phase={phase} onChange={setPhase} onAdd={addPages} onCut={cut} manual={manual} setManual={setManual} />
+        <PagePicker phase={phase} ins={ins} onChange={setPhase} onAdd={addPages} onCut={cut} manual={manual} setManual={setManual} />
       )}
 
       {phase.k === 'cut' && (
@@ -358,22 +405,33 @@ export function PartsReader({ id }: { id: string }) {
   );
 }
 
+/** Seitenbereich, z. B. „S. 60–62“. */
+const range = (pages: Found[]) =>
+  pages.length === 1 ? `Seite ${pages[0].page + 1}` : `Seite ${pages[0].page + 1} bis ${pages[pages.length - 1].page + 1}`;
+
 function PagePicker(props: {
-  phase: Extract<Phase, { k: 'pages' }>;
+  phase: PagesPhase;
+  ins: Instruction[];
   onChange: (p: Phase) => void;
-  onAdd: (indices: number[], found: FoundPage[], off: Set<number>) => void;
-  onCut: (pages: number[]) => void;
-  manual: { from: string; to: string };
-  setManual: (m: { from: string; to: string }) => void;
+  onAdd: (insId: string, indices: number[], cur: PagesPhase) => void;
+  onCut: (pages: Found[]) => void;
+  manual: Manual;
+  setManual: (m: Manual) => void;
 }) {
-  const { found, off } = props.phase;
-  const on = found.filter((f) => !off.has(f.page));
+  const { phase, ins } = props;
+  const { found, off, missing } = phase;
+  const multi = ins.length > 1;
+  const on = found.filter((f) => !off.has(pageKey(f)));
   const total = on.reduce((n, f) => n + f.count, 0);
-  const toggle = (page: number) => {
+  const groups = ins.map((i) => ({ i, pages: found.filter((f) => f.ins === i.id) }));
+  const withPages = groups.filter((g) => g.pages.length);
+  const without = groups.filter((g) => !g.pages.length && !missing.includes(g.i.title));
+  const toggle = (f: Found) => {
     const next = new Set(off);
-    if (next.has(page)) next.delete(page);
-    else next.add(page);
-    props.onChange({ k: 'pages', found, off: next });
+    const k = pageKey(f);
+    if (next.has(k)) next.delete(k);
+    else next.add(k);
+    props.onChange({ ...phase, off: next });
   };
   const addRange = () => {
     const a = parseInt(props.manual.from, 10),
@@ -387,33 +445,40 @@ function PagePicker(props: {
       return;
     }
     props.onAdd(
+      props.manual.ins || ins[0].id,
       Array.from({ length: b - a + 1 }, (_, i) => a - 1 + i),
-      found,
-      off,
+      phase,
     );
   };
   return (
     <section class="section reader">
-      {found.length ? (
+      {withPages.length ? (
         <NoppiSays pose="happy">
-          Gefunden! Die Teileliste steht auf{' '}
-          {found.length === 1 ? `Seite ${found[0].page + 1}` : `Seite ${found[0].page + 1} bis ${found[found.length - 1].page + 1}`}. Tippe
-          eine Seite an, um sie auszulassen.
+          Gefunden!{' '}
+          {withPages.length === 1 ? (
+            <>
+              Die Teileliste steht {multi && `in „${withPages[0].i.title}“ `}auf {range(withPages[0].pages)}.
+            </>
+          ) : (
+            <>Teilelisten stehen in {withPages.map((g) => `„${g.i.title}“ (${range(g.pages)})`).join(' und ')}.</>
+          )}{' '}
+          Tippe eine Seite an, um sie auszulassen.
         </NoppiSays>
       ) : (
         <NoppiSays pose="think">
           Ich habe keine Teileliste gefunden. Wenn du weißt, auf welchen Seiten sie steht, gib sie unten ein.
         </NoppiSays>
       )}
-      {found.length > 0 && (
-        <>
+      {withPages.map((g) => (
+        <div class="page-group">
+          {multi && <h4 class="page-group-title">{g.i.title}</h4>}
           <ul class="page-picks">
-            {found.map((f) => (
+            {g.pages.map((f) => (
               <li>
                 <button
-                  class={'page-pick' + (off.has(f.page) ? ' off' : '')}
-                  onClick={() => toggle(f.page)}
-                  aria-pressed={!off.has(f.page)}
+                  class={'page-pick' + (off.has(pageKey(f)) ? ' off' : '')}
+                  onClick={() => toggle(f)}
+                  aria-pressed={!off.has(pageKey(f))}
                 >
                   <img src={f.thumb} alt={`Seite ${f.page + 1}`} />
                   <span>
@@ -423,14 +488,35 @@ function PagePicker(props: {
               </li>
             ))}
           </ul>
-          {found[0].page > 0 && (
-            <button class="btn btn-ghost btn-small" onClick={() => props.onAdd([found[0].page - 1], found, off)}>
-              <Icon name="plus" size={16} /> Seite {found[0].page} davor dazunehmen
+          {g.pages[0].page > 0 && (
+            <button class="btn btn-ghost btn-small" onClick={() => props.onAdd(g.i.id, [g.pages[0].page - 1], phase)}>
+              <Icon name="plus" size={16} /> Seite {g.pages[0].page} davor dazunehmen
             </button>
           )}
-        </>
+        </div>
+      ))}
+      {multi && withPages.length > 0 && without.length > 0 && (
+        <p class="muted small">In {without.map((g) => `„${g.i.title}“`).join(' und ')} habe ich keine Teileliste gefunden.</p>
+      )}
+      {missing.length > 0 && (
+        <p class="muted small">Die PDF von {missing.map((t) => `„${t}“`).join(' und ')} fehlt auf diesem Gerät und wurde übersprungen.</p>
       )}
       <div class="field-row page-range">
+        {multi && (
+          <label class="field">
+            <span>in</span>
+            <select
+              value={props.manual.ins}
+              onChange={(e) => props.setManual({ ...props.manual, ins: (e.target as HTMLSelectElement).value })}
+            >
+              {ins
+                .filter((i) => !missing.includes(i.title))
+                .map((i) => (
+                  <option value={i.id}>{i.title}</option>
+                ))}
+            </select>
+          </label>
+        )}
         <label class="field">
           <span>Seite von</span>
           <input
@@ -452,7 +538,7 @@ function PagePicker(props: {
         </button>
       </div>
       <div class="reader-actions">
-        <button class="btn btn-primary" disabled={!on.length} onClick={() => props.onCut(on.map((f) => f.page))}>
+        <button class="btn btn-primary" disabled={!on.length} onClick={() => props.onCut(on)}>
           <Icon name="grid" size={18} /> {on.length ? `${kinds(total)} ausschneiden` : 'Erst Seiten wählen'}
         </button>
         <button class="btn btn-ghost" onClick={() => props.onChange({ k: 'start' })}>
@@ -625,12 +711,12 @@ function ReaderRow(props: {
   const items = p.result?.items ?? [];
   const item = items[p.item] ?? items[0];
   const lot = item ? toLot(item, p.colorId ?? p.result?.colors[0], p.qty) : undefined;
-  const suggested = (p.result?.colors ?? [])
-    .map((c) => colorByName(c.name))
-    .filter((c, i, a) => c && a.findIndex((x) => x?.id === c.id) === i);
+  const suggested = useMemo(() => colorOptions(p.result, p.rgb).map((o) => o.id), [p.result, p.rgb]);
+  const doubts = state === 'unsicher' ? draftDoubts(p) : [];
   const setQty = (v: string) => {
     const n = parseInt(v, 10);
-    props.onUpdate(p.id, (x) => ({ ...x, qty: Number.isFinite(n) && n >= 0 ? Math.min(n, 9999) : x.qty }));
+    // selbst eingetragene Menge gilt als geprüft
+    props.onUpdate(p.id, (x) => (Number.isFinite(n) && n >= 0 ? { ...x, qty: Math.min(n, 9999), conf: 1 } : x));
   };
   return (
     <li class={`reader-row st-${state}${p.removed ? ' removed' : ''}${props.open ? ' open' : ''}`}>
@@ -664,7 +750,9 @@ function ReaderRow(props: {
               {state === 'offen' ? 'Noch nicht erkannt' : p.error ? 'Fehler bei der Erkennung' : 'Kein Teil erkannt'}
             </strong>
           )}
-          {state === 'unsicher' && !p.removed && <span class="tag tag-check">Bitte prüfen</span>}
+          {state === 'unsicher' && !p.removed && (
+            <span class="tag tag-check">{doubts.length === 1 ? DOUBT_LABEL[doubts[0]] : 'Bitte prüfen'}</span>
+          )}
         </button>
         {lot && <PartImg lot={lot} size={48} />}
         <button
@@ -681,7 +769,11 @@ function ReaderRow(props: {
           <p class="small muted">Welches Teil ist es?</p>
           <div class="reader-alts">
             {items.map((it, i) => (
-              <button class={'reader-alt' + (i === p.item ? ' on' : '')} onClick={() => props.onUpdate(p.id, (x) => ({ ...x, item: i }))}>
+              <button
+                class={'reader-alt' + (i === p.item ? ' on' : '')}
+                onClick={() => props.onUpdate(p.id, (x) => ({ ...x, item: i, picked: true }))}
+                aria-pressed={i === p.item}
+              >
                 {it.img ? <img src={it.img} alt="" loading="lazy" referrerpolicy="no-referrer" /> : <span class="alt-noimg" />}
                 <span>
                   {it.name}
@@ -690,30 +782,13 @@ function ReaderRow(props: {
               </button>
             ))}
           </div>
-          <label class="field">
-            <span>Farbe</span>
-            <select
-              value={String(lot?.colorId ?? '')}
-              onChange={(e) => {
-                const v = parseInt((e.target as HTMLSelectElement).value, 10);
-                props.onUpdate(p.id, (x) => ({ ...x, colorId: Number.isFinite(v) ? v : undefined }));
-              }}
-            >
-              {lot && lot.colorId < 0 && <option value="">{lot.color} (unbekannt)</option>}
-              {suggested.length > 0 && (
-                <optgroup label="Vorschläge">
-                  {suggested.map((c) => (
-                    <option value={String(c!.id)}>{colorName(c!.name)}</option>
-                  ))}
-                </optgroup>
-              )}
-              <optgroup label="Alle Farben">
-                {rbColors().map((c) => (
-                  <option value={String(c.id)}>{colorName(c.name)}</option>
-                ))}
-              </optgroup>
-            </select>
-          </label>
+          <ColorPicker
+            value={lot && lot.colorId >= 0 ? lot.colorId : undefined}
+            suggested={suggested}
+            measured={p.rgb}
+            unknown={lot && lot.colorId < 0 ? lot.color : undefined}
+            onPick={(id) => props.onUpdate(p.id, (x) => ({ ...x, colorId: id, colorPicked: true }))}
+          />
         </div>
       )}
     </li>

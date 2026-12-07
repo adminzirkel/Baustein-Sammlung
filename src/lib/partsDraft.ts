@@ -2,7 +2,7 @@
 // Teile, Erkennungsergebnisse und Korrekturen. Liegt nur auf diesem Gerät (kv).
 import type { PartLot, PartsList } from '../types';
 import { toLot, type BgResult } from './brickognize';
-import { colorByName } from './colors';
+import { colorById, colorByName, drawingDistance, rbColors } from './colors';
 import type { Store } from './db';
 import { basePart } from './partnum';
 
@@ -23,13 +23,20 @@ export interface DraftPart {
   item: number;
   /** gewählte Farbe (Rebrickable-ID) */
   colorId?: number;
+  /** Teil bzw. Farbe vom Nutzer bestätigt */
+  picked?: boolean;
+  colorPicked?: boolean;
   removed?: boolean;
 }
 
 export interface PartsDraft {
   setId: string;
+  /** erste Anleitung (PDF), aus der gelesen wurde */
   insId: string;
+  /** alle gelesenen Seiten (0-basiert) */
   pages: number[];
+  /** bei mehrteiligen Anleitungen: Seiten je PDF */
+  sources?: { insId: string; pages: number[] }[];
   parts: DraftPart[];
   createdAt: number;
   updatedAt: number;
@@ -49,31 +56,79 @@ export async function deleteDraft(store: Store, setId: string): Promise<void> {
   await store.kv.delete(key(setId));
 }
 
-const hexDist = (a: string, b: string) => {
-  let d = 0;
-  for (let i = 0; i < 6; i += 2) d += Math.abs(parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16));
-  return d;
-};
+/** Gewichte für die Farbwahl (an echten Teilelisten abgestimmt). */
+const DIST_SCALE = 12; // Farbabstand, der so viel zählt wie eine volle Erkennungssicherheit
+const MAX_DIST = 16; // weiter entfernte Farben gelten als offensichtlich falsch
+const NEAREST = 4; // so viele nächstgelegene Farben kommen als Vorschlag dazu
+const COMMON = 110; // nur unter den häufigsten Farben …
+// … ohne Sonderfarben; Metallic- und Perlfarben nur, wenn die Bilderkennung sie nennt
+const SPECIAL = /^(Modulex|Chrome|Glow|Opal|Satin|Glitter|Speckle|Fabuland|Maersk|Pearl|Metallic|Flat Silver)/i;
+
+export interface ColorOption {
+  id: number;
+  /** Sicherheit der Bilderkennung für diese Farbe (0, wenn nur gemessen) */
+  score: number;
+  /** Abstand zur gemessenen Farbe der Zeichnung */
+  dist?: number;
+  cost: number;
+}
+
+const validRgb = (rgb?: string): rgb is string => !!rgb && /^[0-9a-f]{6}$/i.test(rgb);
 
 /**
- * Farbe, die die Erkennung vorschlägt (nur Farben, die es bei Rebrickable gibt). Liegen
- * die Vorschläge dicht beieinander, entscheidet die gemessene Farbe der Zeichnung mit.
+ * Farbvorschläge für ein Teil, der beste zuerst: die Farben der Bilderkennung und die Farben,
+ * die der gemessenen Farbe der Zeichnung am nächsten liegen. Farben, die offensichtlich nicht
+ * passen (braun gemessen, Gelb vorgeschlagen), fallen weg.
  */
-export function suggestedColor(r: BgResult | undefined, rgb?: string): number | undefined {
-  const cands = (r?.colors ?? []).map((c) => ({ c, rb: colorByName(c.name) })).filter((x) => x.rb);
-  if (!cands.length) return undefined;
-  if (!rgb || !/^[0-9a-f]{6}$/i.test(rgb) || cands[0].c.score >= 0.6) return cands[0].rb!.id;
-  let best = cands[0],
-    bestCost = Infinity;
-  for (const x of cands) {
-    if (x.c.score < 0.1) continue;
-    const cost = hexDist(rgb, x.rb!.rgb) / 255 - x.c.score;
-    if (cost < bestCost) {
-      bestCost = cost;
-      best = x;
-    }
+export function colorOptions(r: BgResult | undefined, rgb?: string, max = 6): ColorOption[] {
+  const bg = new Map<number, number>();
+  for (const c of r?.colors ?? []) {
+    const rb = colorByName(c.name);
+    if (rb && (bg.get(rb.id) ?? -1) < c.score) bg.set(rb.id, c.score);
   }
-  return best.rb!.id;
+  if (!validRgb(rgb)) {
+    return [...bg]
+      .map(([id, score]) => ({ id, score, cost: -score }))
+      .sort((a, b) => a.cost - b.cost)
+      .slice(0, max);
+  }
+  const hex = rgb.toUpperCase();
+  const all = rbColors();
+  const rank = new Map(all.map((c, i) => [c.id, i]));
+  const opts = new Map<number, ColorOption>();
+  const add = (id: number) => {
+    if (opts.has(id)) return;
+    const c = colorById(id);
+    if (!c) return;
+    const dist = drawingDistance(hex, c);
+    const score = bg.get(id) ?? 0;
+    // seltene Farben brauchen etwas mehr Beleg
+    const rare = Math.min(0.15, (rank.get(id) ?? 300) / 600);
+    opts.set(id, { id, score, dist, cost: dist / DIST_SCALE - score + rare });
+  };
+  for (const id of bg.keys()) add(id);
+  // durchsichtige Farben nur, wenn auch die Bilderkennung eher etwas Durchsichtiges sieht
+  let trans = 0,
+    solid = 0;
+  for (const [id, score] of bg) {
+    if (colorById(id)?.trans) trans += score;
+    else solid += score;
+  }
+  const near = all
+    .slice(0, COMMON)
+    .filter((c) => c.trans === trans > solid && c.id >= 0 && !SPECIAL.test(c.name))
+    .map((c) => ({ c, d: drawingDistance(hex, c) }))
+    .sort((a, b) => a.d - b.d)
+    .slice(0, NEAREST);
+  for (const { c } of near) add(c.id);
+  const list = [...opts.values()].sort((a, b) => a.cost - b.cost);
+  const plausible = list.filter((o) => o.dist! <= MAX_DIST);
+  return (plausible.length ? plausible : list).slice(0, max);
+}
+
+/** Farbe, die vorbelegt wird (Rebrickable-ID). */
+export function suggestedColor(r: BgResult | undefined, rgb?: string): number | undefined {
+  return colorOptions(r, rgb, 1)[0]?.id;
 }
 
 /** Ergebnis übernehmen und die Vorschläge vorbelegen. */
@@ -83,18 +138,41 @@ export function withResult(p: DraftPart, r: BgResult): DraftPart {
 
 export type DraftState = 'offen' | 'fehlt' | 'unsicher' | 'ok';
 
+/** Ist die vorbelegte Farbe fraglich (passt schlecht zur Zeichnung oder knapp vor einer anderen)? */
+export function colorDoubt(p: DraftPart): boolean {
+  if (p.colorPicked) return false;
+  const [best, second] = colorOptions(p.result, p.rgb, 2);
+  if (!best) return true;
+  if (best.dist === undefined) return best.score < 0.4 || (!!second && second.score > best.score - 0.12);
+  return best.dist > 10 || (!!second && second.cost - best.cost < 0.12);
+}
+
+export type Doubt = 'teil' | 'farbe' | 'menge';
+
+/** Was sollte der Nutzer prüfen? */
+export function draftDoubts(p: DraftPart): Doubt[] {
+  const items = p.result?.items ?? [];
+  if (!items.length) return [];
+  const it = items[p.item] ?? items[0];
+  const out: Doubt[] = [];
+  // vom Nutzer gewählte Treffer gelten als geprüft
+  const close = items.length > 1 && items[1].score > it.score - 0.12;
+  if (!(p.picked || p.item > 0 || (it.score >= 0.7 && !close))) out.push('teil');
+  if (colorDoubt(p)) out.push('farbe');
+  if (p.conf < 0.4) out.push('menge');
+  return out;
+}
+
 /** Wie verlässlich ist der Vorschlag? */
 export function draftState(p: DraftPart): DraftState {
   if (!p.result) return p.crop && !p.error ? 'offen' : 'fehlt';
-  const items = p.result.items;
-  if (!items.length) return 'fehlt';
-  const it = items[p.item] ?? items[0];
-  const top = p.result.colors[0];
-  // vom Nutzer gewählte Treffer gelten als geprüft
-  if (p.item > 0) return 'ok';
-  const close = items.length > 1 && items[1].score > it.score - 0.12;
-  if (it.score < 0.7 || close || !top || top.score < 0.4 || p.conf < 0.4) return 'unsicher';
-  return 'ok';
+  if (!p.result.items.length) return 'fehlt';
+  return draftDoubts(p).length ? 'unsicher' : 'ok';
+}
+
+/** Farben eines älteren Zwischenstands mit der aktuellen Farbwahl neu vorbelegen (außer selbst gewählte). */
+export function refreshColors(d: PartsDraft): PartsDraft {
+  return { ...d, parts: d.parts.map((p) => (p.result && !p.colorPicked ? { ...p, colorId: suggestedColor(p.result, p.rgb) } : p)) };
 }
 
 /** Teileposten aus dem Zwischenstand; gleiche Teile in gleicher Farbe werden zusammengezählt. */
