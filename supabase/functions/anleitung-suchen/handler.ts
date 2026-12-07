@@ -6,6 +6,7 @@
 //  * fetch:  lädt eine öffentlich erreichbare PDF und reicht sie an die App weiter
 //            (der Browser darf fremde Seiten wegen CORS nicht direkt abrufen).
 //  * info:   sucht Name, Teilezahl und Bild eines Sets (für Hersteller ohne eigene Datenbank).
+//  * ean:    findet zu einem Strichcode Hersteller, Setnummer und Set-Daten (Brickset, Hersteller-Shops, sonst Websuche).
 //
 // Sicherheit:
 //  * Nur für angemeldete Nutzer MIT Authenticator-Code (aal2); das Token wird beim Auth-Server geprüft.
@@ -23,7 +24,7 @@ export interface Env {
 const ALLOWED_ORIGINS = new Set(['https://adminzirkel.github.io', 'http://localhost:5173', 'http://localhost:4173', 'http://localhost:4174']);
 export const MAX_PDF_BYTES = 200 * 1024 * 1024;
 const MAX_REDIRECTS = 5;
-const USER_AGENT = 'Baustein-Sammlung/0.6 (privater Anleitungs-Download; +https://adminzirkel.github.io/Baustein-Sammlung/)';
+const USER_AGENT = 'Baustein-Sammlung/0.8 (privater Anleitungs-Download; +https://adminzirkel.github.io/Baustein-Sammlung/)';
 const MARKETPLACES = /(^|\.)(amazon\.[a-z.]+|ebay\.[a-z.]+|aliexpress\.com|temu\.com|alibaba\.com|idealo\.de|kleinanzeigen\.de)$/i;
 
 type Json = Record<string, unknown>;
@@ -910,6 +911,207 @@ async function setInfo(body: Json, env: Env, fetchImpl: typeof fetch, cors: Reco
   }
 }
 
+// --- Strichcode (EAN/GTIN): Hersteller, Setnummer und Set-Daten ---
+
+/** Prüfziffer einer GTIN prüfen (EAN-8, UPC-A, EAN-13, GTIN-14); UPC-A und GTIN-14 mit führender 0 werden zu EAN-13. */
+export function normalizeGtin(raw: string): string | null {
+  let d = raw.replace(/[\s-]/g, '');
+  if (!/^(\d{8}|\d{12,14})$/.test(d) || /^0+$/.test(d)) return null;
+  let sum = 0;
+  for (let i = d.length - 2, w = 3; i >= 0; i--, w = 4 - w) sum += Number(d[i]) * w;
+  if ((10 - (sum % 10)) % 10 !== Number(d[d.length - 1])) return null;
+  if (d.length === 12) d = '0' + d;
+  if (d.length === 14 && d[0] === '0') d = d.slice(1);
+  return d;
+}
+
+/** Firmenpräfixe von LEGO (Dänemark 570201…, USA 673419…) */
+const LEGO_GTIN = /^(570201|0673419)/;
+
+export interface EanHit {
+  /** Marke, wie die Quelle sie nennt (z. B. „LEGO“, „LEGO Duplo“, „BlueBrixx“) */
+  brand: string;
+  setNumber: string;
+  name?: string;
+  pieces?: number;
+  year?: number;
+  theme?: string;
+  image?: string;
+  url: string;
+  domain: string;
+  /** shop: Shop des Herstellers, datenbank: Brickset (LEGO), web: Websuche (bitte prüfen) */
+  source: 'shop' | 'datenbank' | 'web';
+}
+
+/** Shops, deren Suche auch Strichcodes kennt; „nr“ liest die Setnummer aus der Adresse der Produktseite. */
+const EAN_SHOPS: { domain: string; brand: string; nr: RegExp }[] = [
+  { domain: 'bluebrixx.com', brand: 'BlueBrixx', nr: /\/prod(?:uct)?\/(\d{3,8})(?![0-9a-z])/i },
+  { domain: 'kiddicraft.store', brand: 'Kiddicraft', nr: /^\/Kiddicraft-([a-z]{0,4}\d{2,6})-/i },
+];
+
+async function eanFromShop(shop: (typeof EAN_SHOPS)[number], ean: string, fetchImpl: typeof fetch): Promise<EanHit | null> {
+  const src = SOURCES[shop.domain];
+  if (!src?.search) return null;
+  let got = await fetchText(src.search(ean), fetchImpl);
+  if (!got || !sameSite(got.url, shop.domain)) return null;
+  let m = shop.nr.exec(got.url.pathname);
+  if (!m) {
+    // Trefferliste: nur wenn sie genau ein Set zeigt (sonst ist der Treffer nicht eindeutig)
+    const markup = got.text.replace(/<script[\s\S]*?<\/script>|<!--[\s\S]*?-->/gi, ' ');
+    const found = new Map<string, URL>();
+    for (const a of markup.matchAll(/href\s*=\s*["']([^"'#]+)/gi)) {
+      let u: URL | null = null;
+      try {
+        u = safeUrl(new URL(decodeEntities(a[1]), got.url).href);
+      } catch {
+        u = null;
+      }
+      const nr = u && sameSite(u, shop.domain) ? shop.nr.exec(u.pathname)?.[1] : undefined;
+      if (u && nr && !found.has(nr.toLowerCase())) found.set(nr.toLowerCase(), u);
+    }
+    if (found.size !== 1) return null;
+    got = await fetchText([...found.values()][0].href, fetchImpl);
+    if (!got || !sameSite(got.url, shop.domain)) return null;
+    m = shop.nr.exec(got.url.pathname);
+    if (!m) return null;
+  }
+  const nr = m[1];
+  const page = parseProductPage(got.text, got.url, nr);
+  const hit: EanHit = { brand: shop.brand, setNumber: nr, url: got.url.href, domain: shop.domain, source: 'shop' };
+  if (page.name) hit.name = tidyName(page.name, shop.brand, nr, src.names);
+  if (page.pieces) hit.pieces = page.pieces;
+  if (page.image) hit.image = page.image;
+  return hit;
+}
+
+/** Trefferliste von Brickset (LEGO-Datenbank) lesen: Setnummer, Name, Thema, Jahr, Teile, Bild. */
+export function parseBrickset(html: string, base: URL): EanHit[] {
+  const out: EanHit[] = [];
+  for (const art of html.split(/<article class=['"]set['"]>/i).slice(1, 4)) {
+    const head = /<div class=['"]meta['"]>\s*<h1>\s*<a href=["'](\/sets\/([0-9a-z]+(?:-\d{1,2})?)\/[^"']*)["'][^>]*>([\s\S]*?)<\/a>/i.exec(art);
+    if (!head) continue;
+    const name = textOf(head[3]).replace(/^[0-9a-z-]{1,20}:\s*/i, '');
+    if (!name) continue;
+    const theme = /href=['"]\/sets\/theme-[^'"]+['"]>([^<]{1,60})</i.exec(art)?.[1];
+    const year = Number(/class=['"]year['"][^>]*>(\d{4})</i.exec(art)?.[1]);
+    const pieces = Number(/<dt>Pieces<\/dt>\s*<dd>(?:<a[^>]*>)?\s*([\d,.]+)/i.exec(art)?.[1]?.replace(/[,.]/g, ''));
+    const image = /https:\/\/images\.brickset\.com\/sets\/large\/[^"'\s<>]+/i.exec(art)?.[0] ?? /https:\/\/images\.brickset\.com\/sets\/[a-z]+\/[^"'\s<>]+/i.exec(art)?.[0];
+    const hit: EanHit = {
+      brand: theme && /^duplo$/i.test(theme.trim()) ? 'LEGO Duplo' : 'LEGO',
+      setNumber: head[2].replace(/-1$/, ''),
+      name: decodeEntities(name).slice(0, 160),
+      url: new URL(head[1], base).href,
+      domain: 'brickset.com',
+      source: 'datenbank',
+    };
+    if (theme) hit.theme = decodeEntities(theme).trim();
+    if (year >= 1949 && year <= 2100) hit.year = year;
+    if (pieces > 0 && pieces <= 40000) hit.pieces = pieces;
+    if (image) hit.image = decodeEntities(image).slice(0, 600);
+    out.push(hit);
+  }
+  return out;
+}
+
+async function eanFromBrickset(ean: string, fetchImpl: typeof fetch): Promise<EanHit[]> {
+  // UPC-Nummern (USA) kennt Brickset in ihrer 12-stelligen Form
+  const q = ean.length === 13 && ean[0] === '0' ? ean.slice(1) : ean;
+  const got = await fetchText(`https://brickset.com/sets?query=${q}`, fetchImpl);
+  if (!got || !sameSite(got.url, 'brickset.com')) return [];
+  return parseBrickset(got.text, got.url);
+}
+
+const BRANDS: [RegExp, string][] = [
+  [/\b(lego\s*)?duplo\b/i, 'LEGO Duplo'],
+  [/\blego\b/i, 'LEGO'],
+  [/\bblue\s?brixx\b/i, 'BlueBrixx'],
+  [/\bkidd[iy]\s?craft\b/i, 'Kiddicraft'],
+  [/\blumibricks\b/i, 'Lumibricks'],
+  [/\bfunwhole\b/i, 'Funwhole'],
+  [/\bpantasy\b/i, 'Pantasy'],
+  [/\bcada\b/i, 'CaDA'],
+  [/\bmould\s?king\b/i, 'Mould King'],
+  [/\bcobi\b/i, 'COBI'],
+  [/\bmega\s+(bloks|construx|brands)\b/i, 'MEGA (Mattel)'],
+  [/\breobrix\b/i, 'Reobrix'],
+  [/\bxingbao\b/i, 'Xingbao'],
+  [/\bwange\b/i, 'Wange'],
+  [/\bsluban\b/i, 'Sluban'],
+  [/\bjmbricklayer\b/i, 'JMBricklayer'],
+  [/\b(keeppley|qman)\b/i, 'Keeppley / Qman'],
+  [/\bgobricks\b/i, 'GoBricks'],
+];
+export const brandIn = (text: string) => BRANDS.find(([re]) => re.test(text))?.[1] ?? '';
+
+// Setnummer-Kandidaten im Titel: 3–6 Ziffern, gern mit Buchstaben davor (KC1206, F9034); keine Teilezahl, Maße oder Preise
+const NR_TOKEN = /(?<![\p{L}\p{N}.,])((?:[a-z]{1,4}-?)?\d{3,6}(?:-\d{1,2})?)(?![\p{L}\p{N}]|[.,]\d|\s*(?:teile|tlg|pcs|pieces?|stück|steine|bausteine|klemmbausteine|elemente|cm|mm|€|%|\+|x\s*\d))/giu;
+
+/** Websuche nach dem Strichcode: nur Treffer, deren Text den Code enthält; die häufigste Nummer in den Titeln gewinnt. */
+export function webEanHits(results: TavilyResult[], ean: string, lego: boolean): EanHit[] {
+  const short = ean.length === 13 && ean[0] === '0' ? ean.slice(1) : ean;
+  const tally = new Map<string, { score: number; best: TavilyResult; brands: string[] }>();
+  for (const r of results) {
+    if (!r.url || !/^https:\/\//i.test(r.url) || !r.title || /\.pdf($|\?)/i.test(r.url)) continue;
+    const text = `${r.title}\n${r.content ?? ''}\n${(r.raw_content ?? '').slice(0, 30000)}`;
+    if (!text.includes(ean) && !text.includes(short)) continue;
+    const brand = brandIn(r.title) || brandIn(`${r.content ?? ''} ${(r.raw_content ?? '').slice(0, 3000)}`) || (lego ? 'LEGO' : '');
+    const path = decodeSafe(safeUrl(r.url)?.pathname ?? '');
+    const seen = new Set<string>();
+    for (const m of r.title.matchAll(NR_TOKEN)) {
+      const nr = m[1].toUpperCase();
+      if (seen.has(nr)) continue;
+      seen.add(nr);
+      const digits = nr.replace(/\D/g, '');
+      const year = /^(19[5-9]\d|20[0-3]\d)$/.test(nr);
+      let score = year ? 0.5 : 2;
+      if (!year && new RegExp(`(^|[^0-9a-z])${esc(nr)}([^0-9a-z]|$)`, 'i').test(path)) score += 1;
+      if (lego && !/^\d{4,6}$/.test(digits)) score -= 1;
+      if (MARKETPLACES.test(hostOf(r.url))) score -= 0.5;
+      const t = tally.get(nr) ?? { score: 0, best: r, brands: [] };
+      t.score += score;
+      if (brand) t.brands.push(brand);
+      tally.set(nr, t);
+    }
+  }
+  return [...tally.entries()]
+    .filter(([, t]) => t.score >= 1.5)
+    .sort((a, b) => b[1].score - a[1].score)
+    .slice(0, 3)
+    .map(([nr, t]) => {
+      const count = (b: string) => t.brands.filter((x) => x === b).length;
+      const brand = [...t.brands].sort((a, b) => count(b) - count(a))[0] ?? '';
+      const domain = hostOf(t.best.url!);
+      const hit: EanHit = { brand, setNumber: nr, name: cleanName(clean(t.best.title, 200), brand, nr, domain), url: t.best.url!, domain, source: 'web' };
+      const pieces = parsePieces(`${t.best.title}\n${t.best.content ?? ''}\n${(t.best.raw_content ?? '').slice(0, 30000)}`, nr);
+      if (pieces) hit.pieces = pieces;
+      const image = firstImage(t.best);
+      if (image) hit.image = image;
+      return hit;
+    });
+}
+
+async function eanLookup(body: Json, env: Env, fetchImpl: typeof fetch, cors: Record<string, string>): Promise<Response> {
+  const ean = normalizeGtin(clean(body.ean, 24));
+  if (!ean) return json({ error: 'Das ist keine gültige Strichcode-Nummer (EAN).' }, 400, cors);
+  const lego = LEGO_GTIN.test(ean);
+  const brandGuess = lego ? 'LEGO' : undefined;
+  // 1. Direkt: LEGO-Datenbank Brickset und die Shops der Hersteller (kostet kein Suchkontingent)
+  const tasks: Promise<EanHit[]>[] = [eanFromBrickset(ean, fetchImpl)];
+  if (!lego) for (const shop of EAN_SHOPS) tasks.push(eanFromShop(shop, ean, fetchImpl).then((h) => (h ? [h] : [])));
+  const settled = await Promise.allSettled(tasks);
+  const hits = settled.flatMap((s) => (s.status === 'fulfilled' ? s.value : []));
+  if (hits.length) return json({ ean, hits }, 200, cors);
+  // 2. Websuche nach genau dieser Nummer
+  const key = env.get('TAVILY_API_KEY');
+  if (!key) return json({ ean, hits: [], brandGuess }, 200, cors);
+  try {
+    const r = await tavily(key, `"${ean}"`, fetchImpl, { details: true, maxResults: 8 });
+    return json({ ean, hits: webEanHits(r, ean, lego), brandGuess }, 200, cors);
+  } catch (e) {
+    return json({ ean, hits: [], brandGuess, note: e instanceof SearchError ? e.message : 'Suchdienst nicht erreichbar.' }, 200, cors);
+  }
+}
+
 /** Nur öffentliche Hostnamen: keine IP-Adressen, kein localhost, keine internen Namen, Standard-Ports. */
 export function safeUrl(raw: string): URL | null {
   let u: URL;
@@ -1036,6 +1238,7 @@ export function createHandler(env: Env, fetchImpl: typeof fetch = fetch) {
     if (body?.action === 'search') return search(body, env, fetchImpl, cors);
     if (body?.action === 'fetch') return fetchPdf(body, fetchImpl, cors);
     if (body?.action === 'info') return setInfo(body, env, fetchImpl, cors);
+    if (body?.action === 'ean') return eanLookup(body, env, fetchImpl, cors);
     return json({ error: 'Unbekannte Aktion.' }, 400, cors);
   };
 }

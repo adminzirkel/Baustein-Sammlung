@@ -3,18 +3,24 @@
 declare const process: { exit(code: number): never };
 import {
   MAX_PDF_BYTES,
+  brandIn,
   cleanName,
   createHandler,
   hasNumber,
   nameMatches,
   nameWords,
+  normalizeGtin,
+  parseBrickset,
   parseDriveIndex,
   parsePieces,
   parseProductPage,
   rank,
   safeUrl,
   tidyName,
+  webEanHits,
 } from '../supabase/functions/anleitung-suchen/handler';
+import { expandUpcE, matchManufacturer, normalizeGtin as clientGtin } from '../src/lib/barcode';
+import { MANUFACTURERS } from '../src/data/manufacturers';
 
 let failures = 0;
 function check(cond: unknown, msg: string) {
@@ -54,6 +60,7 @@ const GRINCH_PAGE = `<!DOCTYPE html><html lang="de"><head><title>The Grinch: Ges
 const html = (body: string) => new Response(body, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 const jsonRes = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
 let brandCalls: string[] = [];
+let brickCalls: string[] = [];
 
 // KiddiCraft (JTL-Shop: Suche zeigt eine Trefferliste)
 const KC_RESULTS = `<h1>Suchergebnisse</h1>
@@ -107,6 +114,22 @@ const LUMI_DRIVE = `<div class="accordion">
   <div class="accordion-content"><a href="https://drive.google.com/file/d/1RJqyVw256NGXKUgooSPa6XYs17Gd9xtk/view?usp=sharing" class="btn-preview">View Manual</a></div>
 </div>`;
 
+// Strichcodes: Brickset (LEGO-Datenbank), BlueBrixx-Trefferliste, Websuche
+const BRICKSET_HIT = `<section class="setlist"><article class='set'><a href="https://images.brickset.com/sets/large/60337-1.jpg?202204250916" class="highslide plain mainimg"><img src="https://images.brickset.com/sets/small/60337-1.jpg?202204250916" title="60337-1: Express Passenger Train" alt="<h1>Express Passenger Train</h1>" /></a>
+<div class='meta'><h1><a href="/sets/60337-1/Express-Passenger-Train"><span>60337: </span> Express Passenger Train</a></h1><div class='tags'><a href='/sets/60337-1/Express-Passenger-Train'>60337-1</a> <a href='/sets/theme-City'>City</a> <a class='subtheme' href='/sets/subtheme-Trains'>Trains</a> <a class='year' href='/sets/theme-City/year-2022'>2022</a> </div>
+<div class='col'><dl><dt>Pieces</dt><dd><a class='plain' href='/inventories/60337-1'>764</a></dd><dt>Minifigs</dt><dd>6</dd></dl></div></div></article></section>`;
+const BRICKSET_DUPLO = `<article class='set'><div class='meta'><h1><a href="/sets/10986-1/Family-House-on-Wheels"><span>10986: </span> Family House on Wheels</a></h1><div class='tags'><a href='/sets/theme-Duplo'>Duplo</a> <a class='year' href='/sets/theme-Duplo/year-2022'>2022</a></div><dl><dt>Pieces</dt><dd><a class='plain' href='/inventories/10986-1'>31</a></dd></dl></div></article>`;
+const BRICKSET_NONE = '<h1>Sets</h1><p>No sets found</p>';
+const BB_EAN_RESULTS = `<h1>Suchergebnisse für „4060904025598“</h1><div class="product"><a href="https://www.bluebrixx.com/de/prod/109579/adventskalender-the-grinch/"><img src="/img/109579.jpg"></a>
+<a href="https://www.bluebrixx.com/de/prod/109579/adventskalender-the-grinch/">Adventskalender The Grinch</a></div><a href="https://www.bluebrixx.com/de/neuheiten/">Neuheiten</a>`;
+const BB_EAN_PAGE = `<html><head><meta property="og:image" content="https://www.bluebrixx.com/img/items/109/109579/300/109579_1.jpg"></head><body><h1>Adventskalender The Grinch</h1><span>Teileanzahl</span> <span>1.120</span><p>Teileanzahl: 1.120</p></body></html>`;
+const WEB_EAN = [
+  { title: 'COBI 2414 Leopard 1 Panzer – 1.024 Teile | Klemmshop', url: 'https://www.klemmshop.example/cobi-2414-leopard', content: 'EAN 5902251024703 · ab 9 Jahren · 2023', score: 0.7, images: ['https://www.klemmshop.example/img/2414.jpg'] },
+  { title: 'Leopard 1 (2414) von COBI', url: 'https://spielwaren.example/p/77881234', content: 'GTIN: 5902251024703, 1.024 Teile', score: 0.6 },
+  { title: 'COBI 9999 Anderer Panzer', url: 'https://www.klemmshop.example/cobi-9999', content: 'EAN 5902251099999', score: 0.9 },
+  { title: 'Neuheiten 2023 bei COBI', url: 'https://news.example/2023', content: 'Mit dabei: 5902251024703', score: 0.5 },
+];
+
 let tavilyCalls: { query: string; include_domains?: string[]; exclude_domains?: string[]; include_raw_content?: unknown; include_images?: boolean }[] = [];
 
 const fakeFetch: typeof fetch = async (input, init) => {
@@ -120,6 +143,10 @@ const fakeFetch: typeof fetch = async (input, init) => {
     const body = JSON.parse(String(init?.body));
     tavilyCalls.push(body);
     if (headers.get('Authorization') === 'Bearer tvly-bad') return new Response('{}', { status: 401 });
+    if (body.include_raw_content === 'text' && body.query.startsWith('"')) {
+      // Strichcode-Suche
+      return Response.json({ results: body.query === '"5902251024703"' ? WEB_EAN : [] });
+    }
     if (body.include_raw_content === 'text') {
       // Set-Info-Suche
       if (body.query.includes('104000') && body.include_domains) {
@@ -173,6 +200,16 @@ const fakeFetch: typeof fetch = async (input, init) => {
   if (url === 'https://www.bluebrixx.com/de/search?search=777777') return new Response('nein', { status: 403 });
   if (url === 'https://www.bluebrixx.com/de/bauanleitungen/104000')
     return html('<h1>Testburg</h1><a href="https://www.bluebrixx.com/data/files/manuals/104/104000_Testburg.pdf">PDF</a><a href="/datenschutz.pdf">Datenschutz</a>');
+  if (url === 'https://www.bluebrixx.com/de/search?search=4060904025598') return html(BB_EAN_RESULTS);
+  if (url === 'https://www.bluebrixx.com/de/prod/109579/adventskalender-the-grinch/') return html(BB_EAN_PAGE);
+  if (url === 'https://www.bluebrixx.com/de/search?search=4006381333931')
+    return html('<a href="/de/prod/101010/eins/">Eins</a><a href="/de/prod/202020/zwei/">Zwei</a>');
+  if (url.startsWith('https://brickset.com/')) brickCalls.push(url);
+  if (url === 'https://brickset.com/sets?query=5702017162126') return html(BRICKSET_HIT);
+  if (url === 'https://brickset.com/sets?query=673419350129') return html(BRICKSET_DUPLO);
+  if (url.startsWith('https://brickset.com/sets?query=')) return html(BRICKSET_NONE);
+  if (url === 'https://kiddicraft.store/?qs=4260710612856') return new Response(null, { status: 307, headers: { Location: '/Kiddicraft-KC1206-Feuerwehrstation' } });
+  if (url === 'https://kiddicraft.store/Kiddicraft-KC1206-Feuerwehrstation') return html(KC_PAGE);
   // Weitere Hersteller
   if (/^https:\/\/(kiddicraft\.store|pantasy\.com|www\.lumibricks\.com|manuals\.lumibricks\.com)\//.test(url)) brandCalls.push(url);
   if (url === 'https://kiddicraft.store/?qs=1206' || url === 'https://kiddicraft.store/?qs=KC1206') return html(KC_RESULTS);
@@ -340,6 +377,69 @@ async function main() {
   tavilyCalls = [];
   await search('Lumibricks', '99999', 'lumibricks.com', 'Unbekannt');
   check(tavilyCalls.length === 2, 'unbekannte Nummer: weiter mit der Websuche');
+
+  console.log('3e. Strichcode (EAN)');
+  type E = { ean?: string; hits: { brand: string; setNumber: string; name?: string; pieces?: number; year?: number; theme?: string; image?: string; url: string; source: string }[]; brandGuess?: string; error?: string };
+  const byEan = async (ean: string) => {
+    const r = await call({ action: 'ean', ean });
+    return { status: r.status, data: (await r.json()) as E };
+  };
+  check(normalizeGtin('5702017162126') === '5702017162126', 'EAN-13 mit richtiger Prüfziffer');
+  check(normalizeGtin('5702017162127') === null && normalizeGtin('12345') === null && normalizeGtin('0000000000000') === null, 'falsche Prüfziffer, zu kurz, nur Nullen abgelehnt');
+  check(normalizeGtin('673419350129') === '0673419350129' && normalizeGtin('05702017162126') === '5702017162126', 'UPC-A und GTIN-14 werden zu EAN-13');
+  check(normalizeGtin('96385074') === '96385074' && normalizeGtin('5702 0171 6212 6') === '5702017162126', 'EAN-8 und Leerzeichen');
+  for (const code of ['5702017162126', '673419350129', '05702017162126', '96385074', '5702017162127', '12345']) {
+    check(clientGtin(code) === normalizeGtin(code), `App und Server prüfen „${code}“ gleich`);
+  }
+  check(expandUpcE('04252614') === '042100005264' && clientGtin('04252614', 'upc_e') === '0042100005264', 'UPC-E wird ausgeschrieben');
+  const mid = (b: string) => matchManufacturer(MANUFACTURERS, b)?.id;
+  check(mid('LEGO') === 'lego' && mid('LEGO Duplo') === 'duplo' && mid('LEGO Technic') === 'lego', 'Marke → LEGO / Duplo');
+  check(mid('Kiddy Craft') === 'kiddicraft' && mid('COBI') === 'cobi' && mid('Keeppley / Qman') === 'keeppley' && mid('BlueBrixx') === 'bluebrixx', 'Marke → Hersteller aus dem Katalog');
+  check(mid('Unbekannt GmbH') === undefined && mid('') === undefined, 'unbekannte Marke bleibt offen');
+  const bs = parseBrickset(BRICKSET_HIT, new URL('https://brickset.com/sets?query=5702017162126'));
+  check(bs.length === 1 && bs[0].setNumber === '60337' && bs[0].name === 'Express Passenger Train' && bs[0].brand === 'LEGO', 'Brickset: Nummer ohne „-1“, Name ohne Nummer, Marke');
+  check(bs[0]?.theme === 'City' && bs[0].year === 2022 && bs[0].pieces === 764 && bs[0].image?.includes('/sets/large/60337-1.jpg'), 'Brickset: Thema, Jahr, Teile, großes Bild');
+  check(parseBrickset(BRICKSET_NONE, new URL('https://brickset.com/')).length === 0, 'Brickset: keine Treffer');
+  check(brandIn('LEGO DUPLO Familienhaus') === 'LEGO Duplo' && brandIn('Kiddy Craft Station') === 'Kiddicraft' && brandIn('Cobi Panzer') === 'COBI' && brandIn('Kaffeemaschine') === '', 'Marken im Text erkannt');
+
+  brickCalls = [];
+  pageCalls = [];
+  brandCalls = [];
+  tavilyCalls = [];
+  let e = await byEan('5702017162126');
+  check(e.status === 200 && e.data.hits.length === 1 && e.data.hits[0].setNumber === '60337' && e.data.hits[0].source === 'datenbank', 'LEGO-Strichcode: Set 60337 aus Brickset');
+  check(pageCalls.length === 0 && brandCalls.length === 0 && tavilyCalls.length === 0, 'LEGO-Strichcode: keine Shop-Abfragen, kein Suchkontingent');
+  e = await byEan('673419350129');
+  check(e.data.hits[0]?.brand === 'LEGO Duplo' && e.data.hits[0].setNumber === '10986' && brickCalls.includes('https://brickset.com/sets?query=673419350129'), 'UPC aus den USA: 12-stellig bei Brickset, Duplo erkannt');
+
+  brickCalls = [];
+  tavilyCalls = [];
+  e = await byEan('4060904025598');
+  const bb = e.data.hits[0];
+  check(e.data.hits.length === 1 && bb?.brand === 'BlueBrixx' && bb.setNumber === '109579' && bb.source === 'shop', 'BlueBrixx-Strichcode: Set 109579 aus der Shop-Suche');
+  check(bb?.name === 'Adventskalender The Grinch' && bb.pieces === 1120 && !!bb.image, 'BlueBrixx: Name, Teile, Bild von der Produktseite');
+  check(brickCalls.length === 1 && tavilyCalls.length === 0, 'auch Brickset gefragt, aber kein Suchkontingent');
+  e = await byEan('4260710612856');
+  check(e.data.hits.length === 1 && e.data.hits[0].brand === 'Kiddicraft' && e.data.hits[0].setNumber === 'KC1206' && e.data.hits[0].name === 'Feuerwehrstation' && e.data.hits[0].pieces === 958, 'Kiddicraft-Strichcode: Weiterleitung zu KC1206');
+
+  tavilyCalls = [];
+  e = await byEan('4006381333931');
+  check(e.status === 200 && e.data.hits.length === 0 && tavilyCalls.length === 1 && tavilyCalls[0].query === '"4006381333931"', 'mehrdeutige Shop-Liste zählt nicht, dann Websuche nach genau der Nummer');
+  e = await byEan('5902251024703');
+  const w = e.data.hits;
+  check(w[0]?.setNumber === '2414' && w[0].brand === 'COBI' && w[0].source === 'web', 'Websuche: Nummer 2414 und Marke COBI aus den Titeln');
+  check(w[0]?.name === 'Leopard 1 Panzer – 1.024 Teile' || w[0]?.name === 'Leopard 1 Panzer', 'Websuche: Name ohne Marke und Nummer');
+  check(!w.some((h) => h.setNumber === '9999'), 'Treffer ohne genau diesen Strichcode ignoriert');
+  check(!w.some((h) => h.setNumber === '2023'), 'Jahreszahl ist keine Setnummer');
+  check(w[0]?.pieces === 1024 && w[0].image === 'https://www.klemmshop.example/img/2414.jpg', 'Websuche: Teile und Bild');
+  check(webEanHits(WEB_EAN, '1234567890128', false).length === 0, 'ohne den Code im Text: keine Kandidaten');
+  e = await byEan('5702017162118');
+  check(e.status === 400, 'falsche Prüfziffer: verständlicher Fehler');
+  const noKeyEan = await createHandler(env({ SUPABASE_URL: 'https://proj.supabase.co' }), fakeFetch)(
+    new Request('https://x', { method: 'POST', headers: { Authorization: `Bearer ${GOOD}` }, body: JSON.stringify({ action: 'ean', ean: '5702014606920' }) }),
+  );
+  const nk = (await noKeyEan.json()) as E;
+  check(noKeyEan.status === 200 && nk.hits.length === 0 && nk.brandGuess === 'LEGO', 'unbekannter LEGO-Code ohne Websuche: Hinweis „LEGO“');
 
   console.log('4. PDF abrufen');
   const ok = await call({ action: 'fetch', url: 'https://files.example.org/redirect' });

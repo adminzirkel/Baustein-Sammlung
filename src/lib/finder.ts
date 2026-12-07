@@ -164,6 +164,39 @@ export async function findSetInfo(m: Manufacturer, setNumber: string, signal?: A
   return Array.isArray(data.candidates) ? data.candidates.filter((c) => c && typeof c.name === 'string' && typeof c.url === 'string') : [];
 }
 
+// --- Strichcode (EAN) → Hersteller, Setnummer und Set-Daten ---
+
+export interface EanHit {
+  /** Marke laut Quelle, z. B. „LEGO“, „LEGO Duplo“, „BlueBrixx“ */
+  brand: string;
+  setNumber: string;
+  name?: string;
+  pieces?: number;
+  year?: number;
+  theme?: string;
+  image?: string;
+  url: string;
+  domain: string;
+  /** shop: Hersteller-Shop, datenbank: Brickset (LEGO), web: Websuche (bitte prüfen) */
+  source: 'shop' | 'datenbank' | 'web';
+}
+
+export interface EanResult {
+  ean: string;
+  hits: EanHit[];
+  /** Marke, die sich am Code erkennen lässt (LEGO), auch wenn das Set nicht gefunden wurde */
+  brandGuess?: string;
+  /** z. B. aufgebrauchtes Suchkontingent */
+  note?: string;
+}
+
+export async function findByEan(ean: string, signal?: AbortSignal): Promise<EanResult> {
+  const res = await call({ action: 'ean', ean }, signal);
+  const data = (await res.json()) as Partial<EanResult>;
+  const hits = Array.isArray(data.hits) ? data.hits.filter((h) => h && typeof h.setNumber === 'string' && h.setNumber && typeof h.url === 'string') : [];
+  return { ean: typeof data.ean === 'string' ? data.ean : ean, hits, brandGuess: data.brandGuess, note: data.note };
+}
+
 // --- Automatische Anleitungssuche nach dem Anlegen ---
 const autoSearch = new Set<string>();
 /** Nach dem Speichern eines neuen Sets: in der Set-Ansicht gleich suchen. */

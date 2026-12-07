@@ -39,6 +39,7 @@ const PATHS: Record<string, string> = {
   restart: 'M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5',
   bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z',
   brick: 'M3 11h18v8H3zM6 11V8h4v3M14 11V8h4v3',
+  barcode: 'M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M17 8v8',
 };
 
 export function Icon({ name, size = 22 }: { name: keyof typeof PATHS | string; size?: number }) {

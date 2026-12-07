@@ -215,7 +215,8 @@ export function SetDetail({ id }: { id: string }) {
                 {started && <Progress value={pos + 1} max={steps.length} />}
                 {missing.has(i.id) && (
                   <p class="ins-missing">
-                    PDF fehlt auf diesem Gerät ({i.fileName}, {formatBytes(i.fileSize)}). Fortschritt und Schritte sind da.
+                    PDF fehlt auf diesem Gerät ({i.fileName}, {formatBytes(i.fileSize)}). Fortschritt und Schritte sind da. Tipp: Eine
+                    Sicherung vom anderen Gerät (Einstellungen → Sicherung) bringt alle PDFs auf einmal.
                   </p>
                 )}
                 <div class="ins-actions">

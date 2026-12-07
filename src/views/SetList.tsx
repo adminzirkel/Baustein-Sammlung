@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { NoppiTip, openHelp } from '../components/Help';
+import { BackupReminder } from './BackupSection';
 import { Noppi } from '../components/Noppi';
 import { Icon, Progress, ToyTitle } from '../components/ui';
 import type { Manufacturer } from '../data/manufacturers';
@@ -170,6 +171,8 @@ export function SetList() {
           </span>
         </button>
       )}
+
+      {sets.length > 0 && <BackupReminder />}
 
       {sets.length === 0 ? (
         <div class="empty shop-empty">

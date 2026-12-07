@@ -23,7 +23,7 @@ export function Swatch({ rgb, trans, size = 14 }: { rgb: string; trans?: boolean
   );
 }
 
-function PartImg({ lot, size }: { lot: PartLot; size: number }) {
+export function PartImg({ lot, size }: { lot: PartLot; size: number }) {
   const [failed, setFailed] = useState(false);
   if (!lot.img || failed) {
     return (

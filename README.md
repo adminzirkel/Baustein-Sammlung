@@ -7,7 +7,7 @@ Schritt angezeigt, ohne durch die PDF zu scrollen.
 App: <https://adminzirkel.github.io/Baustein-Sammlung/> (im Browser öffnen, dann „Zum
 Startbildschirm hinzufügen“ bzw. „App installieren“).
 
-## Funktionen (Version 0.6.2)
+## Funktionen (Version 0.9)
 
 - **Spielzeugladen-Optik**: Markise und Ladenschild auf der Startseite, die Sets stehen als bunte
   Schachteln in Regalen (ein Regal pro Hersteller, zur Seite wischbar), der Zustand hängt als
@@ -28,6 +28,12 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
   Produktliste des Shops, sonst aus einer Websuche, bevorzugt von der Herstellerseite; mehrere
   Treffer zur Auswahl. Selbst Eingetipptes wird nicht
   überschrieben. „Fehlende Daten ergänzen“ für ältere Sets.
+- **Strichcode scannen** (Android-Handy mit Chrome, mit Online-Konto): Beim Anlegen den Strichcode
+  (EAN) auf dem Karton in die Kamera halten – die App erkennt Hersteller und Setnummer und füllt
+  Name, Teilezahl und Bild aus. LEGO/Duplo über die Set-Datenbank Brickset, BlueBrixx und
+  Kiddicraft über die Shop-Suche des Herstellers, sonst Vorschläge aus einer Websuche zur Auswahl.
+  Ist das Set schon in der Sammlung, weist die App darauf hin. Ohne Kamera-Unterstützung (z. B. am
+  PC) lassen sich die Ziffern unter dem Strichcode auch eintippen.
 - **Anleitung gleich mitsuchen**: Nach dem Anlegen sucht die App automatisch nach der PDF und
   zeigt die Treffer direkt in der Set-Ansicht (Treffer werden auf dem Gerät gemerkt).
 - **Anleitungssuche in der App** (mit Online-Konto): Zuerst direkt beim Hersteller, zuverlässig
@@ -48,6 +54,12 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
   Tab „Steine“ mit allen Teilen der Sammlung, Suche, Farb- und Kategoriefilter, Anzeige nur der
   zerlegten Sets, pro Teil die Sets, in denen es steckt.
 - **Bauideen**: alternative Modelle, die sich aus den Teilen eines Sets bauen lassen (Rebrickable).
+- **Was kann ich daraus bauen?** (Steine → Bauideen): Die App legt die Steine mehrerer Sets
+  zusammen (z. B. aller zerlegten) und prüft die Bauideen von Rebrickable dagegen – auch über
+  Set-Grenzen hinweg. Ergebnis: „komplett baubar“ oder „es fehlen 12 Teile“, aus welchen Sets die
+  Steine kommen, die Fehlliste mit Bild und Farbe (auch, ob ein Teil in anderer Farbe da ist),
+  zum Kopieren oder als CSV für Rebrickable. Die Teilelisten der Bauideen werden einmal geladen
+  und auf dem Gerät gespeichert.
 - **Teilen → Baustein-Sammlung** (Android, installierte App): heruntergeladene PDF an die App
   teilen, Set antippen (passendes Set wird anhand der Nummer im Dateinamen vorgeschlagen),
   die Schritterkennung startet automatisch. Mehrere PDFs nacheinander möglich.
@@ -68,6 +80,12 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
   Teilelisten und der Rebrickable-Schlüssel.
   PDFs bleiben auf dem Gerät; auf einem zweiten Gerät wird die PDF nur zugeordnet
   (Größenvergleich), die Schritte müssen nicht neu erkannt werden.
+- **Sicherung** (Einstellungen → Sicherung): die ganze Sammlung als eine ZIP-Datei – Sets,
+  Schritt-Aufteilung, Fortschritt, eigene Hersteller, Teilelisten und auf Wunsch alle PDFs und Fotos
+  (mit lesbaren Dateinamen, auch direkt öffenbar). Einspielen fügt nur hinzu: Fehlendes kommt dazu,
+  neuere Stände auf dem Gerät bleiben, es wird nichts gelöscht. So kommen auch alle PDFs auf einmal
+  vom Handy auf den PC. Noppi erinnert auf der Startseite, wenn länger nicht gesichert wurde.
+  Nicht enthalten: Rebrickable-Schlüssel und Anmeldedaten.
 
 Getestet mit einer BlueBrixx-Anleitung (456 Seiten, etwa 94 % der Schritte automatisch getrennt)
 und LEGO-Anleitungen (alle Schritte erkannt).
@@ -79,9 +97,11 @@ npm install        # kopiert auch die pdf.js-Zusatzdateien nach public/pdfjs
 npm run dev        # Entwicklungsserver
 npm run build      # Produktions-Build mit Service Worker (dist/)
 npm run build:preview  # Build ohne Service Worker für die Artefakt-Vorschau (dist-preview/)
-npm test           # alle Tests: Abgleich (zwei simulierte Geräte) und Suchfunktion
+npm test           # alle Tests: Abgleich (zwei simulierte Geräte), Suchfunktion, Sicherung
 npm run test:sync  # nur Abgleich
 npm run test:finder  # nur Suchfunktion (Anmeldung, Adressprüfung, PDF-Abruf)
+npm run test:backup  # nur Sicherung (ZIP wird zusätzlich mit unzip und Python geprüft)
+npm run test:builds  # nur Bauvorschläge (Steine zusammenlegen, Fehlliste)
 ```
 
 Jeder Push auf `main` (oder den Arbeitszweig) baut die App und veröffentlicht sie über
@@ -103,9 +123,12 @@ ist von Git ausgeschlossen). Die Ziffernmuster erzeugt `scripts/gen-digit-templa
 | `src/lib/db.ts` | Lokale Datenbank (Dexie/IndexedDB) mit Ausgangsliste für den Abgleich |
 | `src/lib/sync.ts` | Abgleich (neuester Stand gewinnt, Löschmarkierungen, Fotos) |
 | `src/lib/cloud.ts` | Supabase: Anmeldung, Authenticator-Code (TOTP), automatischer Abgleich |
-| `src/lib/finder.ts` | Anleitungssuche und PDF-Abruf über die Supabase-Funktion |
+| `src/lib/finder.ts` | Anleitungssuche, Set-Daten, Strichcode-Suche und PDF-Abruf über die Supabase-Funktion |
+| `src/lib/barcode.ts`, `src/components/BarcodeScanner.tsx` | Strichcode prüfen (EAN/UPC), Kamera-Scanner mit Eingabe von Hand |
+| `src/lib/backup.ts`, `src/lib/zip.ts` | Sicherung erstellen und einspielen; kleines ZIP-Modul (ZIP64, ohne Fremdbibliothek) |
 | `src/lib/rebrickable.ts`, `src/lib/parts.ts` | Set-Daten, Teilelisten, Bauideen; Steine-Übersicht |
-| `supabase/functions/anleitung-suchen/` | Server-Funktion: Tavily-Suche, sicherer PDF-Abruf |
+| `src/lib/builds.ts`, `src/views/BuildFinder.tsx` | Bauvorschläge aus mehreren Sets mit Fehlliste |
+| `supabase/functions/anleitung-suchen/` | Server-Funktion: Herstellerquellen, Tavily-Suche, Strichcode-Suche, sicherer PDF-Abruf |
 | `src/config.ts` | Öffentliche Supabase-Adresse und „publishable key“ |
 | `supabase/migrations/` | Tabelle, Sicherheitsregeln und Foto-Speicher der Online-Datenbank |
 | `src/data/manufacturers.ts` | Herstellerkatalog |
@@ -123,17 +146,14 @@ ist von Git ausgeschlossen). Die Ziffernmuster erzeugt `scripts/gen-digit-templa
 - Die Suchfunktion `anleitung-suchen` prüft selbst, dass die Anfrage von einem mit
   Authenticator-Code angemeldeten Nutzer kommt, und ruft nur öffentliche Adressen ab (keine
   IP-Adressen, keine internen Namen, jede Weiterleitung wird erneut geprüft, nur echte PDFs bis
-  80 MB). Der Tavily-Schlüssel liegt nur in den Supabase-Secrets (`TAVILY_API_KEY`).
+  200 MB). Der Tavily-Schlüssel liegt nur in den Supabase-Secrets (`TAVILY_API_KEY`).
 - `ping()` ist die einzige Funktion ohne Anmeldung; sie gibt nur die Uhrzeit zurück.
 - Im Repository steht nur der öffentliche „publishable key“. Geheime Schlüssel gehören nie hierher.
 
 ## Geplante nächste Schritte
 
-1. **Kombinierte Bauvorschläge**: Modelle, die sich aus den Teilen mehrerer zerlegter Sets bauen
-   lassen, mit Anzeige der fehlenden Teile.
-2. **Teilelisten für Fremdhersteller** durch Auslesen der Teileliste am Ende der Anleitung
+1. **Teilelisten für Fremdhersteller** durch Auslesen der Teileliste am Ende der Anleitung
    (KI-Bilderkennung), Zuordnung zu gemeinsamen Teilenummern.
-3. Sicherung/Export der Sammlung, Barcode-Scan beim Erfassen.
 
 ## Hinweise
 

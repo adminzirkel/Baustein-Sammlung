@@ -30,6 +30,8 @@ export interface BrickSet {
   /** Eigenes Foto (Datei-ID) oder Bild-URL aus einer Online-Datenbank */
   imageFileId?: string;
   imageUrl?: string;
+  /** Strichcode vom Karton (EAN-13), falls gescannt */
+  ean?: string;
   createdAt: number;
   updatedAt: number;
 }

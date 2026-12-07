@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { BarcodeScanner } from '../components/BarcodeScanner';
 import { NoppiTip } from '../components/Help';
 import { Icon, TopBar, toast } from '../components/ui';
+import { matchManufacturer, scannerSupported } from '../lib/barcode';
 import { pick, useCatalog } from '../lib/catalog';
 import { getCloudState, useCloud } from '../lib/cloud';
 import { getSettings, notifyChange, storePromise } from '../lib/db';
-import { findSetInfo, requestAutoSearch, type SetInfo } from '../lib/finder';
+import { findByEan, findSetInfo, requestAutoSearch, type EanHit, type SetInfo } from '../lib/finder';
 import { useFileUrl } from '../lib/hooks';
 import { loadPartsInBackground } from '../lib/parts';
 import { RebrickableError, lookupSet } from '../lib/rebrickable';
@@ -22,7 +24,16 @@ interface LookupState {
   msg?: string;
   candidates?: SetInfo[];
   applied?: string;
+  /** Vorschläge aus der Websuche nach einem Strichcode */
+  eanHits?: EanHit[];
 }
+
+/** Setnummer ohne Variante („60337-1“ → „60337“) für den Doppelt-Vergleich */
+const baseNr = (nr: string) =>
+  nr
+    .trim()
+    .toLowerCase()
+    .replace(/-\d{1,2}$/, '');
 
 // „Daten ergänzen“ aus der Set-Ansicht: Formular öffnet sich und sucht sofort
 const infoRequests = new Set<string>();
@@ -52,6 +63,9 @@ export function SetForm({ id, fromShare }: { id?: string; fromShare?: boolean })
   const reqId = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const lookupRef = useRef<(mode: LookupMode) => void>();
+  const [scanning, setScanning] = useState(false);
+  const [dupe, setDupe] = useState<BrickSet | null>(null);
+  const canScan = !id && scannerSupported();
 
   // Neues Set: nach kurzer Tipp-Pause automatisch Daten suchen
   const nrKey = draft ? `${draft.manufacturerId}|${draft.setNumber.trim()}` : '';
@@ -62,6 +76,29 @@ export function SetForm({ id, fromShare }: { id?: string; fromShare?: boolean })
     const t = setTimeout(() => lookupRef.current?.('auto'), 900);
     return () => clearTimeout(t);
   }, [nrKey, cloud.phase]);
+
+  // Neues Set: Hinweis, wenn es schon in der Sammlung ist (gleicher Strichcode oder gleiche Nummer)
+  const dupeKey = draft ? `${draft.manufacturerId}|${baseNr(draft.setNumber)}|${draft.ean ?? ''}` : '';
+  useEffect(() => {
+    if (id || !draft) return;
+    const nr = baseNr(draft.setNumber);
+    const { ean, manufacturerId } = draft;
+    if (nr.length < 3 && !ean) return setDupe(null);
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      const all = await (await storePromise).sets.all();
+      if (cancelled) return;
+      setDupe(
+        all.find(
+          (x) => (!!ean && x.ean === ean) || (nr.length >= 3 && x.manufacturerId === manufacturerId && baseNr(x.setNumber) === nr),
+        ) ?? null,
+      );
+    }, 400);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [dupeKey]);
 
   // Bestehendes Set: „Daten ergänzen“
   useEffect(() => {
@@ -175,6 +212,77 @@ export function SetForm({ id, fromShare }: { id?: string; fromShare?: boolean })
     setLook({ ...look, applied: c.url, msg: `Übernommen von ${c.domain}.` });
   };
 
+  /** Treffer zum Strichcode übernehmen: Hersteller, Nummer und gefundene Daten (überschreibt, denn Scannen ist eine bewusste Aktion). */
+  const takeEanHit = (hit: EanHit, ean: string) => {
+    const nm = matchManufacturer(catalog, hit.brand) ?? pick(catalog, 'sonstige');
+    // Mit Name braucht es keine zweite Suche; ohne Name sucht die automatische Suche wie beim Tippen
+    lastAuto.current = hit.name ? `${nm.id}|${hit.setNumber}` : '';
+    setDraft((d) =>
+      d
+        ? {
+            ...d,
+            manufacturerId: nm.id,
+            scale: nm.scale,
+            setNumber: hit.setNumber,
+            ean,
+            name: hit.name ?? d.name,
+            pieces: hit.pieces ?? d.pieces,
+            year: hit.year ?? d.year,
+            theme: hit.theme ?? d.theme,
+            imageUrl: hit.image ?? d.imageUrl,
+          }
+        : d,
+    );
+    const where =
+      hit.source === 'datenbank' ? 'in der LEGO-Datenbank Brickset' : hit.source === 'shop' ? `im ${hit.brand}-Shop` : `auf ${hit.domain}`;
+    const brandNote = nm.id === 'sonstige' && hit.brand ? ` Marke laut Fundstelle: ${hit.brand}.` : '';
+    return `${nm.id === 'sonstige' ? 'Set' : nm.name} ${hit.setNumber} ${where} gefunden.${brandNote}`;
+  };
+
+  const onEan = async (ean: string) => {
+    setScanning(false);
+    setDraft((d) => (d ? { ...d, ean } : d));
+    if (getCloudState().phase !== 'bereit') {
+      setLook({
+        busy: false,
+        msg: `Strichcode ${ean} gelesen. Zum Nachschlagen braucht die App das Online-Konto (Einstellungen) – bis dahin bitte Hersteller und Setnummer eintippen.`,
+      });
+      return;
+    }
+    abortRef.current?.abort();
+    const ac = new AbortController();
+    abortRef.current = ac;
+    const my = ++reqId.current;
+    setLook({ busy: true, msg: `Strichcode ${ean} – ich suche das Set …` });
+    try {
+      const r = await findByEan(ean, ac.signal);
+      if (my !== reqId.current) return;
+      const direct = r.hits.filter((h) => h.source !== 'web');
+      if (direct.length) {
+        setLook({ busy: false, msg: takeEanHit(direct[0], r.ean) + (direct[0].name ? ' Bitte kurz prüfen.' : '') });
+      } else if (r.hits.length) {
+        setLook({ busy: false, eanHits: r.hits, msg: 'Im Netz habe ich das hier gefunden – welches ist es?' });
+      } else {
+        const guess = r.brandGuess ? matchManufacturer(catalog, r.brandGuess) : undefined;
+        if (guess) {
+          lastAuto.current = '';
+          setDraft((d) => (d ? { ...d, manufacturerId: guess.id, scale: guess.scale } : d));
+        }
+        setLook({
+          busy: false,
+          msg: `Zum Strichcode ${r.ean} habe ich ${guess ? `nur „${guess.name}“ erkannt` : 'nichts gefunden'}${r.note ? ` (${r.note})` : ''}. Bitte ${guess ? '' : 'Hersteller und '}Setnummer eintippen.`,
+        });
+      }
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError' && my === reqId.current) setLook({ busy: false, msg: (e as Error).message });
+    }
+  };
+
+  const pickEanHit = (hit: EanHit) => {
+    const msg = takeEanHit(hit, draft.ean ?? '');
+    setLook({ busy: false, eanHits: look.eanHits, applied: hit.url, msg: `${msg} Bitte kurz prüfen.` });
+  };
+
   const onPhoto = async (f: File | undefined) => {
     if (!f) return;
     try {
@@ -227,9 +335,22 @@ export function SetForm({ id, fromShare }: { id?: string; fromShare?: boolean })
       <form class="form" onSubmit={save}>
         {!id && (
           <NoppiTip id="neues-set">
-            Wähle den Hersteller und tippe die <b>Setnummer</b> ein. Name, Teilezahl und Bild suche ich dann von selbst – und nach dem
-            Speichern auch die Bauanleitung.
+            {canScan ? (
+              <>
+                Scanne den <b>Strichcode</b> auf dem Karton – oder wähle den Hersteller und tippe die <b>Setnummer</b> ein.
+              </>
+            ) : (
+              <>
+                Wähle den Hersteller und tippe die <b>Setnummer</b> ein.
+              </>
+            )}{' '}
+            Name, Teilezahl und Bild suche ich dann von selbst – und nach dem Speichern auch die Bauanleitung.
           </NoppiTip>
+        )}
+        {canScan && (
+          <button type="button" class="btn btn-secondary btn-wide scan-btn" onClick={() => setScanning(true)} disabled={busy || look.busy}>
+            <Icon name="barcode" /> Strichcode scannen
+          </button>
         )}
         <label class="field">
           <span>Hersteller</span>
@@ -275,6 +396,33 @@ export function SetForm({ id, fromShare }: { id?: string; fromShare?: boolean })
               </li>
             ))}
           </ul>
+        )}
+        {!!look.eanHits?.length && (
+          <ul class="info-cands">
+            {look.eanHits.map((h) => (
+              <li>
+                <button type="button" class={'info-cand' + (look.applied === h.url ? ' on' : '')} onClick={() => pickEanHit(h)}>
+                  {h.image ? <img src={h.image} alt="" loading="lazy" referrerpolicy="no-referrer" /> : <span class="info-noimg" />}
+                  <span class="info-text">
+                    <strong>{[h.brand, h.setNumber].filter(Boolean).join(' ')}</strong>
+                    <small class="muted">
+                      {[h.name, h.pieces ? `${nf.format(h.pieces)} Teile` : '', h.domain].filter(Boolean).join(' · ')}
+                    </small>
+                  </span>
+                  {look.applied === h.url && <Icon name="check" size={20} />}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {dupe && (
+          <p class="dupe-hint" role="status">
+            <Icon name="bulb" size={18} />
+            <span>
+              Das Set hast du schon: <a href={`#/set/${dupe.id}`}>{dupe.name || dupe.setNumber}</a>. Speichern legt ein weiteres Exemplar
+              an.
+            </span>
+          </p>
         )}
 
         <label class="field">
@@ -384,6 +532,7 @@ export function SetForm({ id, fromShare }: { id?: string; fromShare?: boolean })
           </button>
         </div>
       </form>
+      {scanning && <BarcodeScanner onResult={onEan} onClose={() => setScanning(false)} />}
     </div>
   );
 }
