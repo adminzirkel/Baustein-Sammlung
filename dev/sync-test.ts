@@ -334,6 +334,27 @@ async function main() {
   await syncOnce(B, rB);
   check(!(await B.sets.get('boese')), 'Set mit ungültiger Datei-ID wird ignoriert');
 
+
+  console.log('16. Ohne Plus: nur herunterladen, eigene Änderungen warten');
+  await syncOnce(A, rA);
+  await syncOnce(B, rB);
+  await A.sets.put(makeSet('set-7', 'Neu ohne Plus'));
+  await A.files.put({ id: 'foto-7', name: 'f.jpg', type: 'image/jpeg', size: 1, blob: new Blob([new Uint8Array([7])], { type: 'image/jpeg' }), createdAt: tick() });
+  const s7 = (await A.sets.get('set-7'))!;
+  await A.sets.put({ ...s7, imageFileId: 'foto-7', updatedAt: tick() });
+  await B.sets.put(makeSet('set-8', 'Von B mit Plus'));
+  await syncOnce(B, rB);
+  const waiting = await pendingCount(A);
+  const pushedBefore = server.rows.size;
+  await syncOnce(A, rA, undefined, { readOnly: true });
+  check(!!(await A.sets.get('set-8')), 'Änderungen anderer Geräte kommen trotzdem an');
+  check(server.rows.size === pushedBefore && !server.photos.has('user-1/foto-7'), 'nichts hochgeladen, auch kein Foto');
+  check((await pendingCount(A)) === waiting && waiting > 0, 'Warteschlange bleibt erhalten');
+  await syncOnce(A, rA);
+  check(server.photos.has('user-1/foto-7') && (await pendingCount(A)) === 0, 'mit Plus wird alles Wartende nachgeholt');
+  await syncOnce(B, rB);
+  check((await B.sets.get('set-7'))?.name === 'Neu ohne Plus', 'und kommt auf dem anderen Gerät an');
+
   console.log(failures ? `\n${failures} Fehler` : '\nAlle Tests bestanden');
   if (failures) process.exit(1);
 }

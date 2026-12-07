@@ -6,7 +6,7 @@ import type { AuthChangeEvent, SupabaseClient } from '@supabase/supabase-js';
 import { useEffect, useState } from 'preact/hooks';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../config';
 import { notifyChange, onLocalWrite, storePromise } from './db';
-import { pendingCount, syncOnce, type Remote, type RemoteRow } from './sync';
+import { pendingCount, resetSyncState, syncOnce, type Remote, type RemoteRow } from './sync';
 
 export type CloudPhase = 'aus' | 'laden' | 'abgemeldet' | 'mfa-einrichten' | 'mfa-pruefen' | 'bereit';
 
@@ -21,6 +21,19 @@ export interface CloudState {
   recovery?: boolean;
   /** Hinweis nach Rückkehr über einen E-Mail-Link */
   notice?: string;
+  /** Plus-Stand des Kontos; null: der Server kennt Plus (noch) nicht, undefined: noch nicht geladen */
+  plus?: PlusStatus | null;
+}
+
+export interface PlusStatus {
+  plus: boolean;
+  source: 'play' | 'owner' | 'gift' | null;
+  /** Ende der bezahlten Zeit (ISO), null = unbefristet bzw. kein Abo */
+  until: string | null;
+  product: string | null;
+  /** Websuchen in diesem Monat */
+  used: number;
+  limit: number;
 }
 
 export const cloudAvailable = !__PREVIEW_BUILD__ && !!SUPABASE_URL && !!SUPABASE_PUBLISHABLE_KEY;
@@ -39,6 +52,12 @@ function update(patch: Partial<CloudState>) {
 
 export function getCloudState() {
   return state;
+}
+
+/** Bei jeder Änderung des Anmelde- und Plus-Stands benachrichtigen */
+export function subscribeCloud(fn: (s: CloudState) => void): () => void {
+  subscribers.add(fn);
+  return () => subscribers.delete(fn);
 }
 
 export function useCloud(): CloudState {
@@ -117,13 +136,53 @@ export function authMessage(e: unknown): string {
   return msg;
 }
 
+// --- Plus ---
+let plusAt = 0;
+const PLUS_MAX_AGE = 10 * 60_000;
+
+/** Plus-Stand vom Server (höchstens alle 10 Minuten, außer force). Fehlt die Funktion dort, gibt es kein Plus-Modell. */
+async function loadPlus(c: SupabaseClient, force = false): Promise<PlusStatus | null> {
+  if (!force && state.plus !== undefined && Date.now() - plusAt < PLUS_MAX_AGE) return state.plus;
+  const { data, error } = await c.rpc('my_plus');
+  if (error) {
+    if (error.code === 'PGRST202' || /my_plus/.test(error.message)) {
+      plusAt = Date.now();
+      update({ plus: null });
+      return null;
+    }
+    // vorübergehender Fehler: alten Stand behalten
+    return state.plus ?? null;
+  }
+  const d = data as Partial<PlusStatus> | null;
+  const plus: PlusStatus = {
+    plus: !!d?.plus,
+    source: d?.source ?? null,
+    until: d?.until ?? null,
+    product: d?.product ?? null,
+    used: Number(d?.used) || 0,
+    limit: Number(d?.limit) || 0,
+  };
+  plusAt = Date.now();
+  update({ plus });
+  return plus;
+}
+
+/** Plus-Stand neu laden (nach einem Kauf, beim Öffnen der Einstellungen) */
+export async function refreshPlus(): Promise<PlusStatus | null> {
+  if (state.phase !== 'bereit') return null;
+  return loadPlus(await client(), true);
+}
+
 function syncMessage(e: unknown): string {
   const err = e as { code?: string; message?: string };
   const msg = String(err?.message ?? e);
   if (/fetch|network|load failed/i.test(msg)) {
     return 'Server nicht erreichbar. Offline? Oder das Supabase-Projekt ist pausiert (passiert nach 7 Tagen ohne Nutzung, im Supabase-Dashboard wieder starten).';
   }
-  if (err?.code === '42501' || /row-level security/i.test(msg)) return 'Zugriff verweigert. Bitte ab- und wieder anmelden.';
+  if (err?.code === '42501' || /row-level security/i.test(msg)) {
+    if (state.plus && !state.plus.plus) return 'Der Abgleich gehört zu Plus. Deine Änderungen warten auf diesem Gerät.';
+    return 'Zugriff verweigert. Bitte ab- und wieder anmelden.';
+  }
   if (/JWT|token/i.test(msg)) return 'Anmeldung abgelaufen. Bitte neu anmelden.';
   return msg;
 }
@@ -234,7 +293,47 @@ export async function signOut() {
   const c = await client();
   stopSync();
   await c.auth.signOut({ scope: 'local' });
-  update({ phase: 'abgemeldet', email: undefined, recovery: false, error: undefined });
+  plusAt = 0;
+  update({ phase: 'abgemeldet', email: undefined, recovery: false, error: undefined, plus: undefined });
+}
+
+/**
+ * Konto und alle online gespeicherten Daten und Fotos löschen. Die Daten auf den Geräten bleiben.
+ * Erst die Fotos (die Datenbank darf Dateien im Speicher nicht selbst löschen), dann das Konto –
+ * die Datensätze hängen am Konto und verschwinden mit ihm.
+ */
+export async function deleteAccount(): Promise<void> {
+  if (state.phase !== 'bereit') throw new Error('Bitte zuerst mit Authenticator-Code anmelden.');
+  const c = await client();
+  const {
+    data: { user },
+  } = await c.auth.getUser();
+  if (!user) throw new Error('Nicht angemeldet.');
+  // Erst prüfen, ob der Server das Löschen schon kann – sonst wären nur die Fotos weg
+  const probe = await c.rpc('my_plus');
+  if (probe.error?.code === 'PGRST202') throw new Error('Konto löschen ist auf dem Server noch nicht eingerichtet. Bitte später noch einmal versuchen.');
+  stopSync();
+  try {
+    const bucket = c.storage.from('photos');
+    for (let round = 0; ; round++) {
+      const { data, error } = await bucket.list(user.id, { limit: 100 });
+      if (error) throw new Error('Fotos konnten nicht gelöscht werden: ' + error.message);
+      const names = (data ?? []).filter((f) => f.name && f.id).map((f) => `${user.id}/${f.name}`);
+      if (!names.length) break;
+      const { data: gone, error: e2 } = await bucket.remove(names);
+      if (e2) throw new Error('Fotos konnten nicht gelöscht werden: ' + e2.message);
+      if (!gone?.length || round > 500) throw new Error('Fotos konnten nicht gelöscht werden. Bitte später noch einmal versuchen.');
+    }
+    const { error } = await c.rpc('delete_my_account');
+    if (error) throw new Error('Das Konto konnte nicht gelöscht werden: ' + error.message);
+  } catch (e) {
+    startSync();
+    throw e;
+  }
+  await resetSyncState(await storePromise);
+  await c.auth.signOut({ scope: 'local' });
+  plusAt = 0;
+  update({ phase: 'abgemeldet', email: undefined, recovery: false, error: undefined, lastSync: undefined, pending: 0, plus: undefined });
 }
 
 export interface TotpSetup {
@@ -371,10 +470,14 @@ export async function runSync(): Promise<void> {
       await refresh();
       return;
     }
-    await syncOnce(await storePromise, makeRemote(c, session.user.id), notifyChange);
+    // Ohne Plus nur herunterladen; kennt der Server Plus noch nicht, wie bisher abgleichen
+    const plus = await loadPlus(c);
+    await syncOnce(await storePromise, makeRemote(c, session.user.id), notifyChange, { readOnly: !!plus && !plus.plus });
     update({ lastSync: Date.now(), error: undefined });
   } catch (e) {
     console.warn('Abgleich fehlgeschlagen', e);
+    // Plus womöglich gerade abgelaufen: beim nächsten Mal frisch fragen
+    if ((e as { code?: string })?.code === '42501') plusAt = 0;
     update({ error: syncMessage(e) });
   } finally {
     running = false;

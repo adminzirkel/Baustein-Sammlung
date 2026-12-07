@@ -1,6 +1,9 @@
 import { defineConfig } from 'vite';
 import preact from '@preact/preset-vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { imprintDoc, legalHtml, privacyDoc } from './src/legal/content';
+import { OPERATOR } from './src/legal/operator';
+import site from './deploy/site.json';
 
 // "preview"-Modus: Build für die Vorschau als Claude-Artefakt (ohne Service Worker).
 export default defineConfig(({ mode }) => {
@@ -17,6 +20,32 @@ export default defineConfig(({ mode }) => {
     worker: { format: 'es' },
     plugins: [
       preact(),
+      // Datenschutz und Impressum zusätzlich als eigenständige Seiten (ohne JavaScript), z. B. für den Play Store
+      {
+        name: 'rechtstexte',
+        apply: 'build',
+        generateBundle() {
+          this.emitFile({ type: 'asset', fileName: 'datenschutz.html', source: legalHtml(privacyDoc(OPERATOR)) });
+          this.emitFile({ type: 'asset', fileName: 'impressum.html', source: legalHtml(imprintDoc(OPERATOR)) });
+        },
+      },
+      // Eigene Domain und Verknüpfung mit der Android-App (siehe deploy/README.md)
+      {
+        name: 'adresse-und-android',
+        apply: 'build',
+        generateBundle() {
+          if (site.domain) this.emitFile({ type: 'asset', fileName: 'CNAME', source: site.domain + '\n' });
+          if (site.androidFingerprints.length) {
+            const links = [
+              {
+                relation: ['delegate_permission/common.handle_all_urls'],
+                target: { namespace: 'android_app', package_name: site.androidPackage, sha256_cert_fingerprints: site.androidFingerprints },
+              },
+            ];
+            this.emitFile({ type: 'asset', fileName: '.well-known/assetlinks.json', source: JSON.stringify(links, null, 2) + '\n' });
+          }
+        },
+      },
       !isPreview &&
         VitePWA({
           registerType: 'autoUpdate',

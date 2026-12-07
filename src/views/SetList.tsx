@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'preact/hooks';
+import { MovedBanner } from '../components/MovedBanner';
 import { NoppiTip, openHelp } from '../components/Help';
 import { BackupReminder } from './BackupSection';
 import { Noppi } from '../components/Noppi';
@@ -200,6 +201,7 @@ export function SetList() {
           </button>
         </div>
       </header>
+      <MovedBanner />
 
       {resume && (
         <button class="resume" onClick={() => navigate(`/bauen/${resume.ins.id}`)}>

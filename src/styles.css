@@ -4160,3 +4160,53 @@ label.btn.disabled {
 .reader-alt .alt-noimg {
   background: var(--surface-2);
 }
+
+/* Datenschutz und Impressum */
+.legal h2 {
+  font-size: 1.05rem;
+  margin: 1.4em 0 0.3em;
+}
+.legal-p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.legal ul {
+  padding-left: 1.2em;
+}
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 12px 0 4px;
+}
+
+/* Plus */
+.plus-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-bottom: 6px;
+}
+.plus-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--brick-yellow, #f2b705);
+  color: #2b2622;
+  font-weight: 700;
+}
+.plus-benefits li {
+  margin-bottom: 4px;
+}
+
+/* Umzugshinweis auf der alten Adresse */
+.moved-banner {
+  margin: 12px 16px;
+}
+.moved-banner ol {
+  margin: 6px 0 10px;
+  padding-left: 1.3em;
+}

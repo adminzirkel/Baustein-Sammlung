@@ -8,3 +8,11 @@ dist-*/
 *.pdf
 test-pdfs/
 public/pdfjs/
+
+# Android: erzeugtes Projekt, Builds und Schlüssel nie einchecken
+android/projekt/
+*.keystore
+*.jks
+*.apk
+*.aab
+android/ausgabe/

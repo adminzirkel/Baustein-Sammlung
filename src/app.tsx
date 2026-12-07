@@ -3,6 +3,7 @@ import { Icon, Overlays } from './components/ui';
 import { BricksView } from './views/BricksView';
 import { match, useRoute } from './lib/router';
 import { ImportInstruction } from './views/ImportInstruction';
+import { LegalView } from './views/LegalView';
 import { Manufacturers } from './views/Manufacturers';
 import { SetDetail } from './views/SetDetail';
 import { SetForm } from './views/SetForm';
@@ -33,6 +34,8 @@ function Page({ path }: { path: string }) {
   if (match('/steine', path)) return <BricksView />;
   if (match('/hersteller', path)) return <Manufacturers />;
   if (match('/einstellungen', path)) return <SettingsView />;
+  if (match('/datenschutz', path)) return <LegalView kind="datenschutz" key="d" />;
+  if (match('/impressum', path)) return <LegalView kind="impressum" key="i" />;
   return <SetList />;
 }
 

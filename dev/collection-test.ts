@@ -4,7 +4,10 @@ declare const process: { exit(code: number): never };
 import { MANUFACTURERS } from '../src/data/manufacturers';
 import { buildPool, checkBuild, missingCsv } from '../src/lib/builds';
 import { collectionCsv, parseCsv, parseDate, parseNumber, partsListCsv, planImport, rebrickableSetsCsv, toCsv } from '../src/lib/csv';
+import { imprintDoc, legalHtml, parseInline, privacyDoc } from '../src/legal/content';
+import { operatorComplete } from '../src/legal/operator';
 import { matchLots } from '../src/lib/partnum';
+import { newAddress, OLD_HOST } from '../src/lib/site';
 import { wrapText } from '../src/lib/shareImage';
 import { applyMissing, missingQty, missingTotal, setMissing, toMissingLots, validMissing } from '../src/lib/missing';
 import { priceSources } from '../src/lib/search';
@@ -337,6 +340,40 @@ check(JSON.stringify(wrapText(measure, 'Personen Schnellzug', 120, 2)) === JSON.
 const long = wrapText(measure, 'Der sehr lange Name eines großen Sets mit vielen Wörtern', 120, 2);
 check(long.length === 2 && long[1].endsWith('…') && long.every((l) => measure(l) <= 120), `lange Namen gekürzt (${long.join(' | ')})`);
 check(wrapText(measure, 'Donaudampfschifffahrt', 100, 1)[0].endsWith('…'), 'zu langes Wort gekürzt');
+
+console.log('8. Datenschutz, Impressum, neue Adresse');
+const noOp = { name: '', street: '', city: '', email: '' };
+const op = { name: 'Erika Muster', street: 'Hauptstr. 1', city: '12345 Musterstadt', email: 'kontakt@example.org' };
+check(!operatorComplete(noOp) && operatorComplete(op) && !operatorComplete({ ...op, city: ' ' }), 'Betreiberangaben vollständig?');
+check(/ergänzt/.test(JSON.stringify(imprintDoc(noOp))), 'fehlende Angaben: Hinweis statt leerer Felder');
+check(
+  JSON.stringify(imprintDoc(op)).includes('12345 Musterstadt') && JSON.stringify(privacyDoc(op)).includes('mailto:kontakt@example.org'),
+  'Angaben im Impressum und in der Datenschutzerklärung',
+);
+const parts = parseInline('Siehe [GitHub](https://github.com/x) und [böse](javascript:alert(1)) Ende');
+check(
+  parts.length === 3 &&
+    'href' in parts[1] &&
+    parts[1].href === 'https://github.com/x' &&
+    !parts.some((x) => 'href' in x && x.href.startsWith('javascript')),
+  'nur https- und mailto-Links',
+);
+const html = legalHtml({
+  title: 'T<i>',
+  sections: [{ title: 'A & B', blocks: ['<script>x</script>', { list: ['[L](https://a.de/?q="x")'] }] }],
+});
+check(
+  !html.includes('<script>') && html.includes('A &amp; B') && html.includes('&quot;x&quot;') && !html.includes('<i>'),
+  'eigenständige Seite: Text wird maskiert',
+);
+check(
+  /Brickognize/.test(JSON.stringify(privacyDoc(op))) && /Konto löschen/.test(JSON.stringify(privacyDoc(op))),
+  'Datenschutz nennt Bilderkennung und Konto löschen',
+);
+check(newAddress('', OLD_HOST) === null, 'ohne eigene Domain kein Umzug');
+check(newAddress('baustein-sammlung.de', OLD_HOST) === 'https://baustein-sammlung.de/', 'alte Adresse zeigt auf die neue');
+check(newAddress('baustein-sammlung.de', 'baustein-sammlung.de') === null, 'auf der neuen Adresse kein Hinweis');
+check(newAddress('evil.de/" onclick="x', OLD_HOST) === null, 'ungültige Domain wird ignoriert');
 
 if (failures) {
   console.log(`\n${failures} Fehler`);

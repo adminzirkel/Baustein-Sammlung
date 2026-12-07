@@ -78,8 +78,10 @@ async function saveState(store: Store, st: SyncState) {
   await store.kv.put({ id: STATE_KEY, value: st });
 }
 
+/** Abgleich-Stand vergessen (z. B. nach dem Löschen des Kontos): ein neues Konto bekommt wieder alles. */
 export async function resetSyncState(store: Store) {
   await store.kv.delete(STATE_KEY);
+  await store.kv.delete(UPLOADED_PHOTOS_KEY);
 }
 
 export async function pendingCount(store: Store): Promise<number> {
@@ -279,7 +281,12 @@ async function downloadPhotos(store: Store, remote: Remote, need: Set<string>, r
  * Ein vollständiger Abgleich: herunterladen, hochladen, fehlende Fotos holen.
  * `onApplied` wird aufgerufen, sobald sich lokal etwas geändert hat (Ansichten neu laden).
  */
-export async function syncOnce(store: Store, remote: Remote, onApplied?: () => void): Promise<SyncResult> {
+export interface SyncOptions {
+  /** nur herunterladen (z. B. ohne Plus): lokale Änderungen bleiben in der Warteschlange */
+  readOnly?: boolean;
+}
+
+export async function syncOnce(store: Store, remote: Remote, onApplied?: () => void, opts: SyncOptions = {}): Promise<SyncResult> {
   const result: SyncResult = { pulled: 0, applied: 0, pushed: 0, photosUp: 0, photosDown: 0 };
   let st = await getSyncState(store);
   if (!st || st.uid !== remote.uid) {
@@ -290,7 +297,7 @@ export async function syncOnce(store: Store, remote: Remote, onApplied?: () => v
   const needPhotos = await pull(store, remote, st, result);
   await saveState(store, st);
   if (result.applied) onApplied?.();
-  await push(store, remote, result);
+  if (!opts.readOnly) await push(store, remote, result);
   await downloadPhotos(store, remote, needPhotos, result);
   if (result.photosDown) onApplied?.();
   st.lastSync = Date.now();

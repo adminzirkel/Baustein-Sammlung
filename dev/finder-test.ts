@@ -485,6 +485,167 @@ async function main() {
   check(!!safeUrl('https://www.bluebrixx.com/data/x.pdf'), 'erlaubt: öffentliche Adresse');
   check(rank([{ url: 'https://a.de/104000.PDF', title: 'x' }], '104000', '')[0]?.pdf, 'PDF-Endung unabhängig von Groß-/Kleinschreibung');
 
+
+  console.log('6. Kontingent für die Websuche');
+  {
+    let quotaReply: { status: number; body?: object } = { status: 404 };
+    const rpcCalls: string[] = [];
+    const qFetch: typeof fetch = async (input, init) => {
+      const url = typeof input === 'string' ? input : (input as Request).url;
+      if (url === 'https://proj.supabase.co/rest/v1/rpc/use_quota') {
+        rpcCalls.push(new Headers(init?.headers).get('Authorization') ?? '');
+        return quotaReply.body ? Response.json(quotaReply.body, { status: quotaReply.status }) : new Response('{}', { status: quotaReply.status });
+      }
+      return fakeFetch(input, init);
+    };
+    const qh = createHandler(ENV, qFetch);
+    const qcall = (body: object) =>
+      qh(new Request('https://x/f', { method: 'POST', headers: { Authorization: `Bearer ${GOOD}`, Origin: 'https://adminzirkel.github.io', apikey: 'pub' }, body: JSON.stringify(body) }));
+    const searchBody = { action: 'search', brand: 'BlueBrixx', setNumber: '104000', name: 'Testburg', domain: 'bluebrixx.com' };
+
+    quotaReply = { status: 200, body: { ok: true, plus: false, limit: 5, used: 3 } };
+    tavilyCalls = [];
+    rpcCalls.length = 0;
+    check((await qcall(searchBody)).status === 200 && tavilyCalls.length === 2 && rpcCalls.length === 1, 'eine Suche zählt einmal, auch bei zwei Abfragen');
+    check(rpcCalls[0] === `Bearer ${GOOD}`, 'gezählt wird mit dem Token des Nutzers');
+
+    quotaReply = { status: 200, body: { ok: false, plus: false, limit: 5, used: 5 } };
+    tavilyCalls = [];
+    const over = await qcall(searchBody);
+    const overData = (await over.json()) as { error?: string; quota?: { limit: number } };
+    check(over.status === 429 && tavilyCalls.length === 0, 'aufgebraucht: kein Aufruf beim Suchdienst');
+    check(/5 kostenlosen Websuchen/.test(overData.error ?? '') && overData.quota?.limit === 5, 'verständliche Meldung mit Kontingent');
+    const overInfo = await qcall({ action: 'info', brand: 'Pantasy', setNumber: '999999', domain: 'bluebrixx.com' });
+    check(overInfo.status === 429, 'Set-Daten aus dem Netz ebenfalls gesperrt');
+    tavilyCalls = [];
+    const overEan = (await (await qcall({ action: 'ean', ean: '5902251024703' })).json()) as { hits: unknown[]; note?: string };
+    check(overEan.hits.length === 0 && /aufgebraucht/.test(overEan.note ?? '') && tavilyCalls.length === 0, 'Strichcode: Hinweis statt Websuche');
+
+    rpcCalls.length = 0;
+    await qcall({ action: 'fetch', url: 'https://files.example.org/real.pdf' });
+    check(rpcCalls.length === 0, 'PDF-Abruf zählt nicht');
+
+    quotaReply = { status: 200, body: { ok: false, plus: true, limit: 60, used: 60 } };
+    check(/alle 60 Websuchen/.test(((await (await qcall(searchBody)).json()) as { error: string }).error), 'mit Plus: Hinweis auf den nächsten Monat');
+
+    quotaReply = { status: 500 };
+    check((await qcall(searchBody)).status === 503, 'Kontingent nicht prüfbar: keine Suche');
+    quotaReply = { status: 404 };
+    tavilyCalls = [];
+    check((await qcall(searchBody)).status === 200 && tavilyCalls.length === 2, 'noch nicht eingerichtet: Suche läuft wie bisher');
+
+    const oh = createHandler(env({ SUPABASE_URL: 'https://proj.supabase.co', APP_ORIGINS: 'https://baustein-sammlung.de/, http://unsicher.example' }), fakeFetch);
+    const pre2 = (o: string) => oh(new Request('https://x/f', { method: 'OPTIONS', headers: { Origin: o } }));
+    check((await pre2('https://baustein-sammlung.de')).headers.get('Access-Control-Allow-Origin') === 'https://baustein-sammlung.de', 'eigene Domain über APP_ORIGINS erlaubt');
+    check(!(await pre2('http://unsicher.example')).headers.get('Access-Control-Allow-Origin'), 'unverschlüsselte Adresse wird ignoriert');
+    check((await pre2('https://adminzirkel.github.io')).headers.get('Access-Control-Allow-Origin') === 'https://adminzirkel.github.io', 'alte Adresse bleibt erlaubt');
+  }
+
+  console.log('7. Plus über Google Play');
+  {
+    const pair = (await crypto.subtle.generateKey(
+      { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+      true,
+      ['sign', 'verify'],
+    )) as CryptoKeyPair;
+    const der = new Uint8Array(await crypto.subtle.exportKey('pkcs8', pair.privateKey));
+    let bin = '';
+    for (const b of der) bin += String.fromCharCode(b);
+    const pem = `-----BEGIN PRIVATE KEY-----\n${btoa(bin).replace(/.{64}/g, '$&\n')}\n-----END PRIVATE KEY-----\n`;
+    const PKG = 'de.bausteinsammlung.app';
+    const day = 24 * 3600_000;
+    const SUBS: Record<string, object> = {
+      'kauf-aktiv-12345': { subscriptionState: 'SUBSCRIPTION_STATE_ACTIVE', acknowledgementState: 'ACKNOWLEDGEMENT_STATE_PENDING', lineItems: [{ productId: 'plus_monat', expiryTime: new Date(Date.now() + 30 * day).toISOString() }] },
+      'kauf-gekuendigt-1': { subscriptionState: 'SUBSCRIPTION_STATE_CANCELED', acknowledgementState: 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED', lineItems: [{ productId: 'plus_jahr', expiryTime: new Date(Date.now() + 5 * day).toISOString() }] },
+      'kauf-abgelaufen-1': { subscriptionState: 'SUBSCRIPTION_STATE_EXPIRED', acknowledgementState: 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED', lineItems: [{ productId: 'plus_monat', expiryTime: new Date(Date.now() - day).toISOString() }] },
+      'kauf-fremd-12345': { subscriptionState: 'SUBSCRIPTION_STATE_ACTIVE', lineItems: [{ productId: 'muenzen', expiryTime: new Date(Date.now() + day).toISOString() }] },
+      'kauf-anderer-1234': { subscriptionState: 'SUBSCRIPTION_STATE_ACTIVE', acknowledgementState: 'ACKNOWLEDGEMENT_STATE_PENDING', lineItems: [{ productId: 'plus_monat', expiryTime: new Date(Date.now() + day).toISOString() }] },
+    };
+    const saved: Record<string, unknown>[] = [];
+    const acks: string[] = [];
+    let jwtOk = false;
+    let googleAuth = true;
+    const pFetch: typeof fetch = async (input, init) => {
+      const url = typeof input === 'string' ? input : (input as Request).url;
+      const h = new Headers(init?.headers);
+      if (url === 'https://oauth2.googleapis.com/token') {
+        const assertion = new URLSearchParams(String(init?.body)).get('assertion') ?? '';
+        const [hd, cl, sg] = assertion.split('.');
+        const sig = Uint8Array.from(atob(sg.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(sg.length / 4) * 4, '=')), (c) => c.charCodeAt(0));
+        const claims = JSON.parse(atob(cl.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(cl.length / 4) * 4, '=')));
+        jwtOk =
+          (await crypto.subtle.verify('RSASSA-PKCS1-v1_5', pair.publicKey, sig, new TextEncoder().encode(`${hd}.${cl}`))) &&
+          claims.iss === 'play@projekt.iam.gserviceaccount.com' &&
+          claims.scope === 'https://www.googleapis.com/auth/androidpublisher' &&
+          claims.aud === 'https://oauth2.googleapis.com/token';
+        return googleAuth ? Response.json({ access_token: 'ga-token' }) : new Response('{}', { status: 401 });
+      }
+      const sub = /\/applications\/([^/]+)\/purchases\/subscriptionsv2\/tokens\/([^/]+)$/.exec(url);
+      if (sub) {
+        if (h.get('Authorization') !== 'Bearer ga-token' || sub[1] !== PKG) return new Response('{}', { status: 403 });
+        const d = SUBS[decodeURIComponent(sub[2])];
+        return d ? Response.json(d) : new Response('{}', { status: 404 });
+      }
+      const ack = /\/purchases\/subscriptions\/([^/]+)\/tokens\/([^/]+):acknowledge$/.exec(url);
+      if (ack && init?.method === 'POST') {
+        acks.push(`${ack[1]}|${decodeURIComponent(ack[2])}`);
+        return new Response('{}');
+      }
+      if (url === 'https://proj.supabase.co/rest/v1/rpc/set_play_plus') {
+        if (h.get('apikey') !== 'service-key' || h.get('Authorization') !== 'Bearer service-key') return new Response('{}', { status: 401 });
+        const args = JSON.parse(String(init?.body));
+        saved.push(args);
+        return Response.json(args.p_token === 'kauf-anderer-1234' ? 'anderes-konto' : 'ok');
+      }
+      if (url === 'https://proj.supabase.co/rest/v1/rpc/play_token_of') {
+        const args = JSON.parse(String(init?.body));
+        return Response.json(args.p_user === 'u1' ? [{ purchase_token: 'kauf-aktiv-12345', product: 'plus_monat' }] : []);
+      }
+      return fakeFetch(input, init);
+    };
+    const PLAY_ENV = {
+      SUPABASE_URL: 'https://proj.supabase.co',
+      SUPABASE_ANON_KEY: 'anon',
+      SUPABASE_SERVICE_ROLE_KEY: 'service-key',
+      PLAY_PACKAGE_NAME: PKG,
+      GOOGLE_PLAY_SERVICE_ACCOUNT: JSON.stringify({ client_email: 'play@projekt.iam.gserviceaccount.com', private_key: pem }),
+    };
+    const ph = createHandler(env(PLAY_ENV), pFetch);
+    const pcall = async (body: object, token = GOOD, h = ph) => {
+      const r = await h(new Request('https://x/f', { method: 'POST', headers: { Authorization: `Bearer ${token}`, apikey: 'pub' }, body: JSON.stringify(body) }));
+      return { status: r.status, data: (await r.json()) as { plus?: boolean; until?: string | null; error?: string } };
+    };
+
+    let r = await pcall({ action: 'plus', purchaseToken: 'kauf-aktiv-12345' });
+    check(r.status === 200 && r.data.plus === true && !!r.data.until, 'aktives Abo: Plus freigeschaltet');
+    check(jwtOk, 'Anmeldung bei Google mit signiertem Dienstkonto-Token');
+    check(saved[0]?.p_user === 'u1' && saved[0]?.p_product === 'plus_monat' && saved[0]?.p_expires === r.data.until, 'Kauf mit Laufzeit beim eigenen Konto gespeichert');
+    check(acks.length === 1 && acks[0] === 'plus_monat|kauf-aktiv-12345', 'neuer Kauf bei Google bestätigt');
+
+    r = await pcall({ action: 'plus', purchaseToken: 'kauf-gekuendigt-1' });
+    check(r.data.plus === true && acks.length === 1, 'gekündigt: gilt bis zum Ende, keine zweite Bestätigung');
+    r = await pcall({ action: 'plus', purchaseToken: 'kauf-abgelaufen-1' });
+    check(r.data.plus === false && Date.parse(String(saved[saved.length - 1].p_expires)) < Date.now(), 'abgelaufen: kein Plus, Ende in der Vergangenheit');
+    check((await pcall({ action: 'plus', purchaseToken: 'kauf-fremd-12345' })).status === 400, 'anderes Produkt abgelehnt');
+    r = await pcall({ action: 'plus', purchaseToken: 'kauf-anderer-1234' });
+    check(r.status === 409 && /anderen Online-Konto/.test(r.data.error ?? ''), 'Kauf eines anderen Kontos abgelehnt');
+    check(!acks.some((a) => a.includes('kauf-anderer')), 'fremder Kauf wird nicht bestätigt');
+    check((await pcall({ action: 'plus', purchaseToken: 'unbekannt-123456' })).status === 400, 'unbekannter Kauf abgelehnt');
+    const before = saved.length;
+    check((await pcall({ action: 'plus', purchaseToken: 'a"b<script>' })).status === 400 && saved.length === before, 'ungültige Kauf-Kennung ohne Rückfrage abgelehnt');
+    r = await pcall({ action: 'plus' });
+    check(r.data.plus === true && saved[saved.length - 1].p_token === 'kauf-aktiv-12345', 'ohne Kennung: gespeicherter Kauf wird erneut geprüft');
+    const other = jwt({ sub: 'u3', aal: 'aal2', exp: future });
+    r = await pcall({ action: 'plus' }, other);
+    check(r.status === 200 && r.data.plus === false, 'ohne gespeicherten Kauf: kein Plus');
+    googleAuth = false;
+    check((await pcall({ action: 'plus', purchaseToken: 'kauf-aktiv-12345' })).status === 502, 'Google nicht erreichbar: Fehler statt Freischaltung');
+    googleAuth = true;
+    check((await pcall({ action: 'plus', purchaseToken: 'kauf-aktiv-12345' }, AAL1)).status === 403, 'nur mit Authenticator-Code');
+    const noPlay = createHandler(env({ SUPABASE_URL: 'https://proj.supabase.co' }), pFetch);
+    check((await pcall({ action: 'plus', purchaseToken: 'kauf-aktiv-12345' }, GOOD, noPlay)).status === 503, 'ohne Einrichtung: klare Meldung');
+  }
+
   console.log(failures ? `\n${failures} Fehler` : '\nAlle Tests bestanden');
   if (failures) process.exit(1);
 }

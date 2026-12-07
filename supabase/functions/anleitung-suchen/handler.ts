@@ -17,11 +17,22 @@
 //
 // Der Code ist laufzeitunabhängig (Deno in Supabase, Node in den Tests).
 
+import { PlayError, verifyPlus } from './plus.ts';
+
 export interface Env {
   get(name: string): string | undefined;
 }
 
-const ALLOWED_ORIGINS = new Set(['https://adminzirkel.github.io', 'http://localhost:5173', 'http://localhost:4173', 'http://localhost:4174']);
+const DEFAULT_ORIGINS = ['https://adminzirkel.github.io', 'http://localhost:5173', 'http://localhost:4173', 'http://localhost:4174'];
+
+/** Erlaubte Herkunft der App; weitere (z. B. die eigene Domain) über das Secret APP_ORIGINS, durch Komma getrennt. */
+export function allowedOrigins(env: Env): Set<string> {
+  const extra = (env.get('APP_ORIGINS') ?? '')
+    .split(',')
+    .map((o) => o.trim().replace(/\/+$/, ''))
+    .filter((o) => /^https:\/\/[a-z0-9.-]+$/i.test(o));
+  return new Set([...DEFAULT_ORIGINS, ...extra]);
+}
 export const MAX_PDF_BYTES = 200 * 1024 * 1024;
 const MAX_REDIRECTS = 5;
 const USER_AGENT = 'Baustein-Sammlung/0.8 (privater Anleitungs-Download; +https://adminzirkel.github.io/Baustein-Sammlung/)';
@@ -29,7 +40,7 @@ const MARKETPLACES = /(^|\.)(amazon\.[a-z.]+|ebay\.[a-z.]+|aliexpress\.com|temu\
 
 type Json = Record<string, unknown>;
 
-function corsHeaders(origin: string): Record<string, string> {
+function corsHeaders(origin: string, allowed: Set<string>): Record<string, string> {
   const h: Record<string, string> = {
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
@@ -37,7 +48,7 @@ function corsHeaders(origin: string): Record<string, string> {
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
-  if (ALLOWED_ORIGINS.has(origin)) h['Access-Control-Allow-Origin'] = origin;
+  if (allowed.has(origin)) h['Access-Control-Allow-Origin'] = origin;
   return h;
 }
 
@@ -56,7 +67,9 @@ function decodeJwtPayload(token: string): Json | null {
   }
 }
 
-async function checkAuth(req: Request, env: Env, fetchImpl: typeof fetch): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+type Auth = { ok: true; userId: string; token: string; apikey: string } | { ok: false; status: number; error: string };
+
+async function checkAuth(req: Request, env: Env, fetchImpl: typeof fetch): Promise<Auth> {
   const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
   const claims = token ? decodeJwtPayload(token) : null;
   if (!claims || typeof claims.sub !== 'string') return { ok: false, status: 401, error: 'Bitte anmelden.' };
@@ -68,8 +81,39 @@ async function checkAuth(req: Request, env: Env, fetchImpl: typeof fetch): Promi
   // Signatur und Gültigkeit beim Auth-Server prüfen (funktioniert mit allen Schlüsselarten)
   const r = await fetchImpl(`${base}/auth/v1/user`, { headers: { Authorization: `Bearer ${token}`, apikey } });
   if (!r.ok) return { ok: false, status: 401, error: 'Anmeldung ungültig.' };
-  return { ok: true };
+  // Das Token ist jetzt geprüft, seine Angaben sind echt
+  return { ok: true, userId: claims.sub, token, apikey };
 }
+
+// --- Kontingent für die Websuche (nur Abfragen beim Suchdienst zählen) ---
+
+export interface Quota {
+  ok: boolean;
+  plus: boolean;
+  limit: number;
+  used: number;
+}
+
+/** Zählt eine Websuche über die Datenbank-Funktion use_quota (mit dem Token des Nutzers). null: noch nicht eingerichtet. */
+async function useQuota(auth: Extract<Auth, { ok: true }>, env: Env, fetchImpl: typeof fetch): Promise<Quota | null> {
+  const r = await fetchImpl(`${env.get('SUPABASE_URL')}/rest/v1/rpc/use_quota`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${auth.token}`, apikey: auth.apikey, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_action: 'websuche' }),
+  });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new SearchError('Das Kontingent konnte gerade nicht geprüft werden. Bitte später noch einmal versuchen.', 503);
+  return (await r.json()) as Quota;
+}
+
+export function quotaMessage(q: Quota): string {
+  return q.plus
+    ? `Du hast diesen Monat schon alle ${q.limit} Websuchen genutzt. Ab dem 1. geht es weiter.`
+    : `Deine ${q.limit} kostenlosen Websuchen für diesen Monat sind aufgebraucht. Mit Baustein-Sammlung Plus sind es mehr.`;
+}
+
+/** Vor einer Abfrage beim Suchdienst: null = weiter, sonst die Antwort „Kontingent aufgebraucht“ */
+type Gate = () => Promise<Quota | null>;
 
 const clean = (v: unknown, max = 100) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max) : '');
 
@@ -736,7 +780,7 @@ async function infoFromManufacturer(domain: string, setNumber: string, brand: st
   return null;
 }
 
-async function search(body: Json, env: Env, fetchImpl: typeof fetch, cors: Record<string, string>): Promise<Response> {
+async function search(body: Json, env: Env, fetchImpl: typeof fetch, cors: Record<string, string>, gate: Gate): Promise<Response> {
   const brand = clean(body.brand, 60);
   const setNumber = clean(body.setNumber, 40);
   const name = clean(body.name, 100);
@@ -752,6 +796,8 @@ async function search(body: Json, env: Env, fetchImpl: typeof fetch, cors: Recor
   const key = env.get('TAVILY_API_KEY');
   if (!key) return json({ error: 'Der Suchdienst ist noch nicht eingerichtet (TAVILY_API_KEY fehlt in Supabase).' }, 503, cors);
   try {
+    const over = await gate();
+    if (over) return json({ error: quotaMessage(over), quota: over }, 429, cors);
     // 2. Websuche mit Nummer UND Name, dazu gezielt auf der Herstellerseite
     const full = [brand, setNumber, name].filter(Boolean).join(' ');
     const queries: Promise<TavilyResult[]>[] = [tavily(key, `${full} Bauanleitung PDF`, fetchImpl)];
@@ -874,7 +920,7 @@ export function infoCandidates(results: TavilyResult[], brand: string, setNumber
   return out.sort((a, b) => b.score - a.score).slice(0, 5);
 }
 
-async function setInfo(body: Json, env: Env, fetchImpl: typeof fetch, cors: Record<string, string>): Promise<Response> {
+async function setInfo(body: Json, env: Env, fetchImpl: typeof fetch, cors: Record<string, string>, gate: Gate): Promise<Response> {
   const key = env.get('TAVILY_API_KEY');
   const brand = clean(body.brand, 60);
   const setNumber = clean(body.setNumber, 40);
@@ -892,6 +938,8 @@ async function setInfo(body: Json, env: Env, fetchImpl: typeof fetch, cors: Reco
   }
   if (!key) return json({ error: 'Der Suchdienst ist noch nicht eingerichtet (TAVILY_API_KEY fehlt in Supabase).' }, 503, cors);
   try {
+    const over = await gate();
+    if (over) return json({ error: quotaMessage(over), quota: over }, 429, cors);
     let found: SetInfo[] = [];
     // 1. Auf der Herstellerseite suchen, 2. sonst im ganzen Netz (ohne Marktplätze)
     if (officialDomain) {
@@ -1090,7 +1138,7 @@ export function webEanHits(results: TavilyResult[], ean: string, lego: boolean):
     });
 }
 
-async function eanLookup(body: Json, env: Env, fetchImpl: typeof fetch, cors: Record<string, string>): Promise<Response> {
+async function eanLookup(body: Json, env: Env, fetchImpl: typeof fetch, cors: Record<string, string>, gate: Gate): Promise<Response> {
   const ean = normalizeGtin(clean(body.ean, 24));
   if (!ean) return json({ error: 'Das ist keine gültige Strichcode-Nummer (EAN).' }, 400, cors);
   const lego = LEGO_GTIN.test(ean);
@@ -1105,6 +1153,8 @@ async function eanLookup(body: Json, env: Env, fetchImpl: typeof fetch, cors: Re
   const key = env.get('TAVILY_API_KEY');
   if (!key) return json({ ean, hits: [], brandGuess }, 200, cors);
   try {
+    const over = await gate();
+    if (over) return json({ ean, hits: [], brandGuess, note: quotaMessage(over), quota: over }, 200, cors);
     const r = await tavily(key, `"${ean}"`, fetchImpl, { details: true, maxResults: 8 });
     return json({ ean, hits: webEanHits(r, ean, lego), brandGuess }, 200, cors);
   } catch (e) {
@@ -1222,9 +1272,23 @@ async function fetchPdf(body: Json, fetchImpl: typeof fetch, cors: Record<string
   return new Response(stream, { status: 200, headers });
 }
 
+// --- Plus: Kauf aus Google Play prüfen bzw. gespeicherten Kauf erneut prüfen ---
+
+async function plusAction(body: Json, auth: Extract<Auth, { ok: true }>, env: Env, fetchImpl: typeof fetch, cors: Record<string, string>): Promise<Response> {
+  const raw = typeof body.purchaseToken === 'string' ? body.purchaseToken.trim() : '';
+  if (raw && !/^[A-Za-z0-9._\-:]{10,1000}$/.test(raw)) return json({ error: 'Ungültige Kauf-Kennung.' }, 400, cors);
+  try {
+    return json({ ...(await verifyPlus(env, fetchImpl, auth.userId, raw || null)) }, 200, cors);
+  } catch (e) {
+    if (e instanceof PlayError) return json({ error: e.message }, e.status, cors);
+    return json({ error: 'Plus konnte gerade nicht geprüft werden.' }, 502, cors);
+  }
+}
+
 export function createHandler(env: Env, fetchImpl: typeof fetch = fetch) {
+  const origins = allowedOrigins(env);
   return async (req: Request): Promise<Response> => {
-    const cors = corsHeaders(req.headers.get('Origin') ?? '');
+    const cors = corsHeaders(req.headers.get('Origin') ?? '', origins);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (req.method !== 'POST') return json({ error: 'Nur POST erlaubt.' }, 405, cors);
     const auth = await checkAuth(req, env, fetchImpl);
@@ -1235,10 +1299,18 @@ export function createHandler(env: Env, fetchImpl: typeof fetch = fetch) {
     } catch {
       return json({ error: 'Ungültige Anfrage.' }, 400, cors);
     }
-    if (body?.action === 'search') return search(body, env, fetchImpl, cors);
+    // höchstens eine Zählung je Anfrage, und nur, wenn wirklich beim Suchdienst gesucht wird
+    let counted: Promise<Quota | null> | undefined;
+    const gate: Gate = async () => {
+      counted ??= useQuota(auth, env, fetchImpl);
+      const q = await counted;
+      return q && !q.ok ? q : null;
+    };
+    if (body?.action === 'search') return search(body, env, fetchImpl, cors, gate);
     if (body?.action === 'fetch') return fetchPdf(body, fetchImpl, cors);
-    if (body?.action === 'info') return setInfo(body, env, fetchImpl, cors);
-    if (body?.action === 'ean') return eanLookup(body, env, fetchImpl, cors);
+    if (body?.action === 'info') return setInfo(body, env, fetchImpl, cors, gate);
+    if (body?.action === 'ean') return eanLookup(body, env, fetchImpl, cors, gate);
+    if (body?.action === 'plus') return plusAction(body, auth, env, fetchImpl, cors);
     return json({ error: 'Unbekannte Aktion.' }, 400, cors);
   };
 }

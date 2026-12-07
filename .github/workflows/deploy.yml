@@ -33,9 +33,11 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
+          # .well-known/assetlinks.json verknüpft die Android-App mit der Webseite (siehe deploy/README.md)
+          include-hidden-files: true
 
   deploy:
     needs: build

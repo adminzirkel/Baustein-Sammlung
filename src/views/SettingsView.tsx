@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import { openHelp, resetTips } from '../components/Help';
+import { MovedBanner } from '../components/MovedBanner';
 import { Noppi } from '../components/Noppi';
 import { Icon, toast, Toggle, ToyTitle } from '../components/ui';
-import { saveSettings, storePromise } from '../lib/db';
+import { notifyChange, saveSettings, storePromise } from '../lib/db';
 import { useData } from '../lib/hooks';
 import { formatBytes } from '../lib/util';
 import { getSettings } from '../lib/db';
@@ -11,6 +12,8 @@ import { APP_VERSION } from '../version';
 import { BackupSection } from './BackupSection';
 import { CsvSection } from './CsvSection';
 import { CloudSection } from './CloudSection';
+import { PlusSection } from './PlusSection';
+import { BRICKOGNIZE_CONSENT_KEY } from './PhotoPartSearch';
 
 export function SettingsView() {
   const settings = useData(getSettings);
@@ -55,6 +58,7 @@ export function SettingsView() {
           <ToyTitle text="Einstellungen" />
         </div>
       </header>
+      <MovedBanner />
 
       {__PREVIEW_BUILD__ && (
         <div class="info-box warn section">
@@ -72,6 +76,7 @@ export function SettingsView() {
       )}
 
       {cloudAvailable && <CloudSection />}
+      {cloudAvailable && <PlusSection />}
 
       <BackupSection />
 
@@ -214,8 +219,29 @@ export function SettingsView() {
             Übernommene PDFs lädt diese Funktion direkt von der gefundenen Seite.
           </li>
         </ul>
+        <BrickognizeConsent />
+        <p class="legal-links">
+          <a href="#/datenschutz">Datenschutzerklärung</a>
+          <a href="#/impressum">Impressum</a>
+        </p>
         <p class="muted small">Version {APP_VERSION}</p>
       </section>
     </div>
+  );
+}
+
+/** Einwilligung für die Bilderkennung zurücknehmen (die App fragt dann vor der nächsten Nutzung erneut) */
+function BrickognizeConsent() {
+  const consent = useData(async () => !!(await (await storePromise).kv.get(BRICKOGNIZE_CONSENT_KEY))?.value);
+  if (!consent) return null;
+  const revoke = async () => {
+    await (await storePromise).kv.delete(BRICKOGNIZE_CONSENT_KEY);
+    notifyChange();
+    toast('Zustimmung zurückgenommen. Vor der nächsten Bilderkennung fragt die App wieder.');
+  };
+  return (
+    <button class="btn btn-ghost btn-small" onClick={revoke}>
+      Zustimmung für Brickognize zurücknehmen
+    </button>
   );
 }

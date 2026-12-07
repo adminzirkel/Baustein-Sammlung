@@ -7,7 +7,7 @@ Schritt angezeigt, ohne durch die PDF zu scrollen.
 App: <https://adminzirkel.github.io/Baustein-Sammlung/> (im Browser öffnen, dann „Zum
 Startbildschirm hinzufügen“ bzw. „App installieren“).
 
-## Funktionen (Version 0.15)
+## Funktionen (Version 0.16)
 
 - **Spielzeugladen-Optik**: Markise und Ladenschild auf der Startseite, die Sets stehen als bunte
   Schachteln in Regalen (ein Regal pro Hersteller, zur Seite wischbar), der Zustand hängt als
@@ -136,6 +136,18 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
   Teilelisten und der Rebrickable-Schlüssel.
   PDFs bleiben auf dem Gerät; auf einem zweiten Gerät wird die PDF nur zugeordnet
   (Größenvergleich), die Schritte müssen nicht neu erkannt werden.
+  „Konto löschen“ entfernt Konto, Online-Daten und Fotos auf dem Server endgültig; die Daten auf
+  dem Gerät bleiben.
+- **Baustein-Sammlung Plus** (vorbereitet, Kauf nur in der Android-App über Google Play): Abgleich
+  zwischen Geräten und mehr Websuchen pro Monat (Anleitungssuche, Set-Daten, Strichcode: 60 statt 5).
+  Ohne Plus bleibt alles auf dem Gerät nutzbar; vorhandene Online-Daten lassen sich weiter
+  herunterladen. Bestehende Konten haben Plus unbefristet. Der Kauf wird auf dem Server bei Google
+  geprüft und bestätigt.
+- **Datenschutzerklärung und Impressum** in der App (Einstellungen, ganz unten) und als eigene
+  Seiten (`datenschutz.html`, `impressum.html`, z. B. für den Play Store). Die Einwilligung für
+  Brickognize lässt sich in den Einstellungen zurücknehmen.
+- **Android-App** (vorbereitet, siehe `android/README.md`): Trusted Web Activity für Google Play,
+  gebaut auf GitHub; eigene Domain und Umzugshinweis siehe `deploy/README.md`.
 - **Sicherung** (Einstellungen → Sicherung): die ganze Sammlung als eine ZIP-Datei – Sets,
   Schritt-Aufteilung, Fortschritt, eigene Hersteller, Teilelisten und auf Wunsch alle PDFs und Fotos
   (mit lesbaren Dateinamen, auch direkt öffenbar). Einspielen fügt nur hinzu: Fehlendes kommt dazu,
@@ -159,7 +171,8 @@ npm run test:finder  # nur Suchfunktion (Anmeldung, Adressprüfung, PDF-Abruf)
 npm run test:backup  # nur Sicherung (ZIP wird zusätzlich mit unzip und Python geprüft)
 npm run test:builds  # nur Bauvorschläge (Steine zusammenlegen, Fehlliste)
 npm run test:reader  # nur Teileliste lesen (gezeichnete Testseite, Farben, Erkennung, Zwischenstand)
-npm run test:collection  # nur Sammlung (Statistik, Wunschliste, Preis-Links, Fehlteile, Bau-Tagebuch, CSV)
+npm run test:collection  # nur Sammlung (Statistik, Wunschliste, Preis-Links, Fehlteile, Bau-Tagebuch, CSV, Rechtstexte)
+bash dev/sql-test.sh     # Datenbank-Regeln (Plus, Kontingent, Konto löschen) mit lokalem PostgreSQL 16
 ```
 
 Jeder Push auf `main` (oder den Arbeitszweig) baut die App und veröffentlicht sie über
@@ -201,6 +214,10 @@ aus den öffentlichen Downloads von Rebrickable (colors.csv, part_categories.csv
 | `supabase/migrations/` | Tabelle, Sicherheitsregeln und Foto-Speicher der Online-Datenbank |
 | `src/data/manufacturers.ts` | Herstellerkatalog |
 | `src/components/Noppi.tsx`, `src/components/Help.tsx` | Maskottchen Noppi, Hilfe-Tour, Tipps |
+| `src/lib/plus.ts`, `src/views/PlusSection.tsx` | Plus: Stand, Kauf über Google Play (Digital Goods API), Wiederherstellen |
+| `src/legal/` | Betreiberangaben, Datenschutzerklärung und Impressum (in der App und als eigene Seiten) |
+| `src/lib/site.ts`, `src/components/MovedBanner.tsx`, `deploy/` | Eigene Domain, Umzugshinweis, `CNAME` und `assetlinks.json` |
+| `android/` | Android-App (TWA): Projekt erzeugen mit Bubblewrap, Bauen über `.github/workflows/android.yml` |
 | `src/views/` | Ansichten (Sammlung, Set, Steine, Teileliste, Import, Schritt-Ansicht, Korrektur, Hersteller, Einstellungen) |
 
 ### Sicherheit der Online-Datenbank
@@ -216,12 +233,18 @@ aus den öffentlichen Downloads von Rebrickable (colors.csv, part_categories.csv
   IP-Adressen, keine internen Namen, jede Weiterleitung wird erneut geprüft, nur echte PDFs bis
   200 MB). Der Tavily-Schlüssel liegt nur in den Supabase-Secrets (`TAVILY_API_KEY`).
 - `ping()` ist die einzige Funktion ohne Anmeldung; sie gibt nur die Uhrzeit zurück.
+- Plus-Stand und Kontingent liegen in Tabellen ohne jeden Zugriff für Nutzer; lesbar nur über
+  `my_plus()`, gezählt über `use_quota()`. Käufe trägt nur die Server-Funktion nach Prüfung bei
+  Google ein (`set_play_plus`, nur mit Service-Rolle). Ein Kaufbeleg gilt nur für ein Konto.
+- `delete_my_account()` verlangt den Authenticator-Code und löscht das Konto samt aller Zeilen.
 - Im Repository steht nur der öffentliche „publishable key“. Geheime Schlüssel gehören nie hierher.
 
 ## Geplante nächste Schritte
 
-1. **Bauideen auch ohne LEGO-Set**: Fan-Modelle passend zu den Steinen gelesener Teilelisten
-   vorschlagen (bisher kommen die Bauideen aus den LEGO-Sets der Sammlung).
+1. **Eigene Domain** einrichten und umziehen (`deploy/README.md`).
+2. **Google Play**: Entwicklerkonto, Upload-Schlüssel, geschlossener Test, Plus-Abos
+   (`android/README.md`).
+3. **Betreiberangaben** für Impressum und Datenschutzerklärung in `src/legal/operator.ts` eintragen.
 
 ## Hinweise
 

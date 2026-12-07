@@ -32,7 +32,7 @@ export class FinderError extends Error {
   }
 }
 
-const ENDPOINT = `${SUPABASE_URL}/functions/v1/anleitung-suchen`;
+export const ENDPOINT = `${SUPABASE_URL}/functions/v1/anleitung-suchen`;
 const MAX_BYTES = 200 * 1024 * 1024;
 
 function hostOf(url?: string): string {

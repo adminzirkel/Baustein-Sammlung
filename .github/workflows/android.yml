@@ -1,0 +1,92 @@
+# Baut die Android-App (Trusted Web Activity) aus der Web-App – siehe android/README.md.
+#
+# Ohne hinterlegten Schlüssel entsteht nur eine Test-APK (zum Ausprobieren auf dem Handy).
+# Für Google Play einmalig unter Settings → Secrets and variables → Actions anlegen:
+#   ANDROID_KEYSTORE_BASE64   der Upload-Schlüssel (upload.keystore) als Base64-Text
+#   ANDROID_KEYSTORE_PASSWORD Passwort des Schlüsselspeichers
+#   ANDROID_KEY_PASSWORD      Passwort des Schlüssels (oft dasselbe)
+#   ANDROID_KEY_ALIAS         optional, Standard "upload"
+# Die Dateien liegen danach unter Actions → (Lauf) → Artifacts.
+name: Android-App bauen
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, ccr-affb9f13-v381jl]
+    paths:
+      - android/**
+      - deploy/site.json
+      - package.json
+      - .github/workflows/android.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            android/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Web-App bauen
+        run: |
+          npm ci
+          npm run build
+
+      - name: Android-Projekt erzeugen
+        working-directory: android
+        run: |
+          npm ci
+          npm run generate
+
+      - name: Mit Gradle bauen
+        working-directory: android/projekt
+        run: ./gradlew --no-daemon assembleDebug assembleRelease bundleRelease
+
+      - name: Für Google Play signieren
+        working-directory: android/projekt
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          mkdir -p ../ausgabe
+          cp app/build/outputs/apk/debug/app-debug.apk ../ausgabe/baustein-sammlung-test.apk
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::notice::Kein Upload-Schlüssel hinterlegt – es gibt nur die Test-APK."
+            exit 0
+          fi
+          ALIAS="${KEY_ALIAS:-upload}"
+          KEYPASS="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+          export KEYPASS
+          trap 'rm -f "$RUNNER_TEMP/upload.keystore"' EXIT
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          jarsigner -keystore "$RUNNER_TEMP/upload.keystore" -storepass:env KEYSTORE_PASSWORD -keypass:env KEYPASS \
+            -sigalg SHA256withRSA -digestalg SHA-256 \
+            -signedjar ../ausgabe/baustein-sammlung.aab app/build/outputs/bundle/release/app-release.aab "$ALIAS"
+          "$BT/zipalign" -p -f 4 app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/upload.keystore" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYPASS \
+            --ks-key-alias "$ALIAS" --out ../ausgabe/baustein-sammlung.apk "$RUNNER_TEMP/aligned.apk"
+          rm -f ../ausgabe/*.idsig
+          # Der Fingerabdruck ist nicht geheim; er gehört nach deploy/site.json (androidFingerprints)
+          echo "::notice::SHA-256 des Upload-Schlüssels: $(keytool -list -v -keystore "$RUNNER_TEMP/upload.keystore" \
+            -storepass:env KEYSTORE_PASSWORD -alias "$ALIAS" | sed -n 's/.*SHA256: *//p')"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-app
+          path: android/ausgabe/
+          retention-days: 14

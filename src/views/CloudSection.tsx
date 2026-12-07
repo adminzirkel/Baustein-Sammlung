@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
-import { Icon, toast } from '../components/ui';
+import { confirmDialog, Icon, toast } from '../components/ui';
 import {
+  deleteAccount,
   runSync,
   sendPasswordReset,
   setNewPassword,
@@ -364,6 +365,11 @@ export function CloudSection() {
             </div>
           </div>
           {c.error && <p class="form-error">{c.error}</p>}
+          {c.plus && !c.plus.plus && (
+            <p class="info-box small">
+              Ohne Plus lädt die App deine Daten nur herunter. Eigene Änderungen warten auf diesem Gerät, bis Plus aktiv ist (siehe unten).
+            </p>
+          )}
           <div class="btn-row">
             <button class="btn btn-secondary" disabled={c.syncing} onClick={() => runSync()}>
               <Icon name="refresh" /> Jetzt abgleichen
@@ -373,8 +379,37 @@ export function CloudSection() {
             </button>
           </div>
           <p class="muted small">Abmelden betrifft nur dieses Gerät. Deine Daten bleiben hier und online erhalten.</p>
+          <DeleteAccount />
         </>
       )}
     </section>
+  );
+}
+
+/** Konto mit allen online gespeicherten Daten löschen (verlangt auch Google Play) */
+function DeleteAccount() {
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    const ok = await confirmDialog({
+      title: 'Konto löschen?',
+      text: 'Dein Online-Konto wird mit allen online gespeicherten Sets, Fotos und Einstellungen gelöscht. Die Daten auf diesem und deinen anderen Geräten bleiben erhalten, werden aber nicht mehr abgeglichen. Das lässt sich nicht rückgängig machen.',
+      confirm: 'Endgültig löschen',
+      danger: true,
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      await deleteAccount();
+      toast('Konto gelöscht. Deine Daten auf diesem Gerät sind noch da.');
+    } catch (e) {
+      toast((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button class="btn btn-ghost btn-small btn-danger-ghost" disabled={busy} onClick={run}>
+      {busy ? 'Lösche …' : 'Konto löschen'}
+    </button>
   );
 }
