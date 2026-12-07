@@ -3,6 +3,9 @@
 declare const process: { exit(code: number): never };
 import { MANUFACTURERS } from '../src/data/manufacturers';
 import { buildPool, checkBuild, missingCsv } from '../src/lib/builds';
+import { collectionCsv, parseCsv, parseDate, parseNumber, partsListCsv, planImport, rebrickableSetsCsv, toCsv } from '../src/lib/csv';
+import { matchLots } from '../src/lib/partnum';
+import { wrapText } from '../src/lib/shareImage';
 import { applyMissing, missingQty, missingTotal, setMissing, toMissingLots, validMissing } from '../src/lib/missing';
 import { priceSources } from '../src/lib/search';
 import { computeStats } from '../src/lib/stats';
@@ -205,6 +208,135 @@ check(bs.longestBuilds[0].set.id === b1.id && bs.longestBuilds[0].ms === 5_400_0
 check(bs.builtTotal === 2 && bs.built.map((y) => `${y.year}:${y.sets}`).join() === '2025:1,2026:1', 'fertig gebaut je Jahr');
 check(bs.missing === 3 && bs.missingSets === 2, 'Fehlteile gezählt (ohne Wunschliste)');
 check(computeStats([]).buildMs === 0 && computeStats([]).built.length === 0, 'leer ohne Fehler');
+
+console.log('6. Tabelle (CSV)');
+check(
+  JSON.stringify(parseCsv('a;b;c\r\n1;"x;y";"sagt ""hallo"""\n\n2;;"zwei\nZeilen"')) ===
+    JSON.stringify([
+      ['a', 'b', 'c'],
+      ['1', 'x;y', 'sagt "hallo"'],
+      ['2', '', 'zwei\nZeilen'],
+    ]),
+  'CSV mit Semikolon, Anführungszeichen, Umbruch im Feld, Leerzeilen',
+);
+check(
+  JSON.stringify(parseCsv('﻿Set Number,Quantity\n60337-1,2')) ===
+    JSON.stringify([
+      ['Set Number', 'Quantity'],
+      ['60337-1', '2'],
+    ]),
+  'Komma und BOM',
+);
+check(toCsv([['a;b', 'c"d', 'e']]) === '"a;b";"c""d";e\r\n', 'Felder werden richtig maskiert');
+check(parseCsv(toCsv([['x', 'Zeile 1\nZeile 2', 'y;z']]))[0][1] === 'Zeile 1\nZeile 2', 'hin und zurück');
+check(
+  parseNumber('1.234,56 €') === 1234.56 && parseNumber('119,99') === 119.99 && parseNumber('119.99') === 119.99,
+  'Zahlen deutsch und englisch',
+);
+check(parseNumber('') === undefined && parseNumber('abc') === undefined && parseNumber('-3') === undefined, 'ungültige Zahlen');
+check(parseDate('2.3.2025') === '2025-03-02' && parseDate('2025-03-02') === '2025-03-02' && parseDate('März') === undefined, 'Datum');
+
+const brandName = (id: string) => MANUFACTURERS.find((m) => m.id === id)?.name ?? id;
+const csvSets = [
+  set({
+    manufacturerId: 'bluebrixx',
+    setNumber: '104393',
+    name: 'Burg; „Blaustein“',
+    price: 99.95,
+    purchaseDate: '2025-03-02',
+    location: 'Kiste 3',
+    status: 'zerlegt',
+    missing: [{ ...ml[0], qty: 2 }],
+  }),
+  set({
+    manufacturerId: 'lego',
+    setNumber: '60337',
+    name: 'Personen-Schnellzug',
+    pieces: 764,
+    status: 'gebaut',
+    builtAt: '2025-12-24',
+    notes: 'Zeile 1\nZeile 2',
+  }),
+  set({ manufacturerId: 'lego', setNumber: '10316', name: 'Bruchtal', status: 'wunsch', wishPrice: 399 }),
+];
+const exported = collectionCsv(csvSets, brandName);
+check(exported.startsWith('﻿Hersteller;Setnummer;Name'), 'Export mit Kopfzeile und BOM (Excel)');
+check(
+  exported.includes(';99,95;2025-03-02;') && exported.includes('Zerlegt') && exported.includes(';2;'),
+  'Preis mit Komma, Zustand, Fehlteile',
+);
+const back = planImport(exported, MANUFACTURERS, []);
+check(back.format === 'eigene' && back.rows.length === 3, `Wieder eingelesen: 3 Sets (${back.rows.length})`);
+const burg = back.rows.find((r) => r.setNumber === '104393');
+check(
+  burg?.manufacturerId === 'bluebrixx' &&
+    burg.name === 'Burg; „Blaustein“' &&
+    burg.price === 99.95 &&
+    burg.status === 'zerlegt' &&
+    burg.location === 'Kiste 3',
+  'Werte bleiben erhalten',
+);
+check(back.rows.find((r) => r.setNumber === '60337')?.notes === 'Zeile 1\nZeile 2', 'Notizen mit Zeilenumbruch');
+const wishRow = back.rows.find((r) => r.setNumber === '10316');
+check(wishRow?.status === 'wunsch' && wishRow?.wishPrice === 399, 'Wunschliste mit Wunschpreis');
+const again = planImport(exported, MANUFACTURERS, csvSets);
+check(again.rows.length === 0 && again.duplicates === 3, 'schon vorhandene Sets werden übersprungen');
+
+const rb = rebrickableSetsCsv([csvSets[1], csvSets[1], set({ setNumber: '21335-2' })]);
+check(
+  rb.csv === 'Set Number,Quantity\r\n21335-2,1\r\n60337-1,2\r\n' && rb.count === 2,
+  'Setliste für Rebrickable (gleiche zusammengezählt)',
+);
+const rbPlan = planImport('Set Number,Quantity,Includes Spares\n60337-1,2,True\n75192-1,1,True\n,1,True\n', MANUFACTURERS, [
+  { manufacturerId: 'lego', setNumber: '75192' },
+]);
+check(
+  rbPlan.format === 'rebrickable' &&
+    rbPlan.rows.length === 2 &&
+    rbPlan.rows.every((r) => r.setNumber === '60337' && r.manufacturerId === 'lego' && !r.name),
+  'Rebrickable-Setliste: Anzahl 2 = zwei Sets, ohne „-1“',
+);
+check(rbPlan.duplicates === 1 && rbPlan.invalid === 1, 'vorhandenes Set und leere Zeile übersprungen');
+const odd = planImport(
+  'Marke;Nummer;Bezeichnung;Zustand;Preis\nKiddyCraft;KC1206;Grinch;neu;59,90\nUnbekannt GmbH;1;X;;\n',
+  MANUFACTURERS,
+  [],
+);
+check(
+  odd.rows.length === 1 && odd.rows[0].manufacturerId === 'kiddicraft' && odd.rows[0].status === 'ovp' && odd.rows[0].price === 59.9,
+  'andere Spaltennamen und Hersteller-Schreibweisen',
+);
+check(odd.unknownBrands.join() === 'Unbekannt GmbH', 'unbekannter Hersteller gemeldet');
+let threwCsv = '';
+try {
+  planImport('foo;bar\n1;2', MANUFACTURERS, []);
+} catch (e) {
+  threwCsv = (e as Error).message;
+}
+check(/Setnummer/.test(threwCsv), 'Datei ohne Setnummer-Spalte: verständlicher Fehler');
+check(
+  partsListCsv([lot('3001', 4, 3), lot('x', -1, 2), lot('3003', 0, 0)]) === 'Part,Color,Quantity\r\n3001,4,3\r\n',
+  'Teileliste ohne unbekannte Farben',
+);
+
+const evilCsv = collectionCsv([set({ name: '=HYPERLINK("http://x")', notes: '-2+3', setNumber: '@1' })], brandName);
+check(
+  evilCsv.includes(`;"'=HYPERLINK(""http://x"")";`) && evilCsv.includes(";'-2+3") && evilCsv.includes(";'@1;"),
+  'Formeln werden entschärft',
+);
+check(planImport(evilCsv, MANUFACTURERS, []).rows[0]?.name === '=HYPERLINK("http://x")', 'beim Einlesen wieder ohne Apostroph');
+
+console.log('7. Teil per Foto, Bild teilen');
+const inv = [lot('3001', 0, 10), lot('3001', 4, 2), lot('3003', 4, 5), lot('3070b', 15, 3)];
+const mt = matchLots(inv, '3001', 4);
+check(mt.length === 2 && mt[0].lot.colorId === 4 && mt[0].sameColor && !mt[1].sameColor, 'erkannte Farbe zuerst');
+check(matchLots(inv, '3001')[0].lot.qty === 10, 'ohne Farbe: größte Menge zuerst');
+check(matchLots(inv, '3070')[0]?.lot.part === '3070b' && matchLots(inv, '9999').length === 0, 'Formvariante gefunden, Unbekanntes leer');
+const measure = (t: string) => t.length * 10;
+check(JSON.stringify(wrapText(measure, 'Personen Schnellzug', 120, 2)) === JSON.stringify(['Personen', 'Schnellzug']), 'Zeilenumbruch');
+const long = wrapText(measure, 'Der sehr lange Name eines großen Sets mit vielen Wörtern', 120, 2);
+check(long.length === 2 && long[1].endsWith('…') && long.every((l) => measure(l) <= 120), `lange Namen gekürzt (${long.join(' | ')})`);
+check(wrapText(measure, 'Donaudampfschifffahrt', 100, 1)[0].endsWith('…'), 'zu langes Wort gekürzt');
 
 if (failures) {
   console.log(`\n${failures} Fehler`);

@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Icon, Sheet } from '../components/ui';
 import { missingQty, missingTotal } from '../lib/missing';
+import { basePart } from '../lib/partnum';
 import { categoryName, colorName, getCategories, topColors, type MergedLot } from '../lib/parts';
 import { nf } from '../lib/util';
 import type { BrickSet, MissingPart, PartLot } from '../types';
@@ -71,6 +72,7 @@ export function PartsBrowser({
   showSpare,
   missing,
   onMissing,
+  search,
 }: {
   lots: Lot[];
   sets?: Map<string, BrickSet>;
@@ -78,8 +80,13 @@ export function PartsBrowser({
   /** Fehlteile des Sets; mit onMissing lassen sie sich im Detailblatt ändern */
   missing?: MissingPart[];
   onMissing?: (lot: PartLot, qty: number) => void;
+  /** Suche von außen setzen (z. B. nach „Teil per Foto suchen“); n ändert sich bei jeder Anfrage */
+  search?: { q: string; n: number };
 }) {
   const [q, setQ] = useState('');
+  useEffect(() => {
+    if (search) setQ(search.q);
+  }, [search?.n]);
   const [onlyMissing, setOnlyMissing] = useState(false);
   const [color, setColor] = useState<number | null>(null);
   const [cat, setCat] = useState<number | null>(null);
@@ -118,6 +125,7 @@ export function PartsBrowser({
       (!needle ||
         l.name.toLowerCase().includes(needle) ||
         l.part.toLowerCase() === needle ||
+        basePart(l.part).toLowerCase() === needle ||
         colorName(l.color).toLowerCase().includes(needle)),
   );
   const shownQty = shown.reduce((n, l) => n + l.qty, 0);

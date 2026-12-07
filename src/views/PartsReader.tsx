@@ -29,9 +29,10 @@ import type { FoundPage } from '../pdf/partsReader';
 import { closePdf, openPdf, type PDFDocumentProxy } from '../pdf/pdf';
 import type { Instruction } from '../types';
 import { ColorPicker } from './ColorPicker';
+import { BRICKOGNIZE_CONSENT_KEY } from './PhotoPartSearch';
 import { PartImg, Swatch } from './PartsBrowser';
 
-const CONSENT_KEY = 'brickognize-ok';
+const CONSENT_KEY = BRICKOGNIZE_CONSENT_KEY;
 const PAGE = 60;
 const GAP_MS = 250;
 

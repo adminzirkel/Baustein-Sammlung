@@ -46,6 +46,7 @@ const PATHS: Record<string, string> = {
   chart: 'M4 20h16M7 16v-5M12 16V6M17 16v-8',
   tag: 'M3 12V4h8l10 10-8 8L3 12zM7.5 7.5h.01',
   cart: 'M3 4h2l2.4 11h10.2L20 8H6.2M10 20h.01M17 20h.01',
+  share: 'M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',
 };
 
 export function Icon({ name, size = 22 }: { name: keyof typeof PATHS | string; size?: number }) {

@@ -9,6 +9,7 @@ import { getSettings } from '../lib/db';
 import { cloudAvailable } from '../lib/cloud';
 import { APP_VERSION } from '../version';
 import { BackupSection } from './BackupSection';
+import { CsvSection } from './CsvSection';
 import { CloudSection } from './CloudSection';
 
 export function SettingsView() {
@@ -73,6 +74,8 @@ export function SettingsView() {
       {cloudAvailable && <CloudSection />}
 
       <BackupSection />
+
+      <CsvSection />
 
       <section class="section">
         <h3 class="section-title">Schritt-Ansicht</h3>
@@ -198,6 +201,9 @@ export function SettingsView() {
           <li>
             „Teileliste aus der Anleitung lesen“ untersucht die Seiten auf dem Gerät. Nur die kleinen Bilder einzelner Teile gehen – nach
             deiner Zustimmung – an den Bilderkennungsdienst Brickognize, nie Seiten oder die PDF.
+          </li>
+          <li>
+            „Teil per Foto suchen“ schickt nur das eine Foto – verkleinert und ohne Ortsdaten – nach deiner Zustimmung an Brickognize.
           </li>
           <li>
             Der Rebrickable-Schlüssel wird nur an rebrickable.com gesendet. Mit Online-Konto wird er wie deine Sets in deiner Datenbank

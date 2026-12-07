@@ -13,6 +13,7 @@ import { nf } from '../lib/util';
 import { isOwned, type AltModel, type BrickSet, type PartsList } from '../types';
 import { BuildFinder } from './BuildFinder';
 import { PartsBrowser } from './PartsBrowser';
+import { PhotoPartSearch } from './PhotoPartSearch';
 
 type Mode = 'steine' | 'ideen';
 
@@ -25,6 +26,7 @@ export function BricksView() {
   });
   const [mode, setMode] = useState<Mode>('steine');
   const [freeOnly, setFreeOnly] = useState(false);
+  const [search, setSearch] = useState<{ q: string; n: number } | undefined>(undefined);
   const [loading, setLoading] = useState<{
     done: number;
     total: number;
@@ -48,6 +50,7 @@ export function BricksView() {
     return new Set(current.filter((l) => FREE_STATUS.includes(setMap.get(l.setId)!.status)).map((l) => l.setId));
   }, [current, freeOnly, setMap]);
   const inv = useMemo(() => mergeInventory(current, chosenIds), [current, chosenIds]);
+  const fullInv = useMemo(() => (chosenIds ? mergeInventory(current) : inv), [current, chosenIds, inv]);
 
   if (!data) return <div class="loading">Lade Steine …</div>;
 
@@ -92,6 +95,15 @@ export function BricksView() {
       </header>
 
       <div class="bricks-body">
+        <PhotoPartSearch
+          lots={fullInv.lots}
+          sets={setMap}
+          onShow={(part) => {
+            setMode('steine');
+            setFreeOnly(false);
+            setSearch({ q: part, n: Date.now() });
+          }}
+        />
         {!data.hasKey && eligible.length > 0 && (
           <div class="info-box">
             <h3>Rebrickable-Schlüssel fehlt</h3>
@@ -168,7 +180,7 @@ export function BricksView() {
             </label>
             {freeOnly && !chosenIds?.size && <p class="muted">Kein Set mit Teileliste hat gerade den Status „Zerlegt“.</p>}
             {mode === 'steine' ? (
-              inv.lots.length > 0 && <PartsBrowser lots={inv.lots} sets={setMap} />
+              inv.lots.length > 0 && <PartsBrowser lots={inv.lots} sets={setMap} search={search} />
             ) : (
               <Ideas lists={current.filter((l) => !chosenIds || chosenIds.has(l.setId))} sets={setMap} freeOnly={freeOnly} />
             )}

@@ -2,12 +2,13 @@ import { useMemo, useState } from 'preact/hooks';
 import { NoppiTip, openHelp } from '../components/Help';
 import { BackupReminder } from './BackupSection';
 import { Noppi } from '../components/Noppi';
-import { Icon, Progress, ToyTitle } from '../components/ui';
+import { Icon, Progress, ToyTitle, toast } from '../components/ui';
 import type { Manufacturer } from '../data/manufacturers';
 import { pick, useCatalog } from '../lib/catalog';
 import { storePromise } from '../lib/db';
 import { useData, useFileUrl } from '../lib/hooks';
 import { navigate } from '../lib/router';
+import { renderShelfImage } from '../lib/shareImage';
 import { formatPrice, nf } from '../lib/util';
 import { STATUS_LABEL, flattenSteps, indexOfRef, isOwned, type BrickSet, type Instruction, type SetStatus } from '../types';
 
@@ -78,6 +79,7 @@ export function SetList() {
   const [q, setQ] = useState('');
   const [brand, setBrand] = useState<string | null>(null);
   const [status, setStatus] = useState<SetStatus | null>(null);
+  const [sharing, setSharing] = useState(false);
 
   const sets = data?.sets ?? [];
   const owned = sets.filter(isOwned);
@@ -107,6 +109,41 @@ export function SetList() {
     return [...by.entries()].sort((a, b) => b[1].length - a[1].length);
   }, [shown]);
   const wishes = shown.filter((s) => !isOwned(s));
+  const shareSets = filtering ? shown.filter(isOwned) : shelves.flatMap(([, list]) => list);
+
+  const shareShelf = async () => {
+    setSharing(true);
+    try {
+      const s = await storePromise;
+      const blob = await renderShelfImage({
+        sets: shareSets,
+        brand: (id) => pick(catalog, id),
+        getFile: async (id) => (await s.files.get(id))?.blob,
+        title: brand && !needle && !status ? `Meine ${pick(catalog, brand).name}-Sets` : 'Meine Sammlung',
+      });
+      const file = new File([blob], 'meine-sammlung.png', { type: 'image/png' });
+      if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: 'Meine Sammlung' });
+        } catch (e) {
+          if ((e as Error).name !== 'AbortError') throw e;
+        }
+      } else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(file);
+        a.download = file.name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        toast('Bild gespeichert (Ordner „Downloads“).');
+      }
+    } catch {
+      toast('Das Bild konnte nicht erstellt werden.');
+    } finally {
+      setSharing(false);
+    }
+  };
 
   const totalPieces = owned.reduce((n, s) => n + (s.pieces ?? 0), 0);
   const building = owned.filter((s) => s.status === 'im-bau').length;
@@ -279,6 +316,12 @@ export function SetList() {
                 </section>
               );
             })
+          )}
+          {shareSets.length > 0 && (
+            <button class="btn btn-ghost share-shelf" onClick={shareShelf} disabled={sharing}>
+              {sharing ? <span class="mini-spin" aria-hidden="true" /> : <Icon name="share" size={20} />}
+              {filtering ? 'Auswahl als Bild teilen' : 'Regal als Bild teilen'}
+            </button>
           )}
           {!filtering && wishes.length > 0 && (
             <section class="shelf shelf-wish" aria-label="Wunschzettel">
