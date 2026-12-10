@@ -27,7 +27,8 @@ function lazyView<P extends object>(load: () => Promise<FunctionComponent<P>>): 
   let View: FunctionComponent<P> | null = null;
   let pending: Promise<FunctionComponent<P>> | null = null;
   return function LazyView(props: P) {
-    const [, setLoaded] = useState(View);
+    // Zähler statt der Komponente selbst: useState würde eine Funktion als Startwert-Funktion aufrufen
+    const [, setLoaded] = useState(0);
     const [failed, setFailed] = useState(false);
     useEffect(() => {
       if (View) return;
@@ -36,7 +37,7 @@ function lazyView<P extends object>(load: () => Promise<FunctionComponent<P>>): 
       pending.then(
         (v) => {
           View = v;
-          if (alive) setLoaded(() => v);
+          if (alive) setLoaded((n) => n + 1);
         },
         () => {
           pending = null;

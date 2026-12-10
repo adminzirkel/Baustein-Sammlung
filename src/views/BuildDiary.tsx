@@ -2,6 +2,7 @@
 import { useState } from 'preact/hooks';
 import { Icon, Sheet, confirmDialog, toast } from '../components/ui';
 import { notifyChange, storePromise } from '../lib/db';
+import { restorePhoto } from '../lib/undo';
 import { useFileUrl } from '../lib/hooks';
 import { downscaleImage, formatDuration, uuid } from '../lib/util';
 import { isOwned, type BrickSet, type BuildPhoto, type Instruction } from '../types';
@@ -93,13 +94,15 @@ export function BuildDiary({ set, ins }: { set: BrickSet; ins: Instruction[] }) 
     if (!ok) return;
     const s = await storePromise;
     const cur = (await s.sets.get(set.id)) ?? set;
+    const index = (cur.photos ?? []).findIndex((x) => x.fileId === p.fileId);
     const next = (cur.photos ?? []).filter((x) => x.fileId !== p.fileId);
     await s.sets.put({ ...cur, photos: next.length ? next : undefined, updatedAt: Date.now() });
     notifyChange();
     // Set-Foto nicht mitlöschen, falls dieselbe Datei
-    if (cur.imageFileId !== p.fileId) await s.files.delete(p.fileId);
+    const file = cur.imageFileId !== p.fileId ? await s.files.get(p.fileId) : undefined;
+    if (file) await s.files.delete(p.fileId);
     setOpen(null);
-    toast(t('Foto gelöscht'));
+    toast(t('Foto gelöscht'), { label: t('Rückgängig'), run: () => restorePhoto(set.id, p, Math.max(0, index), file) });
   };
 
   const makeCover = async (p: BuildPhoto) => {

@@ -18,12 +18,11 @@ import {
   type LastBackup,
 } from '../lib/backup';
 import { notifyChange, storePromise } from '../lib/db';
-import { navigate } from '../lib/router';
+import { gotoSettings } from '../lib/settingsNav';
 import { formatBytes, nf } from '../lib/util';
 
 import { LOCALE, t } from '../i18n';
 
-const GOTO_KEY = 'bs-goto';
 const SNOOZE_KEY = 'bs-backup-snooze';
 const REMIND_DAYS = 30;
 const SNOOZE_DAYS = 14;
@@ -33,7 +32,7 @@ type Job = { label: string; done: number; total: number } | null;
 const dateTime = (at: number) =>
   new Date(at).toLocaleString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-function since(at: number): string {
+export function since(at: number): string {
   const days = Math.floor((Date.now() - at) / 864e5);
   if (days <= 0) return t('heute');
   if (days === 1) return t('gestern');
@@ -72,7 +71,6 @@ export function BackupSection() {
   const [space, setSpace] = useState<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const urlRef = useRef<string | null>(null);
-  const sectionRef = useRef<HTMLElement>(null);
 
   const refresh = async () => {
     const s = await storePromise;
@@ -82,15 +80,6 @@ export function BackupSection() {
 
   useEffect(() => {
     void refresh();
-    // Von der Erinnerung auf der Startseite hierher gesprungen
-    try {
-      if (sessionStorage.getItem(GOTO_KEY) === 'sicherung') {
-        sessionStorage.removeItem(GOTO_KEY);
-        setTimeout(() => sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
-      }
-    } catch {
-      /* kein sessionStorage */
-    }
     return () => {
       abortRef.current?.abort();
       if (urlRef.current) URL.revokeObjectURL(urlRef.current);
@@ -133,6 +122,7 @@ export function BackupSection() {
     urlRef.current = download(ready.blob, ready.fileName);
     await markBackupSaved(await storePromise, ready.info);
     setLast(ready.info);
+    notifyChange();
     toast(t('Sicherung gespeichert (Ordner „Downloads“).'));
   };
 
@@ -144,6 +134,7 @@ export function BackupSection() {
       await navigator.share({ files: [shareFile], title: ready.fileName });
       await markBackupSaved(await storePromise, ready.info);
       setLast(ready.info);
+      notifyChange();
     } catch (e) {
       if ((e as Error).name !== 'AbortError') toast(t('Teilen hat nicht geklappt – bitte „Speichern“ nutzen.'));
     }
@@ -203,7 +194,7 @@ export function BackupSection() {
     !preview.addFiles.length;
 
   return (
-    <section class="section backup" id="sicherung" ref={sectionRef}>
+    <section class="section backup" id="sicherung">
       <h3 class="section-title">{t('Sicherung')}</h3>
       <div class="help-entry">
         <Noppi pose="point" size={64} bob={false} />
@@ -431,14 +422,7 @@ export function BackupReminder() {
     }
     setShow(false);
   };
-  const go = () => {
-    try {
-      sessionStorage.setItem(GOTO_KEY, 'sicherung');
-    } catch {
-      /* egal */
-    }
-    navigate('/einstellungen');
-  };
+  const go = () => gotoSettings('sicherung');
   return (
     <div class="noppi-tip backup-reminder" role="note">
       <Noppi pose="think" size={56} bob={false} />

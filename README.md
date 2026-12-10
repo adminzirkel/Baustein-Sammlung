@@ -7,13 +7,28 @@ Schritt angezeigt, ohne durch die PDF zu scrollen.
 App: <https://adminzirkel.github.io/Baustein-Sammlung/> (im Browser öffnen, dann „Zum
 Startbildschirm hinzufügen“ bzw. „App installieren“).
 
-## Funktionen (Version 0.17)
+## Funktionen (Version 0.18)
 
 - **Deutsch und Englisch**: Die App richtet sich nach der Sprache des Geräts (Deutsch bei deutscher
   Systemsprache, sonst Englisch). Umschalten unter Einstellungen → „Sprache · Language“
   (Automatisch, Deutsch, English). Zahlen, Datumsangaben, CSV-Export (Englisch: Komma und
   Dezimalpunkt), Datenschutzerklärung und Impressum gibt es in beiden Sprachen; Meldungen der
   Server-Funktion übersetzt die App selbst.
+
+- **Aufgeräumte Einstellungen** (0.18): Gruppen zum Aufklappen (Online-Konto, Daten sichern,
+  Rebrickable-Schlüssel, Schritt-Ansicht, Hilfe, Hersteller, Datenschutz), jede mit einer Zeile zum
+  aktuellen Stand – z. B. „Letzte Sicherung: vor 3 Tagen“ (orange, wenn eine Sicherung fällig ist).
+  Hinweise wie „Jetzt sichern“ öffnen direkt die passende Gruppe. Auf breiten Bildschirmen zwei Spalten.
+
+- **Rückgängig** (0.18): Nach dem Löschen eines Sets, einer Anleitung oder eines Tagebuch-Fotos
+  steht einige Sekunden „Rückgängig“ im Hinweis unten. Zurück kommt alles, was mitgelöscht wurde
+  (PDFs, Fotos, Fortschritt, Teileliste); mit Online-Konto auch auf den anderen Geräten.
+
+- **Sortieren** (0.18): Neben der Suche auf der Startseite – zuletzt bearbeitet, Name, Setnummer,
+  Kaufdatum, Teilezahl oder Erscheinungsjahr. Die Wahl bleibt gespeichert.
+
+- **Tablet und PC** (0.18): Auf der Set-Seite stehen Bild und Angaben nebeneinander; die Regale
+  zeigen so viele Schachteln, wie in eine Reihe passen.
 
 - **Schneller Start** (0.17.1): Der PDF-Leser wird erst geladen, wenn eine Anleitung geöffnet,
   korrigiert oder nach Teilen durchsucht wird – das Startpaket der App ist dadurch nur noch halb

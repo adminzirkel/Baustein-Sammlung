@@ -49,6 +49,7 @@ const PATHS: Record<string, string> = {
   heart: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
   pin: 'M12 21s-6-5.5-6-11a6 6 0 1 1 12 0c0 5.5-6 11-6 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
   chart: 'M4 20h16M7 16v-5M12 16V6M17 16v-8',
+  sort: 'M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4',
   tag: 'M3 12V4h8l10 10-8 8L3 12zM7.5 7.5h.01',
   cart: 'M3 4h2l2.4 11h10.2L20 8H6.2M10 20h.01M17 20h.01',
   share: 'M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',
@@ -113,7 +114,15 @@ interface DialogState {
   resolve: (ok: boolean) => void;
 }
 let showDialog: ((d: DialogState) => void) | null = null;
-let showToast: ((t: string) => void) | null = null;
+export interface ToastAction {
+  label: string;
+  run: () => void | Promise<void>;
+}
+interface ToastState {
+  text: string;
+  action?: ToastAction;
+}
+let showToast: ((t: ToastState) => void) | null = null;
 
 export function confirmDialog(opts: { title: string; text?: string; confirm?: string; danger?: boolean }): Promise<boolean> {
   return new Promise((resolve) => {
@@ -122,20 +131,21 @@ export function confirmDialog(opts: { title: string; text?: string; confirm?: st
   });
 }
 
-export function toast(text: string) {
-  showToast?.(text);
+/** Kurzer Hinweis unten; mit `action` (z. B. „Rückgängig“) bleibt er länger stehen. */
+export function toast(text: string, action?: ToastAction) {
+  showToast?.({ text, action });
 }
 
 export function Overlays() {
   const [dialog, setDialog] = useState<DialogState | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, setMsg] = useState<ToastState | null>(null);
   useEffect(() => {
     showDialog = setDialog;
     let timer: number | undefined;
     showToast = (t) => {
       setMsg(t);
       clearTimeout(timer);
-      timer = window.setTimeout(() => setMsg(null), 3200);
+      timer = window.setTimeout(() => setMsg(null), t.action ? 8000 : 3200);
     };
     return () => {
       showDialog = null;
@@ -163,8 +173,20 @@ export function Overlays() {
         </div>
       )}
       {msg && (
-        <div class="toast" role="status">
-          {msg}
+        <div class={'toast' + (msg.action ? ' toast-action' : '')} role="status">
+          <span>{msg.text}</span>
+          {msg.action && (
+            <button
+              class="toast-btn"
+              onClick={() => {
+                const run = msg.action!.run;
+                setMsg(null);
+                void run();
+              }}
+            >
+              {msg.action.label}
+            </button>
+          )}
         </div>
       )}
     </>

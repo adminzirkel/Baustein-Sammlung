@@ -283,12 +283,12 @@ function timeAgo(at?: number) {
   return new Date(at).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' });
 }
 
-export function CloudSection() {
+export function CloudSection({ bare }: { bare?: boolean } = {}) {
   const c = useCloud();
 
   return (
     <section class="section">
-      <h3 class="section-title">{t('Online-Konto (Handy und PC)')}</h3>
+      {!bare && <h3 class="section-title">{t('Online-Konto (Handy und PC)')}</h3>}
       {c.phase === 'aus' && <p class="muted">{t('In dieser Vorschau nicht verfügbar.')}</p>}
       {c.phase === 'laden' && <p class="muted">{t('Verbinde …')}</p>}
       {c.notice && <div class="info-box">{c.notice}</div>}

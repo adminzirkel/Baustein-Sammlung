@@ -965,6 +965,27 @@ textarea {
   z-index: 60;
   box-shadow: var(--shadow);
 }
+.toast-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  padding: 6px 6px 6px 18px;
+}
+.toast-btn {
+  flex: none;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: light-dark(#ffd54a, #8a5a00);
+  font: 700 15px var(--font-fun);
+  cursor: pointer;
+}
+.toast-btn:active {
+  background: rgb(127 127 127 / 0.2);
+}
 
 /* --- Schritt-Ansicht --- */
 .viewer {
@@ -4322,4 +4343,197 @@ label.btn.disabled {
 .rb-guide-link {
   justify-self: start;
   margin-bottom: 10px;
+}
+
+/* Einstellungen: aufklappbare Gruppen mit Statuszeile */
+.sgroups {
+  display: grid;
+  gap: 12px;
+  padding: 4px 16px 8px;
+}
+.sgroup {
+  display: block;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: inset 0 -3px 0 var(--line);
+  color: inherit;
+  text-decoration: none;
+}
+.sgroup > summary,
+.sgroup-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 12px 12px 14px;
+  list-style: none;
+  cursor: pointer;
+  border-radius: 14px;
+  -webkit-tap-highlight-color: transparent;
+}
+.sgroup > summary::-webkit-details-marker {
+  display: none;
+}
+.sgroup > summary:focus-visible,
+.sgroup-link:focus-visible {
+  outline: 3px solid var(--g);
+  outline-offset: 2px;
+}
+.sgroup > summary:active,
+.sgroup-link:active {
+  background: var(--surface-2);
+}
+.sgroup-ic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--g);
+  color: #fff;
+  box-shadow: var(--edge-sm);
+}
+.sgroup-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.sgroup-text strong {
+  font: 600 17px/1.25 var(--font-fun);
+}
+.sgroup-text small {
+  font-size: 13.5px;
+  line-height: 1.3;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.sgroup-text .sgroup-warn {
+  color: light-dark(#a23a00, #ffb46b);
+  font-weight: 600;
+}
+.sgroup-chev {
+  flex: none;
+  display: grid;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+.sgroup[open] > summary .sgroup-chev {
+  transform: rotate(90deg);
+}
+.sgroup[open] > summary {
+  border-bottom: 1px solid var(--line);
+  border-radius: 14px 14px 0 0;
+}
+.sgroup-body {
+  padding: 12px 14px 14px;
+  display: grid;
+  gap: 12px;
+}
+.sgroup-body > .section {
+  padding: 4px 0 8px;
+}
+.sgroup-body > .section + .section {
+  padding-top: 14px;
+}
+.sgroup-body .help-entry {
+  margin: 0;
+}
+.settings-foot {
+  padding: 8px 16px 0;
+}
+.settings-foot .legal-links {
+  margin: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sgroup-chev {
+    transition: none;
+  }
+}
+
+/* Suche und Sortierung auf der Startseite */
+.search-row {
+  display: flex;
+  gap: 8px;
+  margin: 4px 16px 8px;
+}
+.search-row .searchbar {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.sort-pick {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+  box-shadow: inset 0 -3px 0 var(--line);
+  color: var(--ink);
+  font: 600 14px var(--font-fun);
+  cursor: pointer;
+}
+.sort-pick select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+.sort-pick:focus-within {
+  outline: 3px solid var(--brick-blue);
+  outline-offset: 2px;
+}
+.sort-on {
+  border-color: color-mix(in srgb, var(--brick-blue) 55%, var(--line));
+  color: light-dark(var(--brick-blue), #8cb1e0);
+}
+@media (max-width: 359px) {
+  .sort-label {
+    display: none;
+  }
+}
+
+/* Breite Bildschirme (Tablet quer, PC) */
+.detail-top + .section {
+  border-top: 1px solid var(--line);
+}
+@media (min-width: 900px) {
+  /* Set-Seite: Bild links, Angaben rechts */
+  .detail-top {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: start;
+    gap: 8px;
+    padding-top: 4px;
+  }
+  .detail-top .detail-hero {
+    margin-right: 0;
+  }
+  .detail-top .detail-hero,
+  .detail-top .detail-hero img {
+    max-height: 60vh;
+  }
+  .detail-top .detail-hero-empty {
+    height: 260px;
+  }
+  /* Einstellungen: Gruppen in zwei Spalten */
+  .sgroups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+@media (min-width: 900px) {
+  .detail-top .segmented-scroll {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
 }

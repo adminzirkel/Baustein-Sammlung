@@ -3,6 +3,7 @@
 declare const process: { exit(code: number): never };
 import { deleteSetDeep, getSettings, memoryStore, saveSettings, storePromise, type Store } from '../src/lib/db';
 import { pendingCount, syncOnce, type Remote, type RemoteRow } from '../src/lib/sync';
+import { deleteInstructionWithUndo, deleteSetWithUndo, restoreInstruction, restorePhoto, restoreSet } from '../src/lib/undo';
 import type { BrickSet, Instruction } from '../src/types';
 
 let failures = 0;
@@ -354,6 +355,78 @@ async function main() {
   check(server.photos.has('user-1/foto-7') && (await pendingCount(A)) === 0, 'mit Plus wird alles Wartende nachgeholt');
   await syncOnce(B, rB);
   check((await B.sets.get('set-7'))?.name === 'Neu ohne Plus', 'und kommt auf dem anderen Gerät an');
+
+  console.log('17. Rückgängig nach dem Löschen');
+  await A.files.put({ id: 'foto-u', name: 'f.jpg', type: 'image/jpeg', size: 1, blob: jpg(7), createdAt: tick() });
+  await A.files.put({ id: 'bau-u1', name: 'b.jpg', type: 'image/jpeg', size: 1, blob: jpg(8), createdAt: tick() });
+  await A.files.put({ id: 'bau-u2', name: 'b.jpg', type: 'image/jpeg', size: 1, blob: jpg(9), createdAt: tick() });
+  await A.files.put({ id: 'pdf-u', name: 'u.pdf', type: 'application/pdf', size: 3, blob: new Blob(['pdf']), createdAt: tick() });
+  await A.sets.put(
+    makeSet('set-u', 'Rückgängig', {
+      imageFileId: 'foto-u',
+      photos: [
+        { fileId: 'bau-u1', at: 1 },
+        { fileId: 'bau-u2', at: 2 },
+      ],
+    }),
+  );
+  await A.instructions.put(makeInstruction('ins-u', 'set-u', 'pdf-u'));
+  await A.instructions.put({ ...makeInstruction('ins-u', 'set-u', 'pdf-u'), progress: { page: 1, idx: 0 } });
+  await syncOnce(A, rA);
+  await syncOnce(B, rB);
+  check(!!(await B.sets.get('set-u')), 'Set auf B angekommen');
+  // a) gelöscht und sofort zurückgeholt, noch vor dem Abgleich
+  let snap = await deleteSetWithUndo('set-u');
+  check(!(await A.sets.get('set-u')) && !(await A.files.get('pdf-u')) && !(await A.files.get('bau-u1')), 'gelöscht samt Dateien');
+  await restoreSet(snap!);
+  check(
+    !!(await A.sets.get('set-u')) && !!(await A.files.get('pdf-u')) && !!(await A.files.get('foto-u')) && !!(await A.files.get('bau-u2')),
+    'Set, PDF und Fotos zurück',
+  );
+  check((await A.instructions.get('ins-u'))?.progress.page === 1, 'Anleitung samt Fortschritt zurück');
+  await syncOnce(A, rA);
+  check(server.rows.get('set:set-u')?.deleted === false && server.photos.has('user-1/foto-u'), 'online nichts gelöscht');
+  await syncOnce(B, rB);
+  check(!!(await B.sets.get('set-u')) && !!(await B.files.get('bau-u1')), 'B behält das Set');
+  // b) Löschung schon abgeglichen, dann zurückgeholt
+  snap = await deleteSetWithUndo('set-u');
+  await syncOnce(A, rA);
+  await syncOnce(B, rB);
+  check(!(await B.sets.get('set-u')) && !server.photos.has('user-1/foto-u'), 'Löschung online und auf B angekommen');
+  await restoreSet(snap!);
+  await syncOnce(A, rA);
+  check(
+    server.rows.get('set:set-u')?.deleted === false && server.rows.get('instruction:ins-u')?.deleted === false,
+    'Set und Anleitung online wieder da',
+  );
+  check(server.photos.has('user-1/foto-u') && server.photos.has('user-1/bau-u1'), 'Fotos wieder hochgeladen');
+  await syncOnce(B, rB);
+  check(
+    !!(await B.sets.get('set-u')) && !!(await B.instructions.get('ins-u')) && !!(await B.files.get('foto-u')),
+    'auf B wieder da, mit Foto',
+  );
+  // c) einzelne Anleitung
+  const isnap = await deleteInstructionWithUndo('ins-u');
+  await syncOnce(A, rA);
+  await syncOnce(B, rB);
+  check(!(await B.instructions.get('ins-u')), 'Anleitung auf B gelöscht');
+  await restoreInstruction(isnap!);
+  check(!!(await A.files.get('pdf-u')), 'PDF der Anleitung zurück');
+  await syncOnce(A, rA);
+  await syncOnce(B, rB);
+  check(!!(await B.instructions.get('ins-u')), 'Anleitung auf B wieder da');
+  // d) Foto aus dem Bau-Tagebuch (so wie die Tagebuch-Ansicht löscht)
+  const su = (await A.sets.get('set-u'))!;
+  const bau1 = (await A.files.get('bau-u1'))!;
+  await A.sets.put({ ...su, photos: su.photos!.filter((p) => p.fileId !== 'bau-u1'), updatedAt: tick() });
+  await A.files.delete('bau-u1');
+  await syncOnce(A, rA);
+  check(!server.photos.has('user-1/bau-u1'), 'Tagebuch-Foto online gelöscht');
+  await restorePhoto('set-u', { fileId: 'bau-u1', at: 1 }, 0, bau1);
+  check((await A.sets.get('set-u'))?.photos?.map((p) => p.fileId).join() === 'bau-u1,bau-u2', 'Foto an alter Stelle zurück');
+  await syncOnce(A, rA);
+  await syncOnce(B, rB);
+  check(server.photos.has('user-1/bau-u1') && !!(await B.files.get('bau-u1')), 'Foto online und auf B wieder da');
 
   console.log(failures ? `\n${failures} Fehler` : '\nAlle Tests bestanden');
   if (failures) process.exit(1);

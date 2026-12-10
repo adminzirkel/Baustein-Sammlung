@@ -9,7 +9,8 @@ import { SetPartsSection } from './SetParts';
 import { MissingSection } from './SetMissing';
 import { BuildDiary } from './BuildDiary';
 import { pick, useCatalog } from '../lib/catalog';
-import { deleteInstruction, deleteSetDeep, notifyChange, storePromise } from '../lib/db';
+import { notifyChange, storePromise } from '../lib/db';
+import { deleteInstructionWithUndo, deleteSetWithUndo, restoreInstruction, restoreSet } from '../lib/undo';
 import { useData, useFileUrl } from '../lib/hooks';
 import { back, navigate } from '../lib/router';
 import { decimalText, formatBytes, formatPrice, nf, today } from '../lib/util';
@@ -73,9 +74,21 @@ export function SetDetail({ id }: { id: string }) {
       danger: true,
     });
     if (!ok) return;
-    await deleteSetDeep(set.id);
-    toast(t('Set gelöscht'));
+    const snap = await deleteSetWithUndo(set.id);
     navigate('/', true);
+    toast(
+      t('„{0}“ gelöscht', [set.name]),
+      snap
+        ? {
+            label: t('Rückgängig'),
+            run: async () => {
+              await restoreSet(snap);
+              toast(t('Set wiederhergestellt'));
+              navigate(`/set/${snap.set.id}`);
+            },
+          }
+        : undefined,
+    );
   };
 
   const restartIns = async (i: Instruction) => {
@@ -99,7 +112,9 @@ export function SetDetail({ id }: { id: string }) {
       confirm: t('Löschen'),
       danger: true,
     });
-    if (ok) await deleteInstruction(insId);
+    if (!ok) return;
+    const snap = await deleteInstructionWithUndo(insId);
+    toast(t('Anleitung gelöscht'), snap ? { label: t('Rückgängig'), run: () => restoreInstruction(snap) } : undefined);
   };
 
   const attachPdf = async (i: Instruction, file: File) => {
@@ -159,100 +174,102 @@ export function SetDetail({ id }: { id: string }) {
           </button>
         }
       />
-      <div class="detail-hero">
-        {img && !imgFailed ? (
-          <img src={img} alt={set.name} referrerpolicy="no-referrer" onError={() => setImgFailed(true)} />
-        ) : (
-          <div class="detail-hero-empty">
-            <BrandBadge m={m} large />
-          </div>
-        )}
-      </div>
+      <div class="detail-top">
+        <div class="detail-hero">
+          {img && !imgFailed ? (
+            <img src={img} alt={set.name} referrerpolicy="no-referrer" onError={() => setImgFailed(true)} />
+          ) : (
+            <div class="detail-hero-empty">
+              <BrandBadge m={m} large />
+            </div>
+          )}
+        </div>
 
-      <section class="section">
-        <div class="card-meta">
-          <BrandBadge m={m} />
-          <span>{m.name}</span>
-          {set.setNumber && <span class="muted">· {set.setNumber}</span>}
-        </div>
-        <h2 class="detail-title">{set.name}</h2>
-        {set.setNumber && (set.pieces == null || (!set.imageUrl && !set.imageFileId)) && (
-          <button
-            class="btn btn-secondary btn-small fill-btn"
-            onClick={() => {
-              requestInfoLookup(set.id);
-              navigate(`/set/${set.id}/bearbeiten`);
-            }}
-          >
-            <Icon name="search" size={18} /> {t('Fehlende Daten ergänzen')}
-          </button>
-        )}
-        <dl class="facts">
-          {set.pieces != null && (
-            <div>
-              <dt>{t('Teile')}</dt>
-              <dd>{nf.format(set.pieces)}</dd>
-            </div>
-          )}
-          {set.year != null && (
-            <div>
-              <dt>{t('Jahr')}</dt>
-              <dd>{set.year}</dd>
-            </div>
-          )}
-          {set.theme && (
-            <div>
-              <dt>{t('Serie')}</dt>
-              <dd>{set.theme}</dd>
-            </div>
-          )}
-          <div>
-            <dt>{t('Steingröße')}</dt>
-            <dd>{set.scale === 'gross' ? t('Groß (Duplo)') : t('Normal')}</dd>
+        <section class="section">
+          <div class="card-meta">
+            <BrandBadge m={m} />
+            <span>{m.name}</span>
+            {set.setNumber && <span class="muted">· {set.setNumber}</span>}
           </div>
-          {set.price != null && (
-            <div>
-              <dt>{t('Preis')}</dt>
-              <dd>{formatPrice(set.price)}</dd>
-            </div>
-          )}
-          {set.purchaseDate && !wish && (
-            <div>
-              <dt>{t('Gekauft')}</dt>
-              <dd>{new Date(set.purchaseDate + 'T12:00:00').toLocaleDateString(LOCALE)}</dd>
-            </div>
-          )}
-          {set.location && !wish && (
-            <div>
-              <dt>{t('Aufbewahrt')}</dt>
-              <dd>{set.location}</dd>
-            </div>
-          )}
-        </dl>
-        {wish && (
-          <div class="wish-box">
-            <p>
-              <Icon name="heart" size={20} /> <strong>{t('Auf deiner Wunschliste')}</strong>
-              {set.wishPrice != null && <span class="muted"> {t('· bis {0}', [formatPrice(set.wishPrice)])}</span>}
-            </p>
-            <div class="btn-row">
-              <button class="btn btn-primary" onClick={openBuy}>
-                <Icon name="cart" /> {t('Gekauft!')}
-              </button>
-              <button class="btn btn-secondary" onClick={() => setPriceOpen(true)}>
-                <Icon name="tag" /> {t('Preise vergleichen')}
-              </button>
-            </div>
-          </div>
-        )}
-        <div class="segmented segmented-scroll" role="group" aria-label={t('Zustand')}>
-          {(Object.keys(STATUS_LABEL) as SetStatus[]).map((st) => (
-            <button class={set.status === st ? 'on' : ''} onClick={() => setStatus(st)}>
-              {STATUS_LABEL[st]}
+          <h2 class="detail-title">{set.name}</h2>
+          {set.setNumber && (set.pieces == null || (!set.imageUrl && !set.imageFileId)) && (
+            <button
+              class="btn btn-secondary btn-small fill-btn"
+              onClick={() => {
+                requestInfoLookup(set.id);
+                navigate(`/set/${set.id}/bearbeiten`);
+              }}
+            >
+              <Icon name="search" size={18} /> {t('Fehlende Daten ergänzen')}
             </button>
-          ))}
-        </div>
-      </section>
+          )}
+          <dl class="facts">
+            {set.pieces != null && (
+              <div>
+                <dt>{t('Teile')}</dt>
+                <dd>{nf.format(set.pieces)}</dd>
+              </div>
+            )}
+            {set.year != null && (
+              <div>
+                <dt>{t('Jahr')}</dt>
+                <dd>{set.year}</dd>
+              </div>
+            )}
+            {set.theme && (
+              <div>
+                <dt>{t('Serie')}</dt>
+                <dd>{set.theme}</dd>
+              </div>
+            )}
+            <div>
+              <dt>{t('Steingröße')}</dt>
+              <dd>{set.scale === 'gross' ? t('Groß (Duplo)') : t('Normal')}</dd>
+            </div>
+            {set.price != null && (
+              <div>
+                <dt>{t('Preis')}</dt>
+                <dd>{formatPrice(set.price)}</dd>
+              </div>
+            )}
+            {set.purchaseDate && !wish && (
+              <div>
+                <dt>{t('Gekauft')}</dt>
+                <dd>{new Date(set.purchaseDate + 'T12:00:00').toLocaleDateString(LOCALE)}</dd>
+              </div>
+            )}
+            {set.location && !wish && (
+              <div>
+                <dt>{t('Aufbewahrt')}</dt>
+                <dd>{set.location}</dd>
+              </div>
+            )}
+          </dl>
+          {wish && (
+            <div class="wish-box">
+              <p>
+                <Icon name="heart" size={20} /> <strong>{t('Auf deiner Wunschliste')}</strong>
+                {set.wishPrice != null && <span class="muted"> {t('· bis {0}', [formatPrice(set.wishPrice)])}</span>}
+              </p>
+              <div class="btn-row">
+                <button class="btn btn-primary" onClick={openBuy}>
+                  <Icon name="cart" /> {t('Gekauft!')}
+                </button>
+                <button class="btn btn-secondary" onClick={() => setPriceOpen(true)}>
+                  <Icon name="tag" /> {t('Preise vergleichen')}
+                </button>
+              </div>
+            </div>
+          )}
+          <div class="segmented segmented-scroll" role="group" aria-label={t('Zustand')}>
+            {(Object.keys(STATUS_LABEL) as SetStatus[]).map((st) => (
+              <button class={set.status === st ? 'on' : ''} onClick={() => setStatus(st)}>
+                {STATUS_LABEL[st]}
+              </button>
+            ))}
+          </div>
+        </section>
+      </div>
 
       <section class="section">
         <h3 class="section-title">{t('Bauanleitungen')}</h3>

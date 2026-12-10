@@ -1,4 +1,4 @@
-import { navigate } from '../lib/router';
+import { gotoSettings } from '../lib/settingsNav';
 import { useMovedTo } from '../lib/site';
 
 import { t } from '../i18n';
@@ -19,7 +19,7 @@ export function MovedBanner() {
         <li>{t('Dort unter Einstellungen → Sicherung die Datei einlesen.')}</li>
       </ol>
       <div class="btn-row">
-        <button class="btn btn-secondary" onClick={() => navigate('/einstellungen')}>
+        <button class="btn btn-secondary" onClick={() => gotoSettings('sicherung')}>
           {t('Sicherung erstellen')}
         </button>
         <a class="btn btn-primary" href={target} target="_blank" rel="noopener">

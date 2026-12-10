@@ -13,7 +13,7 @@ import { renderShelfImage } from '../lib/shareImage';
 import { formatPrice, nf } from '../lib/util';
 import { STATUS_LABEL, flattenSteps, indexOfRef, isOwned, type BrickSet, type Instruction, type SetStatus } from '../types';
 
-import { t } from '../i18n';
+import { LOCALE, t } from '../i18n';
 
 /** Kurze Texte für das Preisschild an der Schachtel. */
 const TAG_LABEL: Record<SetStatus, string> = { ...STATUS_LABEL, ovp: t('OVP'), wunsch: t('Wunsch') };
@@ -73,6 +73,32 @@ function SetBox({ s, m, ins, i }: { s: BrickSet; m: Manufacturer; ins: Instructi
   );
 }
 
+const SORT_KEY = 'bs-sort';
+type SortKey = 'zuletzt' | 'name' | 'nummer' | 'kauf' | 'teile' | 'jahr';
+const collator = new Intl.Collator(LOCALE, { numeric: true, sensitivity: 'base' });
+/** Fehlende Werte immer ans Ende */
+const desc = (a: number | undefined, b: number | undefined) => (b ?? -Infinity) - (a ?? -Infinity);
+const SORTS: Record<SortKey, { label: string; short: string; compare: (a: BrickSet, b: BrickSet) => number }> = {
+  zuletzt: { label: t('Zuletzt bearbeitet'), short: t('Zuletzt'), compare: (a, b) => b.updatedAt - a.updatedAt },
+  name: { label: t('Name (A–Z)'), short: t('Name'), compare: (a, b) => collator.compare(a.name, b.name) },
+  nummer: { label: t('Setnummer'), short: t('Nummer'), compare: (a, b) => collator.compare(a.setNumber, b.setNumber) },
+  kauf: {
+    label: t('Kaufdatum (neueste zuerst)'),
+    short: t('Gekauft'),
+    compare: (a, b) => (b.purchaseDate ?? '').localeCompare(a.purchaseDate ?? '') || b.createdAt - a.createdAt,
+  },
+  teile: { label: t('Teilezahl (meiste zuerst)'), short: t('Teile'), compare: (a, b) => desc(a.pieces, b.pieces) },
+  jahr: { label: t('Erscheinungsjahr (neueste zuerst)'), short: t('Jahr'), compare: (a, b) => desc(a.year, b.year) },
+};
+function readSort(): SortKey {
+  try {
+    const v = localStorage.getItem(SORT_KEY) as SortKey | null;
+    return v && v in SORTS ? v : 'zuletzt';
+  } catch {
+    return 'zuletzt';
+  }
+}
+
 export function SetList() {
   const catalog = useCatalog();
   const data = useData(async () => {
@@ -83,6 +109,15 @@ export function SetList() {
   const [brand, setBrand] = useState<string | null>(null);
   const [status, setStatus] = useState<SetStatus | null>(null);
   const [sharing, setSharing] = useState(false);
+  const [sort, setSortState] = useState<SortKey>(readSort);
+  const setSort = (k: SortKey) => {
+    setSortState(k);
+    try {
+      localStorage.setItem(SORT_KEY, k);
+    } catch {
+      /* egal */
+    }
+  };
 
   const sets = data?.sets ?? [];
   const owned = sets.filter(isOwned);
@@ -103,7 +138,7 @@ export function SetList() {
       const m = pick(catalog, s.manufacturerId);
       return [s.name, s.setNumber, s.theme ?? '', s.location ?? '', m.name].some((t) => t.toLowerCase().includes(needle));
     })
-    .sort((a, b) => b.updatedAt - a.updatedAt);
+    .sort(SORTS[sort].compare);
 
   // ein Regal pro Hersteller, das größte zuerst; die Wunschliste bekommt ein eigenes Regal
   const shelves = useMemo(() => {
@@ -242,15 +277,26 @@ export function SetList() {
         </div>
       ) : (
         <>
-          <div class="searchbar">
-            <Icon name="search" />
-            <input
-              type="search"
-              placeholder={t('Name, Nummer, Hersteller …')}
-              value={q}
-              onInput={(e) => setQ((e.target as HTMLInputElement).value)}
-              aria-label={t('Sammlung durchsuchen')}
-            />
+          <div class="search-row">
+            <div class="searchbar">
+              <Icon name="search" />
+              <input
+                type="search"
+                placeholder={t('Name oder Nummer …')}
+                value={q}
+                onInput={(e) => setQ((e.target as HTMLInputElement).value)}
+                aria-label={t('Sammlung durchsuchen')}
+              />
+            </div>
+            <label class={'sort-pick' + (sort !== 'zuletzt' ? ' sort-on' : '')}>
+              <Icon name="sort" size={20} />
+              <span class="sort-label">{SORTS[sort].short}</span>
+              <select value={sort} onChange={(e) => setSort((e.target as HTMLSelectElement).value as SortKey)} aria-label={t('Sortieren')}>
+                {(Object.keys(SORTS) as SortKey[]).map((k) => (
+                  <option value={k}>{SORTS[k].label}</option>
+                ))}
+              </select>
+            </label>
           </div>
           <div class="chips" role="group" aria-label={t('Filter')}>
             {usedBrands.length > 1 &&
@@ -282,7 +328,11 @@ export function SetList() {
 
           {shelves.length > 1 && !filtering && (
             <NoppiTip id="regale">
-              {t('Jeder Hersteller hat sein eigenes Regal. Wische zur Seite für mehr Sets – mit „Alle“ siehst du nur diesen Hersteller.')}
+              {matchMedia('(min-width: 700px)').matches
+                ? t('Jeder Hersteller hat sein eigenes Regal. Mit „Alle“ siehst du nur diesen Hersteller.')
+                : t(
+                    'Jeder Hersteller hat sein eigenes Regal. Wische zur Seite für mehr Sets – mit „Alle“ siehst du nur diesen Hersteller.',
+                  )}
             </NoppiTip>
           )}
 
