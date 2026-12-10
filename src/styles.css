@@ -2322,8 +2322,8 @@ body {
 }
 .noppi-btn-bubble {
   position: absolute;
-  top: -12px;
-  right: 56px;
+  top: -34px;
+  right: 2px;
   padding: 2px 9px 4px;
   border-radius: 10px;
   background: var(--brick-yellow);
@@ -4536,4 +4536,155 @@ label.btn.disabled {
     flex-wrap: wrap;
     overflow: visible;
   }
+}
+
+/* Gezeichneter Stein, wenn ein Set kein Bild hat */
+.brick-art {
+  stroke: color-mix(in srgb, var(--brand, var(--brick-red)) 55%, #000);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+.brick-art .ba-t {
+  fill: color-mix(in srgb, var(--brand, var(--brick-red)) 68%, #fff);
+}
+.brick-art .ba-l {
+  fill: var(--brand, var(--brick-red));
+}
+.brick-art .ba-r {
+  fill: color-mix(in srgb, var(--brand, var(--brick-red)) 70%, #000);
+}
+.card-img-empty,
+.detail-hero-empty {
+  background: color-mix(in srgb, var(--brand, var(--brick-red)) 9%, var(--surface));
+}
+/* große Schrittzahl im Knopf „Weiterbauen“ (nur im Design „Klar“) */
+.resume-num {
+  display: none;
+}
+
+/* Einstellungen: Aussehen wählen */
+.look-pick {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.look-opt {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 6px 6px 10px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.look-opt.on {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.look-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 4px 0;
+  font-weight: 700;
+  font-size: 15px;
+}
+.look-hint {
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+/* Vorschaubilder: feste Farben, damit jedes Bild sein eigenes Design zeigt */
+.look-thumb {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 14px 1fr;
+  gap: 5px;
+  height: 74px;
+  padding: 8px;
+  border-radius: 9px;
+  overflow: hidden;
+}
+.look-thumb i {
+  display: block;
+  border-radius: 4px;
+}
+.look-thumb .lt-a {
+  grid-column: span 2;
+}
+.look-klar {
+  background: #dfe9f5;
+}
+.look-klar .lt-a {
+  background: #14263d;
+  box-shadow: inset 18px 0 0 #ffcd00;
+}
+.look-klar .lt-b,
+.look-klar .lt-c {
+  background: #fff linear-gradient(#eef3fa, #eef3fa) 0 0 / 100% 55% no-repeat;
+  border: 1px solid #b7c7da;
+}
+.look-bunt {
+  background: #eef4fb;
+}
+.look-bunt .lt-a {
+  background: #ffc400;
+  border-radius: 6px;
+  box-shadow: 0 2px 0 #d9a400;
+}
+.look-bunt .lt-b,
+.look-bunt .lt-c {
+  position: relative;
+  margin-top: 3px;
+  border-radius: 6px;
+  background: #fff linear-gradient(var(--c), var(--c)) 0 0 / 100% 55% no-repeat;
+  box-shadow: 0 2px 0 #d3deec;
+}
+.look-bunt .lt-b {
+  --c: #e1251b;
+}
+.look-bunt .lt-c {
+  --c: #1565d8;
+}
+.look-bunt .lt-b::before,
+.look-bunt .lt-c::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 18%;
+  right: 18%;
+  height: 5px;
+  background: linear-gradient(90deg, var(--c) 0 30%, transparent 30% 70%, var(--c) 70%);
+  border-radius: 2px 2px 0 0;
+}
+.look-laden {
+  background: #f6f3ec;
+  padding-top: 0;
+}
+.look-laden .lt-a {
+  margin: 0 -8px;
+  height: 16px;
+  border-radius: 0;
+  background: repeating-linear-gradient(90deg, #d0182f 0 12px, #fff8ec 12px 24px);
+}
+.look-laden .lt-b,
+.look-laden .lt-c {
+  border-radius: 4px;
+  background: var(--c);
+  box-shadow: 0 5px 0 -1px #cf9354;
+  transform: rotate(-3deg);
+  margin-bottom: 5px;
+}
+.look-laden .lt-b {
+  --c: #d0182f;
+}
+.look-laden .lt-c {
+  --c: #1a62c2;
+  transform: rotate(2.5deg);
 }

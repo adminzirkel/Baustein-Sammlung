@@ -3,7 +3,7 @@ import { MovedBanner } from '../components/MovedBanner';
 import { NoppiTip, openHelp } from '../components/Help';
 import { BackupReminder } from './BackupSection';
 import { Noppi } from '../components/Noppi';
-import { Icon, Progress, ToyTitle, toast } from '../components/ui';
+import { BrickArt, Icon, Progress, ToyTitle, toast } from '../components/ui';
 import type { Manufacturer } from '../data/manufacturers';
 import { pick, useCatalog } from '../lib/catalog';
 import { storePromise } from '../lib/db';
@@ -20,19 +20,14 @@ const TAG_LABEL: Record<SetStatus, string> = { ...STATUS_LABEL, ovp: t('OVP'), w
 /** Leichte, abwechselnde Schräglage der Schachteln (in Grad). */
 const TILTS = [-1.6, 1.1, -0.6, 1.5, -1.1, 0.7];
 
-function SetImage({ set }: { set: BrickSet }) {
+function SetImage({ set, color }: { set: BrickSet; color: string }) {
   const own = useFileUrl(set.imageFileId);
   const src = own ?? set.imageUrl;
   const [failed, setFailed] = useState(false);
   if (!src || failed) {
     return (
       <div class="card-img card-img-empty" aria-hidden="true">
-        <svg viewBox="0 0 64 40" width="64" height="40">
-          <rect x="4" y="14" width="56" height="22" rx="3" fill="currentColor" opacity=".18" />
-          {[14, 28, 42].map((x) => (
-            <rect x={x - 5} y="6" width="14" height="9" rx="2" fill="currentColor" opacity=".18" />
-          ))}
-        </svg>
+        <BrickArt color={color} />
       </div>
     );
   }
@@ -52,7 +47,7 @@ function SetBox({ s, m, ins, i }: { s: BrickSet; m: Manufacturer; ins: Instructi
           {s.setNumber && <span class="toybox-nr">{s.setNumber}</span>}
         </span>
         <span class="toybox-window">
-          <SetImage set={s} />
+          <SetImage set={s} color={m.color} />
         </span>
         <span class="toybox-label">
           <h3 class="card-title">{s.name}</h3>
@@ -244,6 +239,9 @@ export function SetList() {
         <button class="resume" onClick={() => navigate(`/bauen/${resume.ins.id}`)}>
           <span class="resume-play">
             <Icon name="play" />
+          </span>
+          <span class="resume-num" aria-hidden="true">
+            {resume.label ?? resume.pos + 1}
           </span>
           <span class="resume-text">
             <strong>{t('Weiterbauen')}</strong>

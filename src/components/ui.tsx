@@ -82,6 +82,30 @@ export function BrandBadge({ m, large }: { m: Manufacturer; large?: boolean }) {
   );
 }
 
+const STUDS = [
+  [60, 30],
+  [40, 40],
+  [80, 40],
+  [60, 50],
+];
+
+/** Gezeichneter 2x2-Stein in der Farbe des Herstellers, wenn ein Set kein Bild hat */
+export function BrickArt({ color, size = 88 }: { color: string; size?: number }) {
+  return (
+    <svg class="brick-art" viewBox="0 0 120 100" width={size} height={Math.round((size * 100) / 120)} style={{ '--brand': color }} aria-hidden="true">
+      <path class="ba-l" d="M20 40L60 60V86L20 66Z" />
+      <path class="ba-r" d="M60 60L100 40V66L60 86Z" />
+      <path class="ba-t" d="M60 20L100 40L60 60L20 40Z" />
+      {STUDS.map(([x, y]) => (
+        <g>
+          <path class="ba-l" d={`M${x - 9} ${y - 5}V${y}A9 4.5 0 0 0 ${x + 9} ${y}V${y - 5}Z`} />
+          <ellipse class="ba-t" cx={x} cy={y - 5} rx="9" ry="4.5" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 export function Progress({ value, max }: { value: number; max: number }) {
   const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
   return (

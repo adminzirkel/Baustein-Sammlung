@@ -12,6 +12,7 @@ import { getSettings } from '../lib/db';
 import { cloudAvailable, useCloud } from '../lib/cloud';
 import { lastBackup } from '../lib/backup';
 import { takeSettingsGoto, type SettingsGroupId } from '../lib/settingsNav';
+import { setLook, useLook, type Look } from '../lib/look';
 import { APP_VERSION } from '../version';
 import { BackupSection, since } from './BackupSection';
 import { CsvSection } from './CsvSection';
@@ -25,6 +26,12 @@ const LANG_CHOICES: [LangChoice, string, string | undefined][] = [
   ['auto', t('Automatisch'), undefined],
   ['de', 'Deutsch', 'de'],
   ['en', 'English', 'en'],
+];
+
+const LOOK_CHOICES: [Look, string, string][] = [
+  ['klar', t('Klar||Design'), t('Ruhig und übersichtlich, wie eine Bauanleitung')],
+  ['bunt', t('Bunt||Design'), t('Fröhliche Farben und Noppen, gut für Kinder')],
+  ['laden', t('Spielzeugladen'), t('Markise, Regale und Schachteln: am fantasievollsten')],
 ];
 
 const OPEN_KEY = 'bs-settings-open';
@@ -85,6 +92,7 @@ export function SettingsView() {
   });
   const cloud = useCloud();
   const choice = langChoice();
+  const look = useLook();
   const [storage, setStorage] = useState<{ usage?: number; quota?: number; persisted?: boolean }>({});
   const [goto] = useState(takeSettingsGoto);
   const [open, setOpen] = useState<string[]>(() => {
@@ -206,6 +214,32 @@ export function SettingsView() {
           ))}
         </div>
         <p class="muted small">{t('„Automatisch“ richtet sich nach der Sprache deines Geräts. Beim Umschalten lädt die App kurz neu.')}</p>
+      </section>
+
+      <section class="section look-section">
+        <h3 class="section-title">{t('Aussehen')}</h3>
+        <div class="look-pick" role="radiogroup" aria-label={t('Aussehen')}>
+          {LOOK_CHOICES.map(([value, label, hint]) => (
+            <button
+              key={value}
+              role="radio"
+              aria-checked={look === value}
+              class={'look-opt' + (look === value ? ' on' : '')}
+              onClick={() => setLook(value)}
+            >
+              <span class={'look-thumb look-' + value} aria-hidden="true">
+                <i class="lt-a" />
+                <i class="lt-b" />
+                <i class="lt-c" />
+              </span>
+              <span class="look-name">
+                {look === value && <Icon name="check" size={16} />}
+                {label}
+              </span>
+              <span class="look-hint">{hint}</span>
+            </button>
+          ))}
+        </div>
       </section>
 
       <div class="sgroups">

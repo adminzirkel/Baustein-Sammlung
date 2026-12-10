@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { BrandBadge, Icon, Progress, Sheet, TopBar, confirmDialog, toast } from '../components/ui';
+import { BrandBadge, BrickArt, Icon, Progress, Sheet, TopBar, confirmDialog, toast } from '../components/ui';
 import { priceSources, searchSources } from '../lib/search';
 import { loadPartsInBackground } from '../lib/parts';
 import { FinderPanel } from './FinderPanel';
@@ -179,8 +179,8 @@ export function SetDetail({ id }: { id: string }) {
           {img && !imgFailed ? (
             <img src={img} alt={set.name} referrerpolicy="no-referrer" onError={() => setImgFailed(true)} />
           ) : (
-            <div class="detail-hero-empty">
-              <BrandBadge m={m} large />
+            <div class="detail-hero-empty" style={{ '--brand': m.color } as never}>
+              <BrickArt color={m.color} size={150} />
             </div>
           )}
         </div>

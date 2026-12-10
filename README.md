@@ -7,13 +7,26 @@ Schritt angezeigt, ohne durch die PDF zu scrollen.
 App: <https://adminzirkel.github.io/Baustein-Sammlung/> (im Browser öffnen, dann „Zum
 Startbildschirm hinzufügen“ bzw. „App installieren“).
 
-## Funktionen (Version 0.18)
+## Funktionen (Version 0.19)
 
 - **Deutsch und Englisch**: Die App richtet sich nach der Sprache des Geräts (Deutsch bei deutscher
   Systemsprache, sonst Englisch). Umschalten unter Einstellungen → „Sprache · Language“
   (Automatisch, Deutsch, English). Zahlen, Datumsangaben, CSV-Export (Englisch: Komma und
   Dezimalpunkt), Datenschutzerklärung und Impressum gibt es in beiden Sprachen; Meldungen der
   Server-Funktion übersetzt die App selbst.
+
+- **Drei Designs zur Wahl** (0.19): Unter Einstellungen → „Aussehen“, pro Gerät gespeichert
+  (das Kinder-Tablet darf anders aussehen als das eigene Handy).
+  - **Klar**: ruhig wie eine Bauanleitung – Anleitungsblau, weiße Kästen mit Tintenrand, große
+    Schrittzahl im Knopf „Weiterbauen“, Schrift Archivo.
+  - **Bunt** (Standard): Sets als Steine mit Noppen in der Herstellerfarbe, gelber
+    „Weiterbauen“-Stein, Noppi im Kopf der Startseite, Schriften Baloo 2 und Nunito.
+  - **Spielzeugladen**: das bisherige Design mit Markise, Ladenschild, Regalen und Schachteln.
+
+  Alle drei gibt es hell und dunkel (nach Geräteeinstellung). Sets ohne Foto zeigen jetzt einen
+  gezeichneten Stein in der Farbe des Herstellers statt eines grauen Kastens. Die Schriften liegen
+  in der App selbst; der Browser lädt nur die des gewählten Designs, und es geht keine Anfrage an
+  fremde Server.
 
 - **Aufgeräumte Einstellungen** (0.18): Gruppen zum Aufklappen (Online-Konto, Daten sichern,
   Rebrickable-Schlüssel, Schritt-Ansicht, Hilfe, Hersteller, Datenschutz), jede mit einer Zeile zum

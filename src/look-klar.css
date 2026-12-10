@@ -1,0 +1,528 @@
+/*
+Design „Klar“: aufgeräumt wie eine Bauanleitung
+COLOUR  Anleitungsblau als Grund, weiße Seiten, dunkle Tinte; Rot nur für Hauptknöpfe, Gelb für Fortschritt
+TYPE    Archivo für alles, breit und fett für Zahlen
+IDEA    Kästen mit Tintenrand (wie Teile-Kästen), große Schrittzahl, gezeichnete Steine mit Kontur
+*/
+:root[data-look='klar'] {
+  --bg: light-dark(#dfe9f5, #0f1b2b);
+  --surface: light-dark(#ffffff, #172639);
+  --surface-2: light-dark(#eef3fa, #1f3048);
+  --ink: light-dark(#14263d, #e6eef8);
+  --muted: light-dark(#4e5f74, #9fb2c8);
+  --line: light-dark(#b7c7da, #2f4562);
+  --line-strong: light-dark(#6f87a3, #6b86a8);
+  --panel: light-dark(#14263d, #22364f);
+  --red: #d9232e;
+  --red-ink: light-dark(#b81d27, #ff8088);
+  --red-soft: light-dark(#fbe2e4, #3a1b22);
+  --yellow: #ffcd00;
+  --yellow-soft: light-dark(#fff4c2, #3a3213);
+  --blue: light-dark(#1a5bb8, #8ab8ff);
+  --green: light-dark(#13833a, #7bd389);
+  --stage: light-dark(#e6edf6, #0a1320);
+  --brick-red: #d9232e;
+  --shadow: none;
+  --radius: 12px;
+  --edge: none;
+  --edge-sm: none;
+  --plate-dot: transparent;
+  --font-fun: 'Archivo NB', system-ui, Roboto, sans-serif;
+}
+:root[data-look='klar'] body {
+  font-family: var(--font-fun);
+  background-image: none;
+}
+:root[data-look='klar'] :focus-visible {
+  outline-color: var(--blue);
+}
+:root[data-look='klar'] h1,
+:root[data-look='klar'] h2,
+:root[data-look='klar'] .detail-title,
+:root[data-look='klar'] .topbar-title {
+  font-weight: 800;
+}
+
+/* Überschriften ohne bunte Buchstaben */
+:root[data-look='klar'] .toy-title {
+  font-size: clamp(26px, 7.4vw, 34px);
+  font-weight: 800;
+  gap: 0 0.26em;
+}
+:root[data-look='klar'] .toy-letter {
+  color: inherit;
+  transform: none;
+  text-shadow: none;
+}
+:root[data-look='klar'] .hero-toy {
+  padding-top: 20px;
+}
+:root[data-look='klar'] .brick-row {
+  display: none;
+}
+
+/* Kopf der Startseite: Titel, Noppi, Zahlen im Kasten */
+:root[data-look='klar'] .shop {
+  padding: 14px 16px 6px;
+}
+:root[data-look='klar'] .awning {
+  display: none;
+}
+:root[data-look='klar'] .shop-sign {
+  margin: 0;
+  padding: 0 60px 0 0;
+  min-height: 48px;
+  display: block;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+}
+:root[data-look='klar'] .shop-sign::before,
+:root[data-look='klar'] .shop-sign::after {
+  display: none;
+}
+:root[data-look='klar'] .shop-sign-text {
+  gap: 12px;
+}
+:root[data-look='klar'] .noppi-btn {
+  top: -6px;
+  right: 0;
+  bottom: auto;
+}
+:root[data-look='klar'] .noppi-btn .noppi {
+  width: 54px;
+  height: auto;
+}
+:root[data-look='klar'] .noppi-btn-bubble {
+  top: auto;
+  bottom: -10px;
+  right: 50%;
+  padding: 1px 8px 2px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 12px/1.3 var(--font-fun);
+  box-shadow: none;
+  transform: translateX(50%);
+}
+:root[data-look='klar'] .stats {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 10px 6px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+:root[data-look='klar'] .stat {
+  flex: 0 1 auto;
+  display: grid;
+  align-content: start;
+  padding: 0 10px;
+  background: none;
+  color: var(--muted);
+  box-shadow: none;
+  font: 400 13px/1.3 var(--font-fun);
+}
+:root[data-look='klar'] .stat::before {
+  display: none;
+}
+:root[data-look='klar'] .stat b {
+  color: var(--ink);
+  font-size: 24px;
+  line-height: 1.1;
+  font-weight: 800;
+  font-stretch: 112%;
+}
+:root[data-look='klar'] .stat:not(.stat-more) b::after {
+  content: 'x' / '';
+}
+:root[data-look='klar'] .stat-more {
+  flex: none;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  color: var(--blue);
+  font-weight: 600;
+  border-left: 1px solid var(--line);
+}
+
+/* Weiterbauen: dunkler Kasten mit großer Schrittzahl */
+:root[data-look='klar'] .resume {
+  margin: 4px 16px 14px;
+  padding: 12px 16px;
+  gap: 6px 14px;
+  border-radius: 12px;
+  background: var(--panel);
+  color: #fff;
+  box-shadow: none;
+}
+:root[data-look='klar'] .resume::before {
+  display: none;
+}
+:root[data-look='klar'] .resume-play {
+  display: none;
+}
+:root[data-look='klar'] .resume-num {
+  display: block;
+  grid-row: span 2;
+  min-width: 52px;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--yellow);
+  font: 800 44px/1 var(--font-fun);
+  font-stretch: 112%;
+}
+:root[data-look='klar'] .resume-text strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+:root[data-look='klar'] .resume-text span {
+  opacity: 1;
+  color: #c9d6e6;
+  font-size: 13px;
+}
+:root[data-look='klar'] .resume-bar .progress {
+  height: 8px;
+  background: #3a4c63;
+}
+:root[data-look='klar'] .resume-bar .progress span {
+  background: var(--yellow);
+}
+
+/* Bedienelemente ohne Steinkanten */
+:root[data-look='klar'] .btn {
+  border-radius: 10px;
+  padding: 10px 16px;
+  box-shadow: none;
+  letter-spacing: 0;
+}
+:root[data-look='klar'] .btn:active,
+:root[data-look='klar'] .btn-primary:active,
+:root[data-look='klar'] .btn-secondary:active {
+  transform: none;
+  box-shadow: none;
+}
+:root[data-look='klar'] .btn-primary {
+  background: var(--red);
+}
+:root[data-look='klar'] .btn-primary:active {
+  background: #b81d27;
+}
+:root[data-look='klar'] .btn-secondary {
+  border: 1px solid var(--line-strong);
+}
+:root[data-look='klar'] .fab {
+  border-radius: 12px;
+  background: var(--red);
+  box-shadow: 0 4px 14px rgb(20 38 61 / 0.28);
+}
+:root[data-look='klar'] .fab::before {
+  display: none;
+}
+:root[data-look='klar'] .fab .ic {
+  filter: none;
+}
+:root[data-look='klar'] .fab:active {
+  transform: translateY(1px);
+  box-shadow: 0 2px 8px rgb(20 38 61 / 0.25);
+}
+:root[data-look='klar'] .fab-wide {
+  height: 52px;
+  padding: 0 20px 0 16px;
+  font: 600 16px var(--font-fun);
+}
+:root[data-look='klar'] .chip {
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  box-shadow: none;
+  font-weight: 600;
+}
+:root[data-look='klar'] .chip-on {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+  box-shadow: none;
+}
+:root[data-look='klar'] .chip-brand::before {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  box-shadow: none;
+}
+:root[data-look='klar'] .segmented button {
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  box-shadow: none;
+  font-weight: 600;
+}
+:root[data-look='klar'] .segmented button.on {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+  box-shadow: none;
+}
+:root[data-look='klar'] .searchbar,
+:root[data-look='klar'] .sort-pick {
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  box-shadow: none;
+}
+:root[data-look='klar'] .sort-pick {
+  font: 600 14px var(--font-fun);
+}
+:root[data-look='klar'] .brand {
+  border-radius: 4px;
+  box-shadow: none;
+}
+:root[data-look='klar'] .status {
+  border-radius: 6px;
+  padding: 2px 8px;
+  box-shadow: none;
+}
+:root[data-look='klar'] .progress {
+  height: 8px;
+  border-radius: 4px;
+}
+:root[data-look='klar'] .progress span {
+  border-radius: 4px;
+  background: var(--ink);
+  box-shadow: none;
+}
+:root[data-look='klar'] .tabs {
+  border-top: 1px solid var(--line);
+  box-shadow: none;
+}
+:root[data-look='klar'] .tab {
+  font-size: 12px;
+  font-weight: 600;
+}
+:root[data-look='klar'] .tab-on {
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: inset 0 3px 0 var(--red);
+}
+:root[data-look='klar'] .tab-on .ic {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  box-shadow: none;
+}
+:root[data-look='klar'] .topbar {
+  border-bottom: 1px solid var(--line);
+}
+:root[data-look='klar'] .topbar::after {
+  display: none;
+}
+:root[data-look='klar'] .section-title {
+  width: auto;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font-weight: 800;
+}
+:root[data-look='klar'] .section-title::before {
+  display: none;
+}
+:root[data-look='klar'] .card {
+  padding-top: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+:root[data-look='klar'] .card::before {
+  display: none;
+}
+:root[data-look='klar'] .card:active {
+  transform: none;
+  box-shadow: none;
+}
+:root[data-look='klar'] .empty {
+  border: 2px dashed var(--line-strong);
+  background: var(--surface);
+}
+:root[data-look='klar'] .info-box,
+:root[data-look='klar'] .ins {
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+:root[data-look='klar'] .sgroup {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: none;
+}
+:root[data-look='klar'] .brick-art {
+  stroke: #14263d;
+  stroke-width: 1.6;
+}
+
+/* Regale: Hersteller als Überschrift, Sets als Kacheln */
+:root[data-look='klar'] .shelf {
+  margin: 10px 0 4px;
+}
+:root[data-look='klar'] .shelf-sign {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 800;
+  text-shadow: none;
+  box-shadow: none;
+  transform: none;
+}
+:root[data-look='klar'] .shelf:not(.shelf-wish) .shelf-sign::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--brand);
+}
+:root[data-look='klar'] .shelf-row,
+:root[data-look='klar'] .toybox-grid {
+  padding: 8px 16px 10px;
+  gap: 12px;
+}
+:root[data-look='klar'] .shelf-row {
+  background: none;
+}
+:root[data-look='klar'] .toybox-item {
+  padding-bottom: 0;
+}
+:root[data-look='klar'] .toybox-item::after {
+  display: none;
+}
+:root[data-look='klar'] .toybox {
+  padding: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: none;
+  transform: none;
+}
+:root[data-look='klar'] .toybox:hover,
+:root[data-look='klar'] .toybox:focus-visible {
+  transform: none;
+  border-color: var(--line-strong);
+}
+:root[data-look='klar'] .toybox:active {
+  transform: none;
+  background: var(--surface-2);
+}
+:root[data-look='klar'] .toybox-lid {
+  padding: 8px 10px 6px;
+  color: var(--muted);
+  font: 600 12px/1.25 var(--font-fun);
+  letter-spacing: 0;
+  text-transform: none;
+  text-shadow: none;
+}
+:root[data-look='klar'] .toybox-nr {
+  color: var(--ink);
+}
+:root[data-look='klar'] .toybox-window {
+  border-radius: 0;
+  background: var(--surface-2);
+  box-shadow: none;
+}
+:root[data-look='klar'] .toybox-window .card-img {
+  padding: 6px;
+}
+:root[data-look='klar'] .toybox-label {
+  margin: 0;
+  padding: 10px 10px 4px;
+  border-radius: 0;
+  background: none;
+  gap: 4px;
+}
+:root[data-look='klar'] .toybox-label .card-title {
+  font-weight: 700;
+}
+:root[data-look='klar'] .toybox-facts {
+  font-size: 13px;
+}
+/* Zustand als Zeile mit farbigem Punkt statt Preisschild */
+:root[data-look='klar'] .price-tag {
+  position: static;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px 10px;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font: 600 13px/1.3 var(--font-fun);
+  transform: none;
+  box-shadow: none;
+}
+:root[data-look='klar'] .price-tag::before {
+  position: static;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dot, var(--line-strong));
+  transform: none;
+}
+:root[data-look='klar'] .price-tag::after {
+  display: none;
+}
+:root[data-look='klar'] .price-tag.status-ovp {
+  --dot: #e0a800;
+}
+:root[data-look='klar'] .price-tag.status-im-bau {
+  --dot: var(--red);
+}
+:root[data-look='klar'] .price-tag.status-gebaut {
+  --dot: var(--green);
+}
+:root[data-look='klar'] .price-tag.status-ausgestellt {
+  --dot: var(--blue);
+}
+:root[data-look='klar'] .price-tag.status-wunsch {
+  --dot: #b04ac9;
+}
+
+/* Set-Seite */
+:root[data-look='klar'] .detail-hero {
+  margin: 12px 16px 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: none;
+}
+:root[data-look='klar'] .detail-hero-empty {
+  height: 170px;
+}
+:root[data-look='klar'] .facts {
+  padding: 10px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--surface);
+  gap: 8px 20px;
+}
+:root[data-look='klar'] .facts dd {
+  font-size: 17px;
+}
+:root[data-look='klar'] .wish-box {
+  border-radius: 12px;
+}
+/* schwarze Herstellerfarben auch im Dunkeln erkennbar */
+:root[data-look='klar'] .chip-brand::before,
+:root[data-look='klar'] .shelf-sign::before {
+  outline: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+}
