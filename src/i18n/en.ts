@@ -1,6 +1,10 @@
 // Englische Texte. Schlüssel ist der deutsche Originaltext aus t('…') bzw. tx('…').
 // Fehlt ein Eintrag, zeigt die App den deutschen Text (dev/i18n-test.ts meldet das).
 export const EN: Record<string, string> = {
+  'Diese Ansicht konnte nicht geladen werden. Vielleicht gibt es gerade eine neue Version der App.':
+    'This view could not be loaded. Maybe a new version of the app is available.',
+  'Neu laden': 'Reload',
+  'Lade …': 'Loading …',
   Sammlung: 'Collection',
   Steine: 'Bricks',
   Einstellungen: 'Settings',
@@ -718,7 +722,6 @@ export const EN: Record<string, string> = {
   '1 Teil': '1 piece',
   '1 Teileart': '1 part type',
   '{0} Teilearten': '{0} part types',
-  'Lade …': 'Loading …',
   'Teileliste lesen: {0}': 'Read parts list: {0}',
   'Teileliste lesen': 'Read parts list',
   'Set nicht gefunden.': 'Set not found.',
@@ -882,6 +885,7 @@ export const EN: Record<string, string> = {
   'Glückwunsch! Das Set steht jetzt in deiner Sammlung.': 'Congratulations! The set is now in your collection.',
   Bearbeiten: 'Edit',
   'Fehlende Daten ergänzen': 'Fill in missing details',
+  Steingröße: 'Brick size',
   'Groß (Duplo)': 'Large (Duplo)',
   Normal: 'Standard',
   Gekauft: 'Bought',
@@ -966,7 +970,6 @@ export const EN: Record<string, string> = {
   'Das Set hast du schon:': 'You already have this set:',
   '. Speichern legt ein weiteres Exemplar an.': '. Saving adds another copy.',
   'Thema / Serie': 'Theme / series',
-  Steingröße: 'Brick size',
   'Groß (Duplo-Format)': 'Large (Duplo size)',
   Vorschau: 'Preview',
   'Wunschpreis (€)': 'Wish price (€)',
@@ -1000,6 +1003,7 @@ export const EN: Record<string, string> = {
   'Jeder Hersteller hat sein eigenes Regal. Wische zur Seite für mehr Sets – mit „Alle“ siehst du nur diesen Hersteller.':
     'Every brand has its own shelf. Swipe sideways for more sets – with “All” you see only this brand.',
   'Dazu habe ich nichts im Regal gefunden.': 'I found nothing on the shelves for that.',
+  'Filter zurücksetzen': 'Clear filters',
   'Regal {0}': 'Shelf {0}',
   Alle: 'All',
   'Auswahl als Bild teilen': 'Share selection as image',

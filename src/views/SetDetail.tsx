@@ -207,7 +207,7 @@ export function SetDetail({ id }: { id: string }) {
             </div>
           )}
           <div>
-            <dt>{t('Steine')}</dt>
+            <dt>{t('Steingröße')}</dt>
             <dd>{set.scale === 'gross' ? t('Groß (Duplo)') : t('Normal')}</dd>
           </div>
           {set.price != null && (

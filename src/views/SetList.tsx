@@ -168,7 +168,7 @@ export function SetList() {
 
   let boxIndex = 0;
   return (
-    <div class="view shop-view">
+    <div class={'view shop-view' + (sets.length > 0 ? ' has-fab' : '')}>
       <header class="shop">
         <div class="awning" aria-hidden="true" />
         <div class="shop-sign">
@@ -289,7 +289,21 @@ export function SetList() {
           {shown.length === 0 && (
             <div class="no-hits">
               <Noppi pose="think" size={64} bob={false} />
-              <p>{t('Dazu habe ich nichts im Regal gefunden.')}</p>
+              <div class="no-hits-text">
+                <p>{t('Dazu habe ich nichts im Regal gefunden.')}</p>
+                <div class="no-hits-actions">
+                  <button
+                    class="btn btn-secondary btn-small"
+                    onClick={() => {
+                      setQ('');
+                      setBrand(null);
+                      setStatus(null);
+                    }}
+                  >
+                    {t('Filter zurücksetzen')}
+                  </button>
+                </div>
+              </div>
             </div>
           )}
 

@@ -15,6 +15,13 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
   Dezimalpunkt), Datenschutzerklärung und Impressum gibt es in beiden Sprachen; Meldungen der
   Server-Funktion übersetzt die App selbst.
 
+- **Schneller Start** (0.17.1): Der PDF-Leser wird erst geladen, wenn eine Anleitung geöffnet,
+  korrigiert oder nach Teilen durchsucht wird – das Startpaket der App ist dadurch nur noch halb
+  so groß. Kleinere Verbesserungen aus einer Bedienbarkeits-Prüfung: Der Knopf „Neues Set“
+  verdeckt am Ende der Liste nichts mehr, bei einer Suche ohne Treffer gibt es „Filter
+  zurücksetzen“, größere Tippflächen für Datenschutz/Impressum und etwas größere Schrift bei
+  Teilefarben und alternativen Modellen.
+
 - **Spielzeugladen-Optik**: Markise und Ladenschild auf der Startseite, die Sets stehen als bunte
   Schachteln in Regalen (ein Regal pro Hersteller, zur Seite wischbar), der Zustand hängt als
   Preisschild an der Schachtel. Suche und Filter zeigen alle Treffer als Raster. Heller und

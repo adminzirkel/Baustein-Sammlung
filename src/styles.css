@@ -122,6 +122,10 @@ textarea {
 .view {
   position: relative;
 }
+/* Platz unter dem letzten Inhalt, damit der Knopf „Neues Set“ nichts verdeckt */
+.view.has-fab {
+  padding-bottom: 72px;
+}
 .tabs {
   position: fixed;
   inset: auto 0 0 0;
@@ -1951,7 +1955,7 @@ h2,
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .part-detail {
@@ -2039,6 +2043,9 @@ h2,
 }
 .alt-text strong {
   line-height: 1.25;
+}
+.alt-text small {
+  font-size: 12.5px;
 }
 
 /* Automatische Set-Daten */
@@ -2592,6 +2599,15 @@ body {
 }
 .no-hits p {
   margin: 0;
+}
+.no-hits-text {
+  display: grid;
+  gap: 8px;
+}
+.no-hits-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 /* Bunte Navigation unten */
@@ -4176,8 +4192,13 @@ label.btn.disabled {
 .legal-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 18px;
-  margin: 12px 0 4px;
+  gap: 0 18px;
+  margin: 4px 0 0;
+}
+.legal-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 /* Plus */

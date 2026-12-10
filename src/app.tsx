@@ -8,16 +8,62 @@ import { LegalView } from './views/LegalView';
 import { Manufacturers } from './views/Manufacturers';
 import { SetDetail } from './views/SetDetail';
 import { SetForm } from './views/SetForm';
-import { PartsReader } from './views/PartsReader';
 import { SetParts } from './views/SetParts';
 import { SetList } from './views/SetList';
 import { SettingsView } from './views/SettingsView';
 import { StatsView } from './views/StatsView';
 import { ShareReceive } from './views/ShareReceive';
-import { StepEditor } from './views/StepEditor';
-import { StepViewer } from './views/StepViewer';
 
 import { t } from './i18n';
+import { useEffect, useState } from 'preact/hooks';
+import type { FunctionComponent } from 'preact';
+
+/**
+ * Lädt eine Ansicht erst, wenn sie gebraucht wird. Die Ansichten zum Bauen,
+ * Korrigieren und Teile-Lesen bringen den PDF-Leser mit – der muss beim
+ * Start der App nicht mitgeladen werden.
+ */
+function lazyView<P extends object>(load: () => Promise<FunctionComponent<P>>): FunctionComponent<P> {
+  let View: FunctionComponent<P> | null = null;
+  let pending: Promise<FunctionComponent<P>> | null = null;
+  return function LazyView(props: P) {
+    const [, setLoaded] = useState(View);
+    const [failed, setFailed] = useState(false);
+    useEffect(() => {
+      if (View) return;
+      let alive = true;
+      pending ??= load();
+      pending.then(
+        (v) => {
+          View = v;
+          if (alive) setLoaded(() => v);
+        },
+        () => {
+          pending = null;
+          if (alive) setFailed(true);
+        },
+      );
+      return () => {
+        alive = false;
+      };
+    }, []);
+    if (View) return <View {...props} />;
+    if (failed)
+      return (
+        <div class="empty">
+          <p>{t('Diese Ansicht konnte nicht geladen werden. Vielleicht gibt es gerade eine neue Version der App.')}</p>
+          <button class="btn btn-primary" onClick={() => location.reload()}>
+            {t('Neu laden')}
+          </button>
+        </div>
+      );
+    return <div class="loading">{t('Lade …')}</div>;
+  };
+}
+
+const StepViewer = lazyView(() => import('./views/StepViewer').then((m) => m.StepViewer));
+const StepEditor = lazyView(() => import('./views/StepEditor').then((m) => m.StepEditor));
+const PartsReader = lazyView(() => import('./views/PartsReader').then((m) => m.PartsReader));
 
 function Page({ path }: { path: string }) {
   let p: Record<string, string> | null;
