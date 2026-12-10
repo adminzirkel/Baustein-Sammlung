@@ -496,7 +496,7 @@ export function parseProductPage(html: string, pageUrl: URL, setNumber: string):
   const h1 = /<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html);
   const og = /<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i.exec(html);
   const name = h1 ? textOf(h1[1]) : og ? decodeEntities(og[1]) : '';
-  if (name) page.name = name.replace(/\s+(online\s+)?(kaufen|bestellen)\b.*$/i, '').slice(0, 160);
+  if (name) page.name = name.replace(/\s+(online\s+)?(kaufen|bestellen)\b.*$/i, '').replace(/^buy\s+(.+?)\s+online\b.*$/i, '$1').slice(0, 160);
   const pieces = parsePieces(textOf(html), setNumber);
   if (pieces) page.pieces = pieces;
   const img = /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i.exec(html);
@@ -879,6 +879,8 @@ export function cleanName(title: string, brand: string, setNumber: string, domai
   if (brand) name = name.replace(new RegExp(`^${esc(brand)}\\b[\\s:-]*`, 'i'), '');
   if (setNumber) name = name.replace(new RegExp(`(\\(|\\[|\\b(?:Nr\\.?|Art\\.?-?Nr\\.?|Set)\\s*)?#?${esc(setNumber)}(\\)|\\])?`, 'gi'), ' ');
   name = name.replace(/\s{2,}/g, ' ').replace(/^[\s:,–—-]+|[\s:,–—-]+$/g, '').trim();
+  // englische Shop-Titel: „Buy … online“
+  name = name.replace(/^buy\s+(.+?)\s+online$/i, '$1').replace(/\s+online$/i, '').trim();
   return name.slice(0, 120) || title.trim().slice(0, 120);
 }
 

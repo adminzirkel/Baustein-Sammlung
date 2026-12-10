@@ -464,6 +464,7 @@ async function main() {
   check(parsePieces('1.234 Stück') === 1234 && parsePieces('Preis 19.99 €') === undefined, 'Stück erkannt, Preise ignoriert');
   check(cleanName('BlueBrixx 104000 - Burg Blaustein | BlueBrixx', 'BlueBrixx', '104000', 'bluebrixx.com') === 'Burg Blaustein', 'Name ohne Marke, Nummer, Shop');
   check(cleanName('Segelschiff (999999) – Klemmshop', 'Pantasy', '999999', 'klemmshop.example') === 'Segelschiff', 'Name ohne Klammer-Nummer');
+  check(cleanName('Buy The Grinch: Present Sleigh online | BlueBrixx', 'BlueBrixx', '109578', 'bluebrixx.com') === 'The Grinch: Present Sleigh', 'englischer Shop-Titel ohne „Buy … online“');
   tavilyCalls = [];
   let info = (await (await call({ action: 'info', brand: 'BlueBrixx', setNumber: '104000', domain: 'bluebrixx.com' })).json()) as { candidates: { name: string; pieces?: number; image?: string; official: boolean; match: boolean }[] };
   const c0 = info.candidates[0];

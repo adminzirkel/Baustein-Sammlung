@@ -123,6 +123,8 @@ IDEA    Sets als Steine mit Noppen in der Herstellerfarbe, Kanten unten wie bei 
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  border: 0;
+  background: none;
   color: var(--blue);
   font-weight: 700;
 }

@@ -7,7 +7,7 @@ Schritt angezeigt, ohne durch die PDF zu scrollen.
 App: <https://adminzirkel.github.io/Baustein-Sammlung/> (im Browser öffnen, dann „Zum
 Startbildschirm hinzufügen“ bzw. „App installieren“).
 
-## Funktionen (Version 0.19)
+## Funktionen (Version 0.20)
 
 - **Deutsch und Englisch**: Die App richtet sich nach der Sprache des Geräts (Deutsch bei deutscher
   Systemsprache, sonst Englisch). Umschalten unter Einstellungen → „Sprache · Language“
@@ -21,12 +21,24 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
     Schrittzahl im Knopf „Weiterbauen“, Schrift Archivo.
   - **Bunt** (Standard): Sets als Steine mit Noppen in der Herstellerfarbe, gelber
     „Weiterbauen“-Stein, Noppi im Kopf der Startseite, Schriften Baloo 2 und Nunito.
-  - **Spielzeugladen**: das bisherige Design mit Markise, Ladenschild, Regalen und Schachteln.
+  - **Spielzeugladen**: Markise, Ladenschild, Regale und Schachteln. Seit 0.20 lebendig: Beim Öffnen
+    rollt die Markise aus, das Schild schaukelt (und schaukelt wieder, wenn man es antippt), die
+    Schachteln plumpsen ins Regal. Im dunklen Design ist es der **Laden bei Nacht**: Sterne über der
+    Markise, Glühbirnen rund ums Schild, Leuchtbuchstaben, Lampen über jedem Regal, leuchtende Knöpfe.
 
   Alle drei gibt es hell und dunkel (nach Geräteeinstellung). Sets ohne Foto zeigen jetzt einen
   gezeichneten Stein in der Farbe des Herstellers statt eines grauen Kastens. Die Schriften liegen
   in der App selbst; der Browser lädt nur die des gewählten Designs, und es geht keine Anfrage an
   fremde Server.
+- **Bewegung und Effekte** (0.20): Eine angetippte Schachtel „geht auf“ und wird zum großen Bild der
+  Set-Seite; Seiten wechseln weich. Fertig gebaut (oder ein Wunsch gekauft): bunte Steine fliegen als
+  Konfetti. Die Zahlen auf dem Ladenschild zählen hoch, Balken der Statistik wachsen als Steine in
+  Hersteller- und Zustandsfarben, Noppi blinzelt. Alles abschaltbar unter Einstellungen → Aussehen
+  („Bewegung und Effekte“); „Bewegung reduzieren“ des Geräts wird immer beachtet.
+- **Regal als Bild teilen** (neu in 0.20): Das Bild ist jetzt ein Spielzeugladen mit Markise, bunten
+  Buchstaben, Noppi und Regalbrettern; kleine Hersteller teilen sich ein Brett. Im dunklen Design
+  kommt die Nachtversion mit Lichtern. Fotos aus dem Netz erlauben die Bildserver meist nicht im
+  geteilten Bild – dann steht ein gezeichneter Stein im Schachtelfenster; eigene Fotos sind immer dabei.
 
 - **Aufgeräumte Einstellungen** (0.18): Gruppen zum Aufklappen (Online-Konto, Daten sichern,
   Rebrickable-Schlüssel, Schritt-Ansicht, Hilfe, Hersteller, Datenschutz), jede mit einer Zeile zum

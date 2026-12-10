@@ -3,12 +3,13 @@ import { MovedBanner } from '../components/MovedBanner';
 import { NoppiTip, openHelp } from '../components/Help';
 import { BackupReminder } from './BackupSection';
 import { Noppi } from '../components/Noppi';
+import { CountUp, replay, useIntro } from '../components/Motion';
 import { BrickArt, Icon, Progress, ToyTitle, toast } from '../components/ui';
 import type { Manufacturer } from '../data/manufacturers';
 import { pick, useCatalog } from '../lib/catalog';
 import { storePromise } from '../lib/db';
 import { useData, useFileUrl } from '../lib/hooks';
-import { navigate } from '../lib/router';
+import { markHero, navigate } from '../lib/router';
 import { renderShelfImage } from '../lib/shareImage';
 import { formatPrice, nf } from '../lib/util';
 import { STATUS_LABEL, flattenSteps, indexOfRef, isOwned, type BrickSet, type Instruction, type SetStatus } from '../types';
@@ -40,8 +41,13 @@ function SetBox({ s, m, ins, i }: { s: BrickSet; m: Manufacturer; ins: Instructi
   const steps = main ? flattenSteps(main) : [];
   const pos = main ? indexOfRef(steps, main.progress) : 0;
   return (
-    <li class="toybox-item" style={{ '--tilt': `${TILTS[i % TILTS.length]}deg` } as never}>
-      <a class="toybox" href={`#/set/${s.id}`} style={{ '--brand': m.color } as never}>
+    <li class="toybox-item" data-set={s.id} style={{ '--tilt': `${TILTS[i % TILTS.length]}deg`, '--i': Math.min(i, 12) } as never}>
+      <a
+        class="toybox"
+        href={`#/set/${s.id}`}
+        style={{ '--brand': m.color } as never}
+        onClick={(e) => markHero((e.currentTarget as HTMLElement).querySelector('.toybox-window'), s.id)}
+      >
         <span class="toybox-lid">
           <span class="toybox-brand">{m.name}</span>
           {s.setNumber && <span class="toybox-nr">{s.setNumber}</span>}
@@ -193,25 +199,39 @@ export function SetList() {
     const pos = indexOfRef(steps, ins.progress);
     return { ins, set, pos, total: steps.length, label: steps[pos]?.label };
   }, [data]);
+  const intro = useIntro(!!data);
 
   if (!data) return <div class="loading">{t('Lade Sammlung …')}</div>;
 
   let boxIndex = 0;
   return (
-    <div class={'view shop-view' + (sets.length > 0 ? ' has-fab' : '')}>
+    <div class={'view shop-view' + (sets.length > 0 ? ' has-fab' : '') + (intro ? ' shop-intro' : '')}>
       <header class="shop">
         <div class="awning" aria-hidden="true" />
-        <div class="shop-sign">
+        <div
+          class="shop-sign"
+          onClick={(e) => {
+            // Antippen neben Zahlen und Noppi: das Schild schaukelt an seinen Schnüren
+            if (!(e.target as Element).closest('a, button')) replay(e.currentTarget, 'sign-swing');
+          }}
+        >
+          <span class="sign-bulbs" aria-hidden="true" />
           <div class="shop-sign-text">
             <ToyTitle text={t('Meine Sammlung')} />
             {owned.length > 0 && (
               <a class="stats stats-link" href="#/statistik" aria-label={t('Statistik öffnen')}>
                 <span class="stat" style={{ '--c': 'var(--brick-red)' } as never}>
-                  <b>{nf.format(owned.length)}</b> {owned.length === 1 ? t('Set||Anzahl') : t('Sets||Anzahl')}
+                  <b>
+                    <CountUp value={owned.length} />
+                  </b>{' '}
+                  {owned.length === 1 ? t('Set||Anzahl') : t('Sets||Anzahl')}
                 </span>
                 {totalPieces > 0 && (
                   <span class="stat" style={{ '--c': 'var(--brick-blue)' } as never}>
-                    <b>{nf.format(totalPieces)}</b> {t('Teile')}
+                    <b>
+                      <CountUp value={totalPieces} />
+                    </b>{' '}
+                    {t('Teile')}
                   </span>
                 )}
                 {building > 0 && (
@@ -362,10 +382,10 @@ export function SetList() {
               ))}
             </ul>
           ) : (
-            shelves.map(([id, list]) => {
+            shelves.map(([id, list], n) => {
               const m = pick(catalog, id);
               return (
-                <section class="shelf" style={{ '--brand': m.color } as never} aria-label={t('Regal {0}', [m.name])}>
+                <section class="shelf" style={{ '--brand': m.color, '--n': n } as never} aria-label={t('Regal {0}', [m.name])}>
                   <div class="shelf-head">
                     <h2 class="shelf-sign">{m.name}</h2>
                     <span class="shelf-count">{list.length === 1 ? t('1 Set') : t('{0} Sets', [list.length])}</span>

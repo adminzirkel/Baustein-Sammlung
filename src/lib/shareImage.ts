@@ -1,45 +1,120 @@
-// „Regal als Bild teilen“: zeichnet die Sets als Bild (PNG) zum Teilen, z. B. in WhatsApp.
-// Bilder aus dem Netz werden nur übernommen, wenn der Server das erlaubt (CORS) – sonst steht dort das
-// Hersteller-Abzeichen. So bleibt die Zeichenfläche „sauber“ und lässt sich exportieren.
+// „Regal als Bild teilen“: zeichnet die Sammlung als Spielzeugladen (PNG) zum Teilen, z. B. in WhatsApp.
+// Markise, Ladenschild mit bunten Buchstaben und Noppi, darunter ein Regal je Hersteller mit Schachteln.
+// Im dunklen Design ist es der Laden bei Nacht: Sterne, Glühbirnen am Schild, Lampen über den Regalen.
+// Bilder aus dem Netz werden nur übernommen, wenn der Bildserver das erlaubt (CORS) – sonst steht im
+// Schachtelfenster ein gezeichneter Stein. Eigene Fotos sind immer dabei. So bleibt die Zeichenfläche
+// „sauber“ und lässt sich exportieren.
+import { h, render } from 'preact';
+import { Noppi } from '../components/Noppi';
 import type { Manufacturer } from '../data/manufacturers';
 import { nf } from './util';
-import type { BrickSet } from '../types';
+import type { BrickSet, SetStatus } from '../types';
 
 import { t } from '../i18n';
 
 const W = 1080;
-const PAD = 48;
+const PAD = 44;
 const COLS = 3;
-const GAP = 24;
-const CARD_W = (W - 2 * PAD - (COLS - 1) * GAP) / COLS;
-const IMG_H = 230;
-const CARD_H = IMG_H + 132;
-const HEAD_H = 250;
-const FOOT_H = 96;
+const GAP = 28;
+const BOX_W = (W - 2 * PAD - (COLS - 1) * GAP) / COLS;
+const WIN_H = 206;
+const BOX_H = 400;
+const BOARD_H = 26;
+const SHELF_HEAD = 76;
+/** eine Regalreihe: Schilder, Schachteln, Brett, Abstand */
+const ROW_H = SHELF_HEAD + BOX_H + BOARD_H + 34;
+const HEAD_H = 430;
+const FOOT_H = 130;
 export const MAX_SHARE_SETS = 24;
 
-const C = {
-  bg: '#f6f3ec',
-  stud: '#ebe5d8',
-  card: '#ffffff',
-  line: '#e2dccf',
+interface Palette {
+  night: boolean;
+  bg: string;
+  dot: string;
+  ink: string;
+  muted: string;
+  sign: string;
+  signEdge: string;
+  label: string;
+  labelInk: string;
+  labelMuted: string;
+  string: string;
+  awningB: string;
+  wood: [string, string, string];
+  title: string[];
+}
+const DAY: Palette = {
+  night: false,
+  bg: '#f6f0e4',
+  dot: '#ebe2d1',
   ink: '#1d1a16',
   muted: '#6b645a',
-  bricks: ['#d0182f', '#f2b705', '#1f5fa8', '#23883f'],
+  sign: '#ffffff',
+  signEdge: '#2b2620',
+  label: '#ffffff',
+  labelInk: '#1d1a16',
+  labelMuted: '#6b645a',
+  string: '#8b7f6c',
+  awningB: '#fff8ec',
+  wood: ['#e8b97f', '#cf9354', '#a8713a'],
+  title: ['#d0182f', '#1a62c2', '#d96400', '#1f7a39'],
 };
+const NIGHT: Palette = {
+  night: true,
+  bg: '#0e1430',
+  dot: '#18204a',
+  ink: '#eef1fb',
+  muted: '#aab2d2',
+  sign: '#19204a',
+  signEdge: '#3b4580',
+  label: '#1e2752',
+  labelInk: '#eef1fb',
+  labelMuted: '#aab2d2',
+  string: '#59607f',
+  awningB: '#efe3c9',
+  wood: ['#a8743f', '#845730', '#5a3a1e'],
+  title: ['#ff7083', '#7fb2ff', '#ffb46b', '#7bd389'],
+};
+const AWNING_RED = '#d0182f';
+const BRICKS = ['#d0182f', '#f5c000', '#1a62c2', '#23883f'];
 const FUN = "'Fredoka', system-ui, sans-serif";
 const SANS = 'system-ui, Roboto, sans-serif';
 
-/** Helle Markenfarben bekommen dunkle Schrift */
-function textOn(hex: string): string {
+/** Status-Schildchen wie an den Schachteln in der App */
+const TAG: Record<SetStatus, [string, string]> = {
+  ovp: ['#dce9fb', '#124c99'],
+  'im-bau': ['#f5c000', '#1d1a16'],
+  gebaut: ['#d8f0dd', '#17692f'],
+  zerlegt: ['#fde6cf', '#a6520a'],
+  ausgestellt: ['#fbdde1', '#a3122a'],
+  wunsch: ['#f3e1f7', '#7d2a91'],
+};
+const TAG_TEXT: Record<SetStatus, string> = {
+  ovp: t('OVP'),
+  'im-bau': t('Im Bau'),
+  gebaut: t('Aufgebaut'),
+  zerlegt: t('Zerlegt'),
+  ausgestellt: t('Ausgestellt'),
+  wunsch: t('Wunsch'),
+};
+
+function rgb(hex: string): [number, number, number] {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
-  if (!m) return '#fff';
-  const n = parseInt(m[1], 16);
-  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+  const n = m ? parseInt(m[1], 16) : 0xd0182f;
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+/** Farbe a zu Anteil p mit Farbe b mischen */
+function mix(a: string, b: string, p: number): string {
+  const x = rgb(a);
+  const y = rgb(b);
+  return `rgb(${x.map((v, i) => Math.round(v * p + y[i] * (1 - p))).join(' ')})`;
+}
+function luminance(hex: string): number {
+  const [r, g, b] = rgb(hex).map((v) => {
     const c = v / 255;
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45 ? '#1d1a16' : '#ffffff';
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
 /** Text auf höchstens `lines` Zeilen umbrechen, sonst mit … kürzen */
@@ -71,7 +146,7 @@ export function wrapText(measure: (s: string) => number, text: string, max: numb
   return out.slice(0, lines);
 }
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number | number[]) {
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, r);
 }
@@ -93,9 +168,349 @@ async function loadImage(set: BrickSet, getFile: (id: string) => Promise<Blob | 
       }
     }
   } catch {
-    /* kein Bild – Abzeichen statt Foto */
+    /* kein Bild – gezeichneter Stein statt Foto */
   }
   return null;
+}
+
+/** Noppi als Bild: die SVG-Figur aus der App, einmal gezeichnet */
+async function noppiImage(): Promise<HTMLImageElement | null> {
+  try {
+    const box = document.createElement('div');
+    render(h(Noppi, { pose: 'wave', size: 248, bob: false }), box);
+    const svg = box.querySelector('svg');
+    if (!svg) return null;
+    svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' }));
+    render(null, box);
+    const img = new Image();
+    img.src = url;
+    try {
+      await img.decode();
+    } finally {
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    return img;
+  } catch {
+    return null;
+  }
+}
+
+/** Gezeichneter 2x2-Stein (wie in der App), Mitte bei cx/cy, Breite w */
+function drawBrick(ctx: CanvasRenderingContext2D, color: string, cx: number, cy: number, w: number) {
+  const s = w / 120;
+  ctx.save();
+  ctx.translate(cx - 60 * s, cy - 55 * s);
+  ctx.scale(s, s);
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = mix(color, '#000000', 0.55);
+  const top = mix(color, '#ffffff', 0.68);
+  const left = color;
+  const right = mix(color, '#000000', 0.7);
+  const face = (d: string, fill: string) => {
+    const p = new Path2D(d);
+    ctx.fillStyle = fill;
+    ctx.fill(p);
+    ctx.stroke(p);
+  };
+  face('M20 40L60 60V86L20 66Z', left);
+  face('M60 60L100 40V66L60 86Z', right);
+  face('M60 20L100 40L60 60L20 40Z', top);
+  for (const [x, y] of [
+    [60, 30],
+    [40, 40],
+    [80, 40],
+    [60, 50],
+  ]) {
+    face(`M${x - 9} ${y - 5}V${y}A9 4.5 0 0 0 ${x + 9} ${y}V${y - 5}Z`, left);
+    const e = new Path2D();
+    e.ellipse(x, y - 5, 9, 4.5, 0, 0, Math.PI * 2);
+    ctx.fillStyle = top;
+    ctx.fill(e);
+    ctx.stroke(e);
+  }
+  ctx.restore();
+}
+
+/** Glühbirnen rund um das Ladenschild (nur nachts) */
+function drawBulbs(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, hh: number) {
+  const step = 30;
+  const pts: [number, number][] = [];
+  for (let px = x + 24; px <= x + w - 24; px += step) pts.push([px, y], [px, y + hh]);
+  for (let py = y + 24; py <= y + hh - 24; py += step) pts.push([x, py], [x + w, py]);
+  ctx.save();
+  pts.forEach(([px, py], i) => {
+    const g = ctx.createRadialGradient(px, py, 0, px, py, 12);
+    const on = i % 4 !== 3;
+    g.addColorStop(0, on ? '#fff7d6' : '#d9c48a');
+    g.addColorStop(0.25, on ? '#ffcf6a' : '#a8915a');
+    g.addColorStop(0.5, on ? 'rgb(255 180 70 / 0.35)' : 'rgb(255 180 70 / 0.08)');
+    g.addColorStop(1, 'rgb(255 180 70 / 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(px - 12, py - 12, 24, 24);
+  });
+  ctx.restore();
+}
+
+/** Stein-Schildchen mit Noppen (Zahlen auf dem Ladenschild) */
+function drawStatBrick(ctx: CanvasRenderingContext2D, x: number, y: number, text: string, color: string, ink: string): number {
+  ctx.font = `600 30px ${FUN}`;
+  const w = ctx.measureText(text).width + 34;
+  const hh = 50;
+  // Noppen
+  ctx.fillStyle = color;
+  for (let sx = x + 14; sx + 18 <= x + w - 8; sx += 26) {
+    roundRect(ctx, sx, y - 7, 18, 10, [4, 4, 0, 0]);
+    ctx.fill();
+  }
+  roundRect(ctx, x, y, w, hh, 10);
+  ctx.fill();
+  ctx.fillStyle = 'rgb(0 0 0 / 0.2)';
+  roundRect(ctx, x, y + hh - 6, w, 6, [0, 0, 10, 10]);
+  ctx.fill();
+  ctx.fillStyle = ink;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, x + 17, y + hh / 2 - 1);
+  ctx.textBaseline = 'alphabetic';
+  return w;
+}
+
+/** Titel mit bunten, leicht verdrehten Buchstaben wie in der App; verkleinert sich, bis er passt */
+function drawToyTitle(ctx: CanvasRenderingContext2D, pal: Palette, text: string, x: number, y: number, max: number) {
+  let size = 92;
+  const measure = () => {
+    ctx.font = `700 ${size}px ${FUN}`;
+    return ctx.measureText(text).width + text.length * size * 0.02;
+  };
+  while (size > 48 && measure() > max) size -= 4;
+  ctx.font = `700 ${size}px ${FUN}`;
+  let cx = x;
+  let n = 0;
+  for (const ch of text) {
+    const adv = ctx.measureText(ch).width + size * 0.02;
+    if (ch !== ' ') {
+      const c = pal.title[n % pal.title.length];
+      ctx.save();
+      ctx.translate(cx + adv / 2, y);
+      ctx.rotate(((((n % 3) * 3 - 3) * Math.PI) / 180) * 1);
+      if (pal.night) {
+        ctx.shadowColor = c;
+        ctx.shadowBlur = 22;
+      } else {
+        ctx.fillStyle = mix(c, '#ffffff', 0.45);
+        ctx.fillText(ch, -adv / 2, 4);
+      }
+      ctx.fillStyle = c;
+      ctx.fillText(ch, -adv / 2, 0);
+      ctx.restore();
+      n++;
+    }
+    cx += adv;
+  }
+}
+
+function drawBoard(ctx: CanvasRenderingContext2D, pal: Palette, y: number) {
+  const [top, mid, dark] = pal.wood;
+  ctx.fillStyle = 'rgb(0 0 0 / 0.16)';
+  ctx.fillRect(PAD - 18, y + BOARD_H, W - 2 * PAD + 36, 8);
+  ctx.fillStyle = top;
+  ctx.fillRect(PAD - 18, y, W - 2 * PAD + 36, 7);
+  ctx.fillStyle = mid;
+  ctx.fillRect(PAD - 18, y + 7, W - 2 * PAD + 36, 12);
+  ctx.fillStyle = dark;
+  ctx.fillRect(PAD - 18, y + 19, W - 2 * PAD + 36, BOARD_H - 19);
+}
+
+function drawBox(
+  ctx: CanvasRenderingContext2D,
+  pal: Palette,
+  s: BrickSet,
+  m: Manufacturer,
+  img: ImageBitmap | null,
+  x: number,
+  y: number,
+  tilt: number,
+) {
+  ctx.save();
+  ctx.translate(x + BOX_W / 2, y + BOX_H);
+  ctx.rotate((tilt * Math.PI) / 180);
+  ctx.translate(-BOX_W / 2, -BOX_H);
+  const body = mix(m.color, '#000000', 0.88);
+  // Schatten und Licht von oben
+  ctx.save();
+  ctx.shadowColor = pal.night ? 'rgb(255 200 112 / 0.55)' : 'rgb(0 0 0 / 0.18)';
+  ctx.shadowBlur = pal.night ? 30 : 16;
+  ctx.shadowOffsetY = pal.night ? -6 : 6;
+  ctx.fillStyle = body;
+  roundRect(ctx, 0, 0, BOX_W, BOX_H, 22);
+  ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = 'rgb(0 0 0 / 0.22)';
+  roundRect(ctx, 0, BOX_H - 10, BOX_W, 10, [0, 0, 22, 22]);
+  ctx.fill();
+  ctx.fillStyle = 'rgb(255 255 255 / 0.16)';
+  ctx.fillRect(16, 3, BOX_W - 32, 3);
+  if (luminance(m.color) < 0.03) {
+    ctx.strokeStyle = 'rgb(255 255 255 / 0.22)';
+    ctx.lineWidth = 2;
+    roundRect(ctx, 1, 1, BOX_W - 2, BOX_H - 2, 21);
+    ctx.stroke();
+  }
+
+  // Deckel: Hersteller und Nummer
+  ctx.fillStyle = luminance(m.color) > 0.45 ? '#1d1a16' : '#ffffff';
+  ctx.font = `700 21px ${FUN}`;
+  ctx.textBaseline = 'middle';
+  const nr = s.setNumber ? s.setNumber.slice(0, 14) : '';
+  const nrW = nr ? ctx.measureText(nr).width : 0;
+  ctx.fillText(wrapText((v) => ctx.measureText(v).width, m.name.toUpperCase(), BOX_W - 48 - nrW, 1)[0] ?? '', 18, 27);
+  if (nr) ctx.fillText(nr, BOX_W - 16 - nrW, 27);
+  ctx.textBaseline = 'alphabetic';
+
+  // Fenster mit Foto oder gezeichnetem Stein
+  const win = { x: 12, y: 50, w: BOX_W - 24, h: WIN_H };
+  ctx.save();
+  roundRect(ctx, win.x, win.y, win.w, win.h, 14);
+  ctx.clip();
+  if (img) {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(win.x, win.y, win.w, win.h);
+    const sc = Math.min((win.w - 12) / img.width, (win.h - 12) / img.height);
+    const w = img.width * sc;
+    const hh = img.height * sc;
+    ctx.drawImage(img, win.x + (win.w - w) / 2, win.y + (win.h - hh) / 2, w, hh);
+  } else {
+    ctx.fillStyle = pal.night ? mix(m.color, '#1e2752', 0.16) : mix(m.color, '#ffffff', 0.1);
+    ctx.fillRect(win.x, win.y, win.w, win.h);
+    drawBrick(ctx, m.color, win.x + win.w / 2, win.y + win.h / 2 + 4, 150);
+  }
+  ctx.restore();
+  ctx.strokeStyle = 'rgb(0 0 0 / 0.1)';
+  ctx.lineWidth = 3;
+  roundRect(ctx, win.x + 1.5, win.y + 1.5, win.w - 3, win.h - 3, 13);
+  ctx.stroke();
+
+  // Etikett: Name und Teile
+  const lab = { x: 12, y: win.y + win.h + 8, w: BOX_W - 24, h: BOX_H - win.y - win.h - 8 - 18 };
+  ctx.fillStyle = pal.label;
+  roundRect(ctx, lab.x, lab.y, lab.w, lab.h, 12);
+  ctx.fill();
+  ctx.fillStyle = pal.labelInk;
+  ctx.font = `600 27px ${FUN}`;
+  const lines = wrapText((v) => ctx.measureText(v).width, s.name, lab.w - 28, 2);
+  lines.forEach((l, k) => ctx.fillText(l, lab.x + 14, lab.y + 36 + k * 31));
+  if (s.pieces) {
+    ctx.fillStyle = pal.labelMuted;
+    ctx.font = `500 21px ${SANS}`;
+    ctx.fillText(t('{0} Teile', [nf.format(s.pieces)]), lab.x + 14, lab.y + lab.h - 14);
+  }
+
+  // Status-Schildchen, schräg an der Schachtel
+  const [bg, ink] = TAG[s.status] ?? TAG.ovp;
+  const label = TAG_TEXT[s.status] ?? '';
+  if (label) {
+    ctx.save();
+    ctx.translate(BOX_W - 8, 62);
+    ctx.rotate((9 * Math.PI) / 180);
+    ctx.font = `700 20px ${FUN}`;
+    const tw = ctx.measureText(label).width + 30;
+    ctx.shadowColor = 'rgb(0 0 0 / 0.25)';
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 3;
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.moveTo(-tw + 10, -16);
+    ctx.lineTo(12, -16);
+    ctx.quadraticCurveTo(18, -16, 18, -10);
+    ctx.lineTo(18, 10);
+    ctx.quadraticCurveTo(18, 16, 12, 16);
+    ctx.lineTo(-tw + 10, 16);
+    ctx.lineTo(-tw - 4, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.fillStyle = pal.night ? '#182044' : '#ffffff';
+    ctx.beginPath();
+    ctx.arc(-tw + 6, 0, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = ink;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, -tw + 16, 1);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+interface ShelfPart {
+  /** Hersteller dieses Abschnitts; fehlt beim Feld „+ weitere Sets“ */
+  group?: { m: Manufacturer; sets: BrickSet[] };
+  sets: BrickSet[];
+  col: number;
+  n: number;
+}
+
+/**
+ * Hersteller auf Regalreihen zu je drei Schachteln verteilen. Große Hersteller füllen ganze Reihen;
+ * kleine (bis drei Sets) kommen in die erste Reihe mit genug Platz – so bleibt kein Brett halb leer.
+ */
+export function packShelves(groups: { m: Manufacturer; sets: BrickSet[] }[], more: number): { used: number; parts: ShelfPart[] }[] {
+  const rows: { used: number; parts: ShelfPart[] }[] = [];
+  const place = (part: Omit<ShelfPart, 'col'>, firstFit: boolean) => {
+    let row = firstFit ? rows.find((r) => COLS - r.used >= part.n) : undefined;
+    if (!row) {
+      row = { used: 0, parts: [] };
+      rows.push(row);
+    }
+    row.parts.push({ ...part, col: row.used });
+    row.used += part.n;
+  };
+  for (const g of groups) {
+    if (g.sets.length <= COLS) {
+      place({ group: g, sets: g.sets, n: g.sets.length }, true);
+      continue;
+    }
+    for (let i = 0; i < g.sets.length; i += COLS) {
+      const chunk = g.sets.slice(i, i + COLS);
+      place({ group: i === 0 ? g : { ...g, sets: [] }, sets: chunk, n: chunk.length }, false);
+    }
+  }
+  if (more) place({ sets: [], n: 1 }, true);
+  return rows;
+}
+
+/** Schild eines Herstellers über seinen Schachteln (Name in der Herstellerfarbe und Anzahl) */
+function drawShelfSign(ctx: CanvasRenderingContext2D, pal: Palette, m: Manufacturer, count: number, x: number, y: number, max: number) {
+  if (!count) return;
+  ctx.font = `700 30px ${FUN}`;
+  const name = wrapText((v) => ctx.measureText(v).width, m.name, Math.min(max, BOX_W) - 40, 1)[0] ?? m.name;
+  const nameW = ctx.measureText(name).width;
+  ctx.save();
+  ctx.translate(x, y + 8);
+  ctx.rotate((-1.5 * Math.PI) / 180);
+  ctx.fillStyle = m.color;
+  roundRect(ctx, 0, 0, nameW + 36, 50, 12);
+  ctx.fill();
+  ctx.fillStyle = 'rgb(0 0 0 / 0.2)';
+  roundRect(ctx, 0, 44, nameW + 36, 6, [0, 0, 12, 12]);
+  ctx.fill();
+  if (luminance(m.color) < 0.03) {
+    ctx.strokeStyle = 'rgb(255 255 255 / 0.3)';
+    ctx.lineWidth = 2;
+    roundRect(ctx, 1, 1, nameW + 34, 48, 11);
+    ctx.stroke();
+  }
+  ctx.fillStyle = luminance(m.color) > 0.45 ? '#1d1a16' : '#ffffff';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(name, 18, 24);
+  ctx.textBaseline = 'alphabetic';
+  ctx.restore();
+  const label = count === 1 ? t('1 Set') : t('{0} Sets', [nf.format(count)]);
+  ctx.font = `500 24px ${SANS}`;
+  if (nameW + 56 + ctx.measureText(label).width <= max) {
+    ctx.fillStyle = pal.muted;
+    ctx.fillText(label, x + nameW + 52, y + 41);
+  }
 }
 
 export async function renderShelfImage(opts: {
@@ -104,136 +519,221 @@ export async function renderShelfImage(opts: {
   getFile: (id: string) => Promise<Blob | undefined>;
   title?: string;
 }): Promise<Blob> {
+  const pal = typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches ? NIGHT : DAY;
   const all = opts.sets;
   const shown = all.length > MAX_SHARE_SETS ? all.slice(0, MAX_SHARE_SETS - 1) : all;
   const more = all.length - shown.length;
-  const tiles = shown.length + (more ? 1 : 0);
-  const rows = Math.max(1, Math.ceil(tiles / COLS));
-  const H = HEAD_H + rows * CARD_H + (rows - 1) * GAP + FOOT_H;
 
-  await Promise.all([document.fonts.load(`700 72px ${FUN}`), document.fonts.load(`600 24px ${FUN}`)]).catch(() => undefined);
-  const images = await Promise.all(shown.map((s) => loadImage(s, opts.getFile)));
+  // Ein Regal je Hersteller, in der Reihenfolge der Sammlung
+  const groups: { m: Manufacturer; sets: BrickSet[] }[] = [];
+  for (const s of shown) {
+    const g = groups.find((x) => x.m.id === s.manufacturerId);
+    if (g) g.sets.push(s);
+    else groups.push({ m: opts.brand(s.manufacturerId), sets: [s] });
+  }
+  const rows = packShelves(groups, more);
+  const H = HEAD_H + rows.length * ROW_H + FOOT_H;
+
+  await Promise.all([document.fonts.load(`700 92px ${FUN}`), document.fonts.load(`600 27px ${FUN}`)]).catch(() => undefined);
+  const [images, noppi] = await Promise.all([Promise.all(shown.map((s) => loadImage(s, opts.getFile))), noppiImage()]);
 
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d')!;
 
-  // Hintergrund mit Noppen
-  ctx.fillStyle = C.bg;
+  // Hintergrund: Noppenplatte, nachts mit Sternen
+  ctx.fillStyle = pal.bg;
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = C.stud;
-  for (let y = 40; y < H; y += 40) for (let x = 20 + ((y / 40) % 2) * 20; x < W; x += 40) ctx.fillRect(x - 3, y - 3, 6, 6);
-
-  // Steine-Streifen oben
-  const seg = W / 8;
-  for (let i = 0; i < 8; i++) {
-    ctx.fillStyle = C.bricks[i % 4];
-    ctx.fillRect(i * seg, 0, seg, 16);
+  if (pal.night) {
+    const sky = ctx.createRadialGradient(W / 2, 0, 0, W / 2, 0, 900);
+    sky.addColorStop(0, '#1d2a62');
+    sky.addColorStop(1, 'rgb(29 42 98 / 0)');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, 900);
+  }
+  ctx.fillStyle = pal.dot;
+  for (let y = 24; y < H; y += 32)
+    for (let x = 16; x < W; x += 32) {
+      ctx.beginPath();
+      ctx.arc(x, y, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  if (pal.night) {
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 90; i++) {
+      const x = rnd() * W;
+      const y = rnd() * H;
+      const r = 0.8 + rnd() * 1.6;
+      ctx.fillStyle = `rgb(255 ${230 + Math.round(rnd() * 25)} ${190 + Math.round(rnd() * 65)} / ${0.35 + rnd() * 0.5})`;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
-  // Titel
+  // Markise mit Bogenkante
+  const AW = 84;
+  const stripe = W / 14;
+  ctx.save();
+  ctx.shadowColor = 'rgb(0 0 0 / 0.22)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 4;
+  for (let i = 0; i < 14; i++) {
+    ctx.fillStyle = i % 2 ? pal.awningB : AWNING_RED;
+    ctx.beginPath();
+    ctx.arc(i * stripe + stripe / 2, AW, stripe / 2, 0, Math.PI);
+    ctx.fill();
+  }
+  ctx.restore();
+  for (let i = 0; i < 14; i++) {
+    ctx.fillStyle = i % 2 ? pal.awningB : AWNING_RED;
+    ctx.fillRect(i * stripe, 0, stripe, AW);
+    ctx.beginPath();
+    ctx.arc(i * stripe + stripe / 2, AW, stripe / 2, 0, Math.PI);
+    ctx.fill();
+  }
+  const shade = ctx.createLinearGradient(0, 0, 0, AW);
+  shade.addColorStop(0, 'rgb(255 255 255 / 0.16)');
+  shade.addColorStop(0.5, 'rgb(255 255 255 / 0)');
+  shade.addColorStop(1, 'rgb(0 0 0 / 0.12)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, W, AW);
+
+  // Ladenschild an zwei Schnüren
+  const sign = { x: PAD, y: 150, w: W - 2 * PAD, h: 236 };
+  ctx.fillStyle = pal.string;
+  ctx.fillRect(sign.x + 70, AW + 20, 6, sign.y - AW - 18);
+  ctx.fillRect(sign.x + sign.w - 300, AW + 20, 6, sign.y - AW - 18);
+  ctx.save();
+  ctx.translate(sign.x + sign.w / 2, sign.y);
+  ctx.rotate((-0.7 * Math.PI) / 180);
+  ctx.translate(-sign.w / 2, 0);
+  ctx.save();
+  if (pal.night) {
+    ctx.shadowColor = 'rgb(255 200 112 / 0.3)';
+    ctx.shadowBlur = 60;
+  }
+  ctx.fillStyle = pal.night ? '#070a1c' : pal.signEdge;
+  roundRect(ctx, 0, 8, sign.w, sign.h, 30);
+  ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = pal.sign;
+  roundRect(ctx, 0, 0, sign.w, sign.h, 30);
+  ctx.fill();
+  ctx.strokeStyle = pal.signEdge;
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  if (pal.night) drawBulbs(ctx, 0, 0, sign.w, sign.h);
+
+  drawToyTitle(ctx, pal, opts.title ?? t('Meine Sammlung'), 40, 112, sign.w - 40 - 250);
+
   const owned = all.length;
   const pieces = all.reduce((n, s) => n + (s.pieces ?? 0), 0);
   const brands = new Set(all.map((s) => s.manufacturerId)).size;
-  ctx.fillStyle = C.ink;
-  ctx.font = `700 72px ${FUN}`;
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillText(opts.title ?? t('Meine Sammlung'), PAD, 120);
-  ctx.font = `500 32px ${SANS}`;
-  ctx.fillStyle = C.muted;
-  const sub = [
-    owned === 1 ? t('1 Set') : t('{0} Sets', [nf.format(owned)]),
-    pieces ? t('{0} Teile', [nf.format(pieces)]) : '',
-    brands > 1 ? t('{0} Hersteller', [brands]) : '',
-  ].filter(Boolean);
-  ctx.fillText(sub.join(' · '), PAD, 174);
+  let sx = 40;
+  const sy = 156;
+  sx += drawStatBrick(ctx, sx, sy, owned === 1 ? t('1 Set') : t('{0} Sets', [nf.format(owned)]), BRICKS[0], '#ffffff') + 16;
+  if (pieces) sx += drawStatBrick(ctx, sx, sy, t('{0} Teile', [nf.format(pieces)]), BRICKS[2], '#ffffff') + 16;
+  if (brands > 1) drawStatBrick(ctx, sx, sy, t('{0} Hersteller', [brands]), BRICKS[1], '#1d1a16');
+  ctx.restore();
 
-  // Karten
-  for (let i = 0; i < tiles; i++) {
-    const x = PAD + (i % COLS) * (CARD_W + GAP);
-    const y = HEAD_H + Math.floor(i / COLS) * (CARD_H + GAP);
-    ctx.fillStyle = C.line;
-    roundRect(ctx, x, y + 6, CARD_W, CARD_H, 22);
-    ctx.fill();
-    ctx.fillStyle = C.card;
-    roundRect(ctx, x, y, CARD_W, CARD_H, 22);
-    ctx.fill();
-    ctx.strokeStyle = C.line;
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    if (i === shown.length) {
-      ctx.fillStyle = C.ink;
-      ctx.font = `700 64px ${FUN}`;
-      ctx.textAlign = 'center';
-      ctx.fillText(`+${nf.format(more)}`, x + CARD_W / 2, y + CARD_H / 2);
-      ctx.font = `500 28px ${SANS}`;
-      ctx.fillStyle = C.muted;
-      ctx.fillText('weitere Sets', x + CARD_W / 2, y + CARD_H / 2 + 48);
-      ctx.textAlign = 'left';
-      continue;
+  // Noppi steht am Schild und winkt (nachts im Lichtkegel)
+  if (noppi) {
+    const nw = 230;
+    const nh = (nw * 150) / 124;
+    const nx = W - PAD - nw - 6;
+    const ny = sign.y + sign.h - nh + 36;
+    if (pal.night) {
+      const g = ctx.createRadialGradient(nx + nw / 2, ny + nh - 8, 0, nx + nw / 2, ny + nh - 8, 150);
+      g.addColorStop(0, 'rgb(255 200 112 / 0.4)');
+      g.addColorStop(1, 'rgb(255 200 112 / 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(nx - 60, ny + nh - 120, nw + 120, 200);
     }
-    const s = shown[i];
-    const m = opts.brand(s.manufacturerId);
-    const img = images[i];
-    const box = { x: x + 14, y: y + 14, w: CARD_W - 28, h: IMG_H - 20 };
-    if (img) {
-      const sc = Math.min(box.w / img.width, box.h / img.height);
-      const w = img.width * sc;
-      const h = img.height * sc;
-      ctx.save();
-      roundRect(ctx, box.x, box.y, box.w, box.h, 14);
-      ctx.clip();
-      ctx.drawImage(img, box.x + (box.w - w) / 2, box.y + (box.h - h) / 2, w, h);
-      ctx.restore();
-      img.close();
-    } else {
-      ctx.fillStyle = '#efeae0';
-      roundRect(ctx, box.x, box.y, box.w, box.h, 14);
-      ctx.fill();
-      ctx.fillStyle = m.color;
-      roundRect(ctx, box.x + box.w / 2 - 60, box.y + box.h / 2 - 40, 120, 80, 14);
-      ctx.fill();
-      ctx.fillStyle = textOn(m.color);
-      ctx.font = `700 40px ${FUN}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(m.short, box.x + box.w / 2, box.y + box.h / 2 + 2);
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'alphabetic';
-    }
-
-    // Abzeichen + Nummer
-    const ty = y + IMG_H + 6;
-    ctx.font = `600 22px ${FUN}`;
-    const bw = Math.max(44, ctx.measureText(m.short).width + 18);
-    ctx.fillStyle = m.color;
-    roundRect(ctx, x + 18, ty, bw, 32, 8);
-    ctx.fill();
-    ctx.fillStyle = textOn(m.color);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(m.short, x + 18 + bw / 2, ty + 17);
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    if (s.setNumber) {
-      ctx.fillStyle = C.muted;
-      ctx.font = `500 24px ${SANS}`;
-      ctx.fillText(wrapText((t) => ctx.measureText(t).width, s.setNumber, CARD_W - bw - 50, 1)[0] ?? '', x + 28 + bw, ty + 25);
-    }
-    // Name (zwei Zeilen)
-    ctx.fillStyle = C.ink;
-    ctx.font = `600 27px ${SANS}`;
-    const lines = wrapText((t) => ctx.measureText(t).width, s.name, CARD_W - 36, 2);
-    lines.forEach((l, k) => ctx.fillText(l, x + 18, ty + 72 + k * 34));
+    ctx.drawImage(noppi, nx, ny, nw, nh);
   }
 
-  // Fußzeile
-  ctx.fillStyle = C.muted;
-  ctx.font = `600 26px ${FUN}`;
-  ctx.textAlign = 'center';
-  ctx.fillText(t('Noppi Bricks'), W / 2, H - 40);
+  // Regalreihen: kleine Hersteller teilen sich ein Brett, jeder mit eigenem Schild
+  let boxNo = 0;
+  rows.forEach((row, r) => {
+    const rowY = HEAD_H + r * ROW_H;
+    const boxY = rowY + SHELF_HEAD;
+    const boardY = boxY + BOX_H;
+    // nachts: Lampenleiste und Lichtkegel über dem Brett
+    if (pal.night) {
+      const cone = ctx.createRadialGradient(W / 2, boxY - 8, 10, W / 2, boxY - 8, 620);
+      cone.addColorStop(0, 'rgb(255 200 112 / 0.24)');
+      cone.addColorStop(1, 'rgb(255 200 112 / 0)');
+      ctx.fillStyle = cone;
+      ctx.fillRect(PAD - 18, boxY - 8, W - 2 * PAD + 36, BOX_H + BOARD_H);
+      const led = ctx.createLinearGradient(PAD, 0, W - PAD, 0);
+      led.addColorStop(0, 'rgb(255 216 148 / 0)');
+      led.addColorStop(0.06, '#ffd894');
+      led.addColorStop(0.5, '#fff2cc');
+      led.addColorStop(0.94, '#ffd894');
+      led.addColorStop(1, 'rgb(255 216 148 / 0)');
+      ctx.save();
+      ctx.shadowColor = 'rgb(255 200 112 / 0.8)';
+      ctx.shadowBlur = 20;
+      ctx.fillStyle = led;
+      ctx.fillRect(PAD - 10, boxY - 14, W - 2 * PAD + 20, 5);
+      ctx.restore();
+    }
+    drawBoard(ctx, pal, boardY);
+    for (const part of row.parts) {
+      const x0 = PAD + part.col * (BOX_W + GAP);
+      if (part.group) drawShelfSign(ctx, pal, part.group.m, part.group.sets.length, x0, rowY + 6, part.n * (BOX_W + GAP) - GAP);
+      for (let k = 0; k < part.n; k++) {
+        const x = x0 + k * (BOX_W + GAP);
+        const s = part.sets[k];
+        if (!s) {
+          // „+ weitere Sets“ als offene, leere Schachtel
+          ctx.fillStyle = pal.label;
+          roundRect(ctx, x, boxY + 40, BOX_W, BOX_H - 40, 22);
+          ctx.fill();
+          ctx.setLineDash([14, 10]);
+          ctx.strokeStyle = pal.muted;
+          ctx.lineWidth = 3;
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = pal.ink;
+          ctx.textAlign = 'center';
+          ctx.font = `700 76px ${FUN}`;
+          ctx.fillText(`+${nf.format(more)}`, x + BOX_W / 2, boxY + 40 + (BOX_H - 40) / 2 + 10);
+          ctx.font = `500 26px ${SANS}`;
+          ctx.fillStyle = pal.muted;
+          ctx.fillText(t('weitere Sets'), x + BOX_W / 2, boxY + 40 + (BOX_H - 40) / 2 + 56);
+          ctx.textAlign = 'left';
+          continue;
+        }
+        const img = images[shown.indexOf(s)];
+        drawBox(ctx, pal, s, part.group!.m, img, x, boxY, [-1.4, 1, -0.6, 1.3, -1, 0.6][boxNo++ % 6]);
+        img?.close();
+      }
+    }
+  });
+
+  // Fußzeile: kleine Steinreihe und Name der App
+  const fy = H - FOOT_H / 2;
+  ctx.font = `700 34px ${FUN}`;
+  const appName = t('Noppi Bricks');
+  const nameW = ctx.measureText(appName).width;
+  const rowW = 4 * 30 + 3 * 8;
+  const total = rowW + 20 + nameW;
+  let bx = (W - total) / 2;
+  BRICKS.forEach((c) => {
+    ctx.fillStyle = c;
+    roundRect(ctx, bx + 6, fy - 22, 18, 8, [4, 4, 0, 0]);
+    ctx.fill();
+    roundRect(ctx, bx, fy - 16, 30, 26, 5);
+    ctx.fill();
+    bx += 38;
+  });
+  ctx.fillStyle = pal.ink;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(appName, bx + 12, fy - 2);
 
   return new Promise((res, rej) =>
     canvas.toBlob((b) => (b ? res(b) : rej(new Error(t('Bild konnte nicht erstellt werden')))), 'image/png'),

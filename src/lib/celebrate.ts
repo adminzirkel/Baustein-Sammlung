@@ -1,0 +1,45 @@
+// Kleine Feier: bunte Steine fliegen aus einem Knopf (oder der Bildschirmmitte) und fallen wieder herunter.
+// Nur wenn Bewegung erlaubt ist; Bildschirmleser bekommen davon nichts mit.
+import { motionOn } from './look';
+
+const COLORS = ['#e3263b', '#f5c000', '#1a62c2', '#23883f', '#ff8a00', '#7b4fc9', '#12a1a6'];
+
+export function celebrate(from?: Element | null) {
+  if (!motionOn() || typeof Element.prototype.animate !== 'function') return;
+  try {
+    navigator.vibrate?.(18);
+  } catch {
+    /* ohne Vibration */
+  }
+  const r = from?.getBoundingClientRect();
+  const ox = r && r.width ? r.left + r.width / 2 : innerWidth / 2;
+  const oy = r && r.height ? r.top + r.height / 2 : innerHeight * 0.42;
+  const layer = document.createElement('div');
+  layer.className = 'confetti';
+  layer.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(layer);
+  const n = innerWidth < 500 ? 30 : 40;
+  const gravity = 1500;
+  for (let i = 0; i < n; i++) {
+    const b = document.createElement('i');
+    b.className = 'confetti-brick' + (i % 3 === 0 ? ' wide' : '');
+    b.style.setProperty('--c', COLORS[i % COLORS.length]);
+    layer.appendChild(b);
+    const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.15;
+    const speed = 420 + Math.random() * 460;
+    const vx = Math.cos(angle) * speed;
+    const vy = Math.sin(angle) * speed;
+    const time = 1.05 + Math.random() * 0.55;
+    const spin = (Math.random() - 0.5) * 900;
+    const frames: Keyframe[] = [];
+    for (let k = 0; k <= 10; k++) {
+      const s = (time * k) / 10;
+      frames.push({
+        transform: `translate(${ox + vx * s}px, ${oy + vy * s + 0.5 * gravity * s * s}px) rotate(${(spin * k) / 10}deg)`,
+        opacity: k >= 9 ? 0 : 1,
+      });
+    }
+    b.animate(frames, { duration: time * 1000, easing: 'linear', fill: 'forwards' });
+  }
+  setTimeout(() => layer.remove(), 1900);
+}

@@ -10,7 +10,7 @@ import { useData } from '../lib/hooks';
 import { back } from '../lib/router';
 import { computeStats } from '../lib/stats';
 import { formatDuration, formatPrice, nf } from '../lib/util';
-import { STATUS_LABEL, type BrickSet } from '../types';
+import { STATUS_LABEL, type BrickSet, type SetStatus } from '../types';
 
 import { LOCALE, t, tx } from '../i18n';
 
@@ -24,15 +24,31 @@ interface BarRow {
   note?: string;
   badge?: Manufacturer;
   href?: string;
+  /** Farbe des Balkens als Steinreihe (Hersteller, Zustand); das Design „Klar“ bleibt einfarbig */
+  color?: string;
 }
 
-/** Waagerechte Balken, eine Farbe, Wert am Balkenende; Name und Wert stehen auch als Text da. */
+/** Zustandsfarben wie auf den Abzeichen */
+const STATUS_COLOR: Record<SetStatus, string> = {
+  ovp: 'var(--brick-blue)',
+  'im-bau': 'var(--brick-yellow)',
+  gebaut: 'var(--brick-green)',
+  zerlegt: 'var(--toy-orange)',
+  ausgestellt: 'var(--brick-red)',
+  wunsch: 'var(--toy-purple)',
+};
+
+/** Waagerechte Balken, Wert am Balkenende; Name und Wert stehen auch als Text da. */
 function Bars({ rows, format, label }: { rows: BarRow[]; format: (v: number) => string; label: string }) {
   const max = Math.max(0, ...rows.map((r) => r.value)) || 1;
   return (
     <ul class="bars" aria-label={label}>
-      {rows.map((r) => (
-        <li class="bar-row" title={[r.name, format(r.value), r.note].filter(Boolean).join(' · ')}>
+      {rows.map((r, k) => (
+        <li
+          class="bar-row"
+          title={[r.name, format(r.value), r.note].filter(Boolean).join(' · ')}
+          style={{ '--k': Math.min(k, 10) } as never}
+        >
           <span class="bar-name">
             {r.badge && <BrandBadge m={r.badge} />}
             <span class="bar-text">
@@ -42,7 +58,7 @@ function Bars({ rows, format, label }: { rows: BarRow[]; format: (v: number) => 
           </span>
           <span class="bar-val">{format(r.value)}</span>
           <span class="bar-track" aria-hidden="true">
-            <span class="bar-fill" style={{ width: `${Math.max(1.5, (r.value / max) * 100)}%` }} />
+            <span class="bar-fill" style={{ width: `${Math.max(1.5, (r.value / max) * 100)}%`, '--bar': r.color } as never} />
           </span>
         </li>
       ))}
@@ -145,6 +161,7 @@ export function StatsView() {
                   name: m.name,
                   value: b.sets,
                   badge: m,
+                  color: m.color,
                   note: b.pieces ? t('{0} Teile', [nf.format(b.pieces)]) : undefined,
                 };
               })}
@@ -158,7 +175,7 @@ export function StatsView() {
                 format={cents}
                 rows={st.brandPerStone.map((b) => {
                   const m = pick(catalog, b.id);
-                  return { key: b.id, name: m.name, value: b.perStone, badge: m, note: setsWord(b.sets) };
+                  return { key: b.id, name: m.name, value: b.perStone, badge: m, color: m.color, note: setsWord(b.sets) };
                 })}
               />
             </Card>
@@ -168,7 +185,7 @@ export function StatsView() {
             <Bars
               label={t('Sets nach Zustand')}
               format={(v) => nf.format(v)}
-              rows={st.statuses.map((x) => ({ key: x.status, name: STATUS_LABEL[x.status], value: x.sets }))}
+              rows={st.statuses.map((x) => ({ key: x.status, name: STATUS_LABEL[x.status], value: x.sets, color: STATUS_COLOR[x.status] }))}
             />
           </Card>
 

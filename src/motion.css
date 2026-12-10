@@ -1,0 +1,186 @@
+/*
+Bewegung für alle Designs: Steine-Konfetti, weiche Seitenwechsel, Noppi blinzelt, Balken wachsen, Schachteln fallen ins Regal.
+Alles Dekorative läuft nur mit data-motion="an" UND ohne „Bewegung reduzieren“ im System.
+*/
+
+/* --- Steine-Konfetti (celebrate.ts) --- */
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  overflow: hidden;
+  pointer-events: none;
+}
+.confetti-brick {
+  position: absolute;
+  left: -7px;
+  top: -5px;
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--c);
+  box-shadow:
+    inset 0 -2px 0 rgb(0 0 0 / 0.22),
+    inset 0 1px 0 rgb(255 255 255 / 0.3);
+  will-change: transform;
+}
+.confetti-brick::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: -3px;
+  height: 3px;
+  background: radial-gradient(circle at 50% 100%, var(--c) 0 3px, transparent 3.4px) 0 0 / 10px 100% repeat-x;
+}
+.confetti-brick.wide {
+  left: -12px;
+  width: 24px;
+}
+
+/* --- Seitenwechsel: das Bild der Schachtel wird zum großen Set-Bild --- */
+.detail-hero {
+  view-transition-name: set-hero;
+}
+.tabs {
+  view-transition-name: tabs;
+}
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: vt-out 100ms ease-in both;
+  }
+  ::view-transition-new(root) {
+    animation: vt-in 230ms 40ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  }
+  ::view-transition-group(set-hero) {
+    animation-duration: 400ms;
+    animation-timing-function: cubic-bezier(0.25, 0.9, 0.3, 1.04);
+  }
+  ::view-transition-old(set-hero),
+  ::view-transition-new(set-hero) {
+    animation-duration: 400ms;
+  }
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+/* --- Kleine Bewegungen --- */
+@media (prefers-reduced-motion: no-preference) {
+  /* Noppi blinzelt ab und zu */
+  :root[data-motion='an'] .noppi-eyes {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: noppi-blink 5.4s infinite;
+  }
+
+  /* Balken wachsen beim Öffnen der Statistik */
+  :root[data-motion='an'] .bar-fill {
+    transform-origin: left center;
+    animation: bar-grow 0.75s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+    animation-delay: calc(var(--k, 0) * 60ms + 80ms);
+  }
+
+  /* Erster Blick auf die Sammlung nach dem Start: Schachteln plumpsen ins Regal */
+  :root[data-motion='an']:not([data-look='klar']) .shop-intro .toybox {
+    animation: box-drop 0.62s cubic-bezier(0.3, 1.45, 0.55, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 55ms + 160ms);
+  }
+  :root[data-motion='an'][data-look='klar'] .shop-intro .toybox {
+    animation: fade-up 0.4s ease-out backwards;
+    animation-delay: calc(var(--i, 0) * 30ms);
+  }
+  :root[data-motion='an'] .shop-intro .resume {
+    animation: fade-up 0.45s 0.1s ease-out backwards;
+  }
+}
+@keyframes noppi-blink {
+  0%,
+  93%,
+  97%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.12);
+  }
+}
+@keyframes bar-grow {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes box-drop {
+  0% {
+    opacity: 0;
+    translate: 0 -46px;
+  }
+  45% {
+    opacity: 1;
+  }
+  60% {
+    translate: 0 3px;
+  }
+  80% {
+    translate: 0 -2px;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+/* --- Balken als lange Steine mit Noppen (Bunt und Spielzeugladen; „Klar“ bleibt einfarbig und flach) --- */
+:root:not([data-look='klar']) .bar-track {
+  height: 17px;
+  padding-top: 4px;
+}
+:root:not([data-look='klar']) .bar-fill {
+  position: relative;
+  border-radius: 3px;
+  background: var(--bar, var(--chart));
+  box-shadow:
+    inset 0 -3px 0 rgb(0 0 0 / 0.22),
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    inset 0 0 0 1px rgb(0 0 0 / 0.08);
+}
+:root:not([data-look='klar']) .bar-fill::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: -4px;
+  height: 4px;
+  background: radial-gradient(circle at 50% 100%, var(--bar, var(--chart)) 0 4px, transparent 4.5px) 0 0 / 14px 100% repeat-x;
+}
+
+/* dunkles Design: Balken in schwarzer Herstellerfarbe bleiben sichtbar */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-look='klar']) .bar-fill {
+    outline: 1px solid rgb(255 255 255 / 0.28);
+    outline-offset: -1px;
+  }
+}
+
+/* --- Bewegung ganz aus (Einstellungen → Aussehen) --- */
+:root[data-motion='aus'] *:not(.spinner):not(.mini-spin),
+:root[data-motion='aus'] *::before,
+:root[data-motion='aus'] *::after {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0s !important;
+}

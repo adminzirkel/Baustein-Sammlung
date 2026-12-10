@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { Icon, Sheet, Toggle, toast } from '../components/ui';
 import { getSettings, notifyChange, saveSettings, storePromise } from '../lib/db';
 import { back, navigate } from '../lib/router';
+import { celebrate } from '../lib/celebrate';
 import { closePdf, openPdf, type PDFDocumentProxy } from '../pdf/pdf';
 import { StepRenderer } from '../pdf/stepRenderer';
 import { formatDuration, today } from '../lib/util';
@@ -390,6 +391,7 @@ export function StepViewer({ id }: { id: string }) {
       await s.sets.put({ ...cur, status: 'gebaut', builtAt: cur.builtAt ?? today(), updatedAt: Date.now() });
       notifyChange();
     }
+    celebrate(document.querySelector('.nav-finish'));
     toast(total >= 60_000 ? t('Geschafft! Bauzeit: {0}', [formatDuration(total)]) : t('Geschafft! Das Set ist jetzt gebaut.'));
     navigate(`/set/${ins.setId}`, true);
   };

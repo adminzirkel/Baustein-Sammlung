@@ -78,7 +78,7 @@ export function Noppi({ pose = 'idle', size = 96, bob = true, title }: { pose?: 
           <path d="M71 72 Q79 62 87 72" />
         </g>
       ) : (
-        <g>
+        <g class="noppi-eyes">
           <ellipse cx="45" cy="70" rx="10" ry="11.5" fill="#fff" />
           <ellipse cx="79" cy="70" rx="10" ry="11.5" fill="#fff" />
           <circle cx={45 + look.dx} cy={71 + look.dy} r="5.8" fill={INK} />

@@ -160,11 +160,27 @@ export interface SetInfo {
   match: boolean;
 }
 
+/**
+ * Shop-Zusätze aus einem Produktnamen entfernen: „Buy The Grinch: Present Sleigh online“ → „The Grinch: Present Sleigh“,
+ * „Feuerwehrstation online kaufen“ → „Feuerwehrstation“.
+ */
+export function tidyShopName(name: string): string {
+  const out = name
+    .trim()
+    .replace(/^buy\s+(.+?)\s+online$/i, '$1')
+    .replace(/\s+(?:jetzt\s+)?(?:online\s+)?(?:kaufen|bestellen)$/i, '')
+    .replace(/\s+online$/i, '')
+    .trim();
+  return out || name.trim();
+}
+
 export async function findSetInfo(m: Manufacturer, setNumber: string, signal?: AbortSignal): Promise<SetInfo[]> {
   const brand = m.id === 'sonstige' || m.custom ? '' : m.name;
   const res = await call({ action: 'info', brand, setNumber: setNumber.trim(), domain: officialDomain(m) }, signal);
   const data = (await res.json()) as { candidates?: SetInfo[] };
-  return Array.isArray(data.candidates) ? data.candidates.filter((c) => c && typeof c.name === 'string' && typeof c.url === 'string') : [];
+  return Array.isArray(data.candidates)
+    ? data.candidates.filter((c) => c && typeof c.name === 'string' && typeof c.url === 'string').map((c) => ({ ...c, name: tidyShopName(c.name) }))
+    : [];
 }
 
 // --- Strichcode (EAN) → Hersteller, Setnummer und Set-Daten ---
@@ -196,7 +212,11 @@ export interface EanResult {
 export async function findByEan(ean: string, signal?: AbortSignal): Promise<EanResult> {
   const res = await call({ action: 'ean', ean }, signal);
   const data = (await res.json()) as Partial<EanResult>;
-  const hits = Array.isArray(data.hits) ? data.hits.filter((h) => h && typeof h.setNumber === 'string' && h.setNumber && typeof h.url === 'string') : [];
+  const hits = Array.isArray(data.hits)
+    ? data.hits
+        .filter((h) => h && typeof h.setNumber === 'string' && h.setNumber && typeof h.url === 'string')
+        .map((h) => (typeof h.name === 'string' ? { ...h, name: tidyShopName(h.name) } : h))
+    : [];
   return { ean: typeof data.ean === 'string' ? data.ean : ean, hits, brandGuess: data.brandGuess, note: data.note };
 }
 

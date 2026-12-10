@@ -12,7 +12,7 @@ import { getSettings } from '../lib/db';
 import { cloudAvailable, useCloud } from '../lib/cloud';
 import { lastBackup } from '../lib/backup';
 import { takeSettingsGoto, type SettingsGroupId } from '../lib/settingsNav';
-import { setLook, useLook, type Look } from '../lib/look';
+import { setLook, setMotion, useLook, useMotion, type Look } from '../lib/look';
 import { APP_VERSION } from '../version';
 import { BackupSection, since } from './BackupSection';
 import { CsvSection } from './CsvSection';
@@ -93,6 +93,7 @@ export function SettingsView() {
   const cloud = useCloud();
   const choice = langChoice();
   const look = useLook();
+  const motion = useMotion();
   const [storage, setStorage] = useState<{ usage?: number; quota?: number; persisted?: boolean }>({});
   const [goto] = useState(takeSettingsGoto);
   const [open, setOpen] = useState<string[]>(() => {
@@ -240,6 +241,12 @@ export function SettingsView() {
             </button>
           ))}
         </div>
+        <Toggle
+          label={t('Bewegung und Effekte')}
+          hint={t('Konfetti beim Fertigbauen, weiche Übergänge, Lichter im Laden. Aus, wenn es ruhiger sein soll.')}
+          checked={motion}
+          onChange={setMotion}
+        />
       </section>
 
       <div class="sgroups">

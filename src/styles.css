@@ -4592,6 +4592,12 @@ label.btn.disabled {
   padding: 4px 4px 0;
   font-weight: 700;
   font-size: 15px;
+  line-height: 1.2;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+.look-name .ic {
+  flex: none;
 }
 .look-hint {
   padding: 0 4px;

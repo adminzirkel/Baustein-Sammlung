@@ -13,6 +13,7 @@ import { notifyChange, storePromise } from '../lib/db';
 import { deleteInstructionWithUndo, deleteSetWithUndo, restoreInstruction, restoreSet } from '../lib/undo';
 import { useData, useFileUrl } from '../lib/hooks';
 import { back, navigate } from '../lib/router';
+import { celebrate } from '../lib/celebrate';
 import { decimalText, formatBytes, formatPrice, nf, today } from '../lib/util';
 import { STATUS_LABEL, countBuildSteps, flattenSteps, indexOfRef, type Instruction, type SetStatus } from '../types';
 
@@ -57,9 +58,11 @@ export function SetDetail({ id }: { id: string }) {
   const m = pick(catalog, set.manufacturerId);
   const img = photo ?? set.imageUrl;
 
-  const setStatus = async (status: SetStatus) => {
+  const setStatus = async (status: SetStatus, from?: Element) => {
     const s = await storePromise;
     const cur = (await s.sets.get(set.id)) ?? set;
+    // Fertig gebaut: kurz feiern
+    if ((status === 'gebaut' || status === 'ausgestellt') && cur.status !== 'gebaut' && cur.status !== 'ausgestellt') celebrate(from);
     // Vom Bauen zu „gebaut“: Datum fürs Bau-Tagebuch merken
     const done = cur.status === 'im-bau' && (status === 'gebaut' || status === 'ausgestellt') && !cur.builtAt;
     await s.sets.put({ ...cur, status, builtAt: done ? today() : cur.builtAt, updatedAt: Date.now() });
@@ -160,6 +163,7 @@ export function SetDetail({ id }: { id: string }) {
     notifyChange();
     setBuy(null);
     void loadPartsInBackground(next, m);
+    celebrate();
     toast(t('Glückwunsch! Das Set steht jetzt in deiner Sammlung.'));
   };
 
@@ -263,7 +267,7 @@ export function SetDetail({ id }: { id: string }) {
           )}
           <div class="segmented segmented-scroll" role="group" aria-label={t('Zustand')}>
             {(Object.keys(STATUS_LABEL) as SetStatus[]).map((st) => (
-              <button class={set.status === st ? 'on' : ''} onClick={() => setStatus(st)}>
+              <button class={set.status === st ? 'on' : ''} onClick={(e) => setStatus(st, e.currentTarget)}>
                 {STATUS_LABEL[st]}
               </button>
             ))}
