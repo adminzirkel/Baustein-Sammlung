@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { BarcodeScanner } from '../components/BarcodeScanner';
 import { NoppiTip } from '../components/Help';
-import { Icon, TopBar, toast } from '../components/ui';
+import { BrickArt, Icon, TopBar, toast } from '../components/ui';
 import { matchManufacturer, scannerSupported } from '../lib/barcode';
 import { pick, useCatalog } from '../lib/catalog';
 import { getCloudState, useCloud } from '../lib/cloud';
@@ -509,6 +509,7 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
           <div class="segmented">
             {(Object.keys(STATUS_LABEL) as SetStatus[]).map((st) => (
               <button type="button" class={draft.status === st ? 'on' : ''} onClick={() => set('status', st)}>
+                <i class={'st-dot st-' + st} aria-hidden="true" />
                 {STATUS_LABEL[st]}
               </button>
             ))}
@@ -537,7 +538,9 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
             {preview ? (
               <img class="photo-prev" src={preview} alt={t('Vorschau')} referrerpolicy="no-referrer" />
             ) : (
-              <div class="photo-prev photo-empty" />
+              <div class="photo-prev photo-empty" style={{ '--brand': m.color } as never}>
+                <BrickArt color={m.color} size={54} />
+              </div>
             )}
             <label class="btn btn-secondary">
               <Icon name="camera" /> {t('Foto aufnehmen oder wählen')}

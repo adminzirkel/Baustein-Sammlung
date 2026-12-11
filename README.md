@@ -25,6 +25,8 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
     rollt die Markise aus, das Schild schaukelt (und schaukelt wieder, wenn man es antippt), die
     Schachteln plumpsen ins Regal. Im dunklen Design ist es der **Laden bei Nacht**: Sterne über der
     Markise, Glühbirnen rund ums Schild, Leuchtbuchstaben, Lampen über jedem Regal, leuchtende Knöpfe.
+    Seit 0.20.1 steckt auch das große Bild der Set-Seite in einer Schachtel mit Deckel in
+    Herstellerfarbe, und die Kennzahlen der Statistik sind bunte Steine mit Noppen (auch in „Bunt“).
 
   Alle drei gibt es hell und dunkel (nach Geräteeinstellung). Sets ohne Foto zeigen jetzt einen
   gezeichneten Stein in der Farbe des Herstellers statt eines grauen Kastens. Die Schriften liegen
@@ -35,6 +37,10 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
   Konfetti. Die Zahlen auf dem Ladenschild zählen hoch, Balken der Statistik wachsen als Steine in
   Hersteller- und Zustandsfarben, Noppi blinzelt. Alles abschaltbar unter Einstellungen → Aussehen
   („Bewegung und Effekte“); „Bewegung reduzieren“ des Geräts wird immer beachtet.
+- **Feinschliff** (0.20.1): Zustandsknöpfe mit Farbpunkt (dieselben Farben wie in der Statistik) und
+  ohne abgeschnittenen Rand; fehlt die PDF einer Anleitung, führt der Hinweis direkt zum Set;
+  „Spielzeugladen“ wird in der Designwahl nicht mehr zerstückelt; leere Teileliste und leeres
+  Fotofeld zeigen einen Stein statt einer leeren Fläche.
 - **Regal als Bild teilen** (neu in 0.20): Das Bild ist jetzt ein Spielzeugladen mit Markise, bunten
   Buchstaben, Noppi und Regalbrettern; kleine Hersteller teilen sich ein Brett. Im dunklen Design
   kommt die Nachtversion mit Lichtern. Fotos aus dem Netz erlauben die Bildserver meist nicht im

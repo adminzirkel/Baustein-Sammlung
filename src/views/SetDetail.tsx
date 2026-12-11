@@ -179,14 +179,21 @@ export function SetDetail({ id }: { id: string }) {
         }
       />
       <div class="detail-top">
-        <div class="detail-hero">
-          {img && !imgFailed ? (
-            <img src={img} alt={set.name} referrerpolicy="no-referrer" onError={() => setImgFailed(true)} />
-          ) : (
-            <div class="detail-hero-empty" style={{ '--brand': m.color } as never}>
-              <BrickArt color={m.color} size={150} />
-            </div>
-          )}
+        <div class="detail-hero" style={{ '--brand': m.color } as never}>
+          {/* Deckel der Spielzeugschachtel (nur im Design „Spielzeugladen“ sichtbar) */}
+          <div class="detail-lid" aria-hidden="true">
+            <span class="toybox-brand">{m.name}</span>
+            {set.setNumber && <span class="toybox-nr">{set.setNumber}</span>}
+          </div>
+          <div class="detail-window">
+            {img && !imgFailed ? (
+              <img src={img} alt={set.name} referrerpolicy="no-referrer" onError={() => setImgFailed(true)} />
+            ) : (
+              <div class="detail-hero-empty">
+                <BrickArt color={m.color} size={150} />
+              </div>
+            )}
+          </div>
         </div>
 
         <section class="section">
@@ -265,9 +272,10 @@ export function SetDetail({ id }: { id: string }) {
               </div>
             </div>
           )}
-          <div class="segmented segmented-scroll" role="group" aria-label={t('Zustand')}>
+          <div class="segmented" role="group" aria-label={t('Zustand')}>
             {(Object.keys(STATUS_LABEL) as SetStatus[]).map((st) => (
               <button class={set.status === st ? 'on' : ''} onClick={(e) => setStatus(st, e.currentTarget)}>
+                <i class={'st-dot st-' + st} aria-hidden="true" />
                 {STATUS_LABEL[st]}
               </button>
             ))}

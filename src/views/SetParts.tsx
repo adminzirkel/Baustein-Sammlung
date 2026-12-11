@@ -1,6 +1,6 @@
 // Teileliste eines einzelnen Sets.
 import { useState } from 'preact/hooks';
-import { Icon, TopBar, toast } from '../components/ui';
+import { BrickStack, Icon, TopBar, toast } from '../components/ui';
 import type { Manufacturer } from '../data/manufacturers';
 import { getSettings, notifyChange, storePromise } from '../lib/db';
 import { useData } from '../lib/hooks';
@@ -79,12 +79,14 @@ export function SetParts({ id }: { id: string }) {
         }
       />
       {!list ? (
-        <section class="section">
-          <p>{t('Für dieses Set gibt es noch keine Teileliste.')}</p>
-          <a class="btn btn-secondary" href={`#/set/${id}/teile-lesen`}>
+        <div class="empty">
+          <BrickStack />
+          <h2>{t('Noch keine Teileliste')}</h2>
+          <p>{t('Ich kann sie aus der PDF-Anleitung lesen: Du prüfst meine Vorschläge, danach stehen hier alle Steine des Sets.')}</p>
+          <a class="btn btn-primary" href={`#/set/${id}/teile-lesen`}>
             <Icon name="page" size={18} /> {t('Aus der Anleitung lesen')}
           </a>
-        </section>
+        </div>
       ) : (
         <section class="section">
           <p class="muted small">

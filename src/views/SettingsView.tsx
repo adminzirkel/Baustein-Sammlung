@@ -233,10 +233,12 @@ export function SettingsView() {
                 <i class="lt-b" />
                 <i class="lt-c" />
               </span>
-              <span class="look-name">
-                {look === value && <Icon name="check" size={16} />}
-                {label}
-              </span>
+              {look === value && (
+                <span class="look-check" aria-hidden="true">
+                  <Icon name="check" size={14} />
+                </span>
+              )}
+              <span class="look-name">{label}</span>
               <span class="look-hint">{hint}</span>
             </button>
           ))}

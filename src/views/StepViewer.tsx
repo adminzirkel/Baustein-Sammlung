@@ -8,6 +8,7 @@ import { StepRenderer } from '../pdf/stepRenderer';
 import { formatDuration, today } from '../lib/util';
 import { flattenSteps, indexOfRef, type BrickSet, type FlatStep, type Instruction, type Settings, type StepRef } from '../types';
 import { requestMissingAdd } from './SetMissing';
+import { Noppi } from '../components/Noppi';
 
 import { t } from '../i18n';
 
@@ -26,6 +27,8 @@ export function StepViewer({ id }: { id: string }) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [renderer, setRenderer] = useState<StepRenderer | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Set der Anleitung, damit die Fehlermeldung direkt dorthin führen kann */
+  const [errSet, setErrSet] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
   const [chrome, setChrome] = useState(true);
   const [menu, setMenu] = useState(false);
@@ -52,6 +55,7 @@ export function StepViewer({ id }: { id: string }) {
         const s = await storePromise;
         const i = await s.instructions.get(id);
         if (!i) throw new Error(t('Anleitung nicht gefunden.'));
+        setErrSet(i.setId);
         const f = await s.files.get(i.fileId);
         if (!f) throw new Error(t('Die PDF-Datei dieser Anleitung fehlt auf diesem Gerät. Ordne sie in der Set-Ansicht über „PDF zuordnen“ zu.'));
         const set = await s.sets.get(i.setId);
@@ -449,8 +453,15 @@ export function StepViewer({ id }: { id: string }) {
   if (error) {
     return (
       <div class="viewer viewer-msg">
+        <Noppi pose="think" size={88} />
         <p>{error}</p>
-        <button class="btn btn-primary" onClick={() => back('/')}>{t('Zurück')}</button>
+        {errSet ? (
+          <button class="btn btn-primary" onClick={() => navigate('/set/' + errSet, true)}>
+            {t('Zum Set')}
+          </button>
+        ) : (
+          <button class="btn btn-primary" onClick={() => back('/')}>{t('Zurück')}</button>
+        )}
       </div>
     );
   }

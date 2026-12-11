@@ -359,6 +359,38 @@ textarea {
   border-color: var(--yellow);
   font-weight: 700;
 }
+/* Farbpunkt je Zustand, dieselben Farben wie in der Statistik */
+.st-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--dot, var(--muted));
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.2);
+}
+.on > .st-dot {
+  box-shadow:
+    inset 0 -2px 0 rgb(0 0 0 / 0.2),
+    0 0 0 2px rgb(255 255 255 / 0.85);
+}
+.st-ovp {
+  --dot: var(--brick-blue);
+}
+.st-im-bau {
+  --dot: var(--brick-yellow);
+}
+.st-gebaut {
+  --dot: var(--brick-green);
+}
+.st-zerlegt {
+  --dot: var(--toy-orange);
+}
+.st-ausgestellt {
+  --dot: var(--brick-red);
+}
+.st-wunsch {
+  --dot: var(--toy-purple);
+}
 .segmented-scroll {
   flex-wrap: nowrap;
   overflow-x: auto;
@@ -613,6 +645,13 @@ textarea {
   object-fit: contain;
   display: block;
 }
+/* Deckel und Fenster gibt es nur im Spielzeugladen (look-laden.css) */
+.detail-lid {
+  display: none;
+}
+.detail-window {
+  display: contents;
+}
 .detail-hero-empty {
   width: 100%;
   height: 160px;
@@ -769,7 +808,10 @@ textarea {
   border: 1px solid var(--line);
 }
 .photo-empty {
-  background: var(--surface-2);
+  display: grid;
+  place-items: center;
+  border-style: dashed;
+  background: color-mix(in srgb, var(--brand, var(--brick-red)) 9%, var(--surface));
 }
 .dropzone {
   display: grid;
@@ -1001,11 +1043,17 @@ textarea {
   -webkit-user-select: none;
 }
 .viewer-msg {
+  grid-template-rows: none;
+  grid-auto-rows: max-content;
   place-content: center;
   justify-items: center;
   gap: 16px;
   padding: 24px;
   text-align: center;
+}
+.viewer-msg p {
+  max-width: 34ch;
+  margin: 0;
 }
 .viewer-top,
 .viewer-bottom {
@@ -3872,6 +3920,47 @@ body {
 .stat-tile small {
   line-height: 1.3;
 }
+/* Kennzahlen oben als bunte Steine mit Noppen (nicht im Design „Klar“) */
+:root:not([data-look='klar']) .stat-tiles:not(.stat-tiles-2) {
+  padding-top: 22px;
+  row-gap: 20px;
+}
+:root:not([data-look='klar']) .stat-tiles:not(.stat-tiles-2) .stat-tile {
+  --c: var(--brick-red);
+  --on: #fff;
+  position: relative;
+  padding-bottom: 15px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--c);
+  color: var(--on);
+  box-shadow:
+    inset 0 -5px 0 rgb(0 0 0 / 0.2),
+    inset 0 2px 0 rgb(255 255 255 / 0.22),
+    0 3px 8px rgb(0 0 0 / 0.12);
+}
+:root:not([data-look='klar']) .stat-tiles:not(.stat-tiles-2) .stat-tile::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: -7px;
+  height: 7px;
+  background: radial-gradient(circle at 50% 100%, var(--c) 0 8px, transparent 8.5px) 0 0 / 24px 7px space no-repeat;
+}
+:root:not([data-look='klar']) .stat-tiles:not(.stat-tiles-2) .stat-tile:nth-child(2) {
+  --c: var(--brick-blue);
+}
+:root:not([data-look='klar']) .stat-tiles:not(.stat-tiles-2) .stat-tile:nth-child(3) {
+  --c: var(--brick-yellow);
+  --on: #1d1a14;
+}
+:root:not([data-look='klar']) .stat-tiles:not(.stat-tiles-2) .stat-tile:nth-child(4) {
+  --c: color-mix(in srgb, var(--brick-green) 88%, #000);
+}
+:root:not([data-look='klar']) .stat-tiles:not(.stat-tiles-2) :is(.stat-tile-label, small) {
+  color: color-mix(in srgb, var(--on) 84%, transparent);
+}
 .stat-sub {
   margin: -4px 0 10px;
 }
@@ -4531,12 +4620,6 @@ label.btn.disabled {
     align-items: start;
   }
 }
-@media (min-width: 900px) {
-  .detail-top .segmented-scroll {
-    flex-wrap: wrap;
-    overflow: visible;
-  }
-}
 
 /* Gezeichneter Stein, wenn ein Set kein Bild hat */
 .brick-art {
@@ -4570,6 +4653,7 @@ label.btn.disabled {
   gap: 8px;
 }
 .look-opt {
+  position: relative;
   display: grid;
   align-content: start;
   gap: 4px;
@@ -4586,18 +4670,27 @@ label.btn.disabled {
   box-shadow: 0 0 0 2px var(--ink);
 }
 .look-name {
-  display: flex;
-  align-items: center;
-  gap: 4px;
   padding: 4px 4px 0;
   font-weight: 700;
   font-size: 15px;
   line-height: 1.2;
   hyphens: auto;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
-.look-name .ic {
-  flex: none;
+/* Häkchen als Abzeichen auf dem Vorschaubild, damit der Name die ganze Breite hat */
+.look-check {
+  position: absolute;
+  top: 0;
+  right: 0;
+  translate: 30% -30%;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: 0 0 0 2px var(--surface);
 }
 .look-hint {
   padding: 0 4px;
