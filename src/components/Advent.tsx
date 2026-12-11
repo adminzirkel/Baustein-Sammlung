@@ -15,6 +15,7 @@ import {
 } from '../lib/advent';
 import { now, useFeasts } from '../lib/feasts';
 import { celebrate } from '../lib/celebrate';
+import { markEvent } from '../lib/stickers';
 import { Icon, Sheet } from './ui';
 import { t } from '../i18n';
 
@@ -79,6 +80,7 @@ function useAdvent() {
   const update = (next: AdventStore) => {
     writeAdvent(year, next);
     set(next);
+    markEvent('advent-geschafft', next.done.length);
   };
   return { store, update };
 }

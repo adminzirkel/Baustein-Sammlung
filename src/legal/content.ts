@@ -51,6 +51,7 @@ export function privacyDoc(op: Operator): LegalDoc {
         blocks: [
           'Sets, Anleitungen (PDF), Schritt-Aufteilung, Baufortschritt, Fotos, Teilelisten und Einstellungen speichert die App im Speicher des Browsers bzw. der App auf deinem Gerät. Der Betreiber hat darauf keinen Zugriff.',
           'Welche Feste ihr feiert und wie weit ihr im Adventskalender seid, bleibt nur auf diesem Gerät; es wird weder abgeglichen noch gesichert. Die Festtage berechnet die App selbst aus dem Datum.',
+          'Geburtstage, die ihr in den Einstellungen eintragt (Name oder Spitzname, Tag und Monat – ohne Jahr), und das Stickerheft bleiben ebenfalls auf diesem Gerät und werden nie in den Online-Speicher übertragen. Sie kommen nur in deine Sicherungsdatei, damit sie beim Wechsel auf ein neues Gerät nicht verloren gehen. Den Geburtstag der Sammlung und den Jahresrückblick berechnet die App auf dem Gerät aus deinen Sets.',
           'Du löschst diese Daten, indem du Sets in der App löschst, die Website-Daten im Browser entfernst oder die App deinstallierst. Eine Sicherung (ZIP-Datei) ist eine Datei auf deinem Gerät – wohin sie danach kommt, entscheidest du.',
           'Die App setzt keine Cookies zu Werbe- oder Analysezwecken. Gespeichert wird nur, was für die Funktionen nötig ist (z. B. die Anmeldung beim Online-Konto oder ob ein Hilfe-Tipp schon gezeigt wurde).',
         ],

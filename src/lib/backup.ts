@@ -2,6 +2,7 @@
 //
 // Inhalt: sammlung.json (Sets, Anleitungen mit Schritt-Aufteilung und Fortschritt, eigene Hersteller,
 // Teilelisten), LIESMICH.txt und die Dateien in „anleitungen/“ und „fotos/“ mit lesbaren Namen.
+// Dazu kommen, was nur auf dem Gerät liegt: eure Geburtstage und das Stickerheft („extras“).
 // Nicht enthalten: Rebrickable-Schlüssel, Anmeldedaten, Zwischenspeicher.
 //
 // Einspielen fügt nur hinzu: Was fehlt, kommt dazu; ist der Stand in der Sicherung neuer, wird er
@@ -33,6 +34,12 @@ export interface BackupFileInfo {
   role: 'anleitung' | 'foto';
 }
 
+/** Daten, die nur auf dem Gerät liegen (nicht im Online-Speicher); werden beim Einspielen dazugenommen */
+export interface BackupExtras {
+  birthdays?: unknown;
+  stickers?: unknown;
+}
+
 export interface BackupManifest {
   format: typeof BACKUP_FORMAT;
   version: number;
@@ -44,6 +51,7 @@ export interface BackupManifest {
   manufacturers: CustomManufacturer[];
   parts: PartsList[];
   files: BackupFileInfo[];
+  extras?: BackupExtras;
 }
 
 export interface BackupPlan {
@@ -142,7 +150,7 @@ export function backupFileName(at: number, withFiles: boolean): string {
 
 const README = (m: BackupManifest) =>
   t(
-    'Noppi Bricks – Sicherung vom {0}\n\nEnthalten:\n  {1} Sets, {2} Anleitungen (mit Schritt-Aufteilung und Fortschritt),\n  {3} PDF-Anleitungen, {4} Fotos.\n\nWiederherstellen:\n  In der App unter Einstellungen → Sicherung → „Sicherung einspielen“ diese ZIP-Datei wählen.\n  Es wird nichts gelöscht: Fehlendes kommt dazu, neuere Stände auf dem Gerät bleiben erhalten.\n\nDie PDFs im Ordner „anleitungen“ und die Bilder in „fotos“ kannst du auch direkt öffnen.\nsammlung.json enthält die Daten der App (nicht von Hand ändern).\n\nNicht enthalten: Rebrickable-Schlüssel und Anmeldedaten.\n',
+    'Noppi Bricks – Sicherung vom {0}\n\nEnthalten:\n  {1} Sets, {2} Anleitungen (mit Schritt-Aufteilung und Fortschritt),\n  {3} PDF-Anleitungen, {4} Fotos.\n\nWiederherstellen:\n  In der App unter Einstellungen → Sicherung → „Sicherung einspielen“ diese ZIP-Datei wählen.\n  Es wird nichts gelöscht: Fehlendes kommt dazu, neuere Stände auf dem Gerät bleiben erhalten.\n\nDie PDFs im Ordner „anleitungen“ und die Bilder in „fotos“ kannst du auch direkt öffnen.\nsammlung.json enthält die Daten der App, dazu eure Geburtstage und das Stickerheft (nicht von Hand ändern).\n\nNicht enthalten: Rebrickable-Schlüssel und Anmeldedaten.\n',
     [
       new Date(m.exportedAt).toLocaleString(LOCALE),
       m.sets.length,
@@ -161,7 +169,13 @@ export interface CreatedBackup {
 /** Sicherung erstellen. Fortschritt in Bytes (Prüfsummen der Dateien). */
 export async function createBackup(
   store: Store,
-  opts: { withFiles: boolean; onProgress?: (done: number, total: number) => void; signal?: AbortSignal; forceZip64?: boolean },
+  opts: {
+    withFiles: boolean;
+    onProgress?: (done: number, total: number) => void;
+    signal?: AbortSignal;
+    forceZip64?: boolean;
+    extras?: BackupExtras;
+  },
 ): Promise<CreatedBackup> {
   const [sets, instructions, manufacturers, parts] = await Promise.all([
     store.sets.all(),
@@ -224,6 +238,7 @@ export async function createBackup(
     manufacturers,
     parts,
     files,
+    ...(opts.extras ? { extras: opts.extras } : {}),
   };
   const blob = await createZip(
     [{ name: MANIFEST, data: JSON.stringify(manifest) }, { name: 'LIESMICH.txt', data: README(manifest) }, ...data],
@@ -376,6 +391,7 @@ export async function inspectBackup(store: Store, file: Blob): Promise<BackupPre
     manufacturers: list(raw.manufacturers, validManufacturer),
     parts: list(raw.parts, validParts),
     files: list(raw.files, validFile).filter((f) => byName.has(f.path)),
+    extras: obj(raw.extras) ? { birthdays: raw.extras.birthdays, stickers: raw.extras.stickers } : undefined,
   };
 
   const preview: BackupPreview = {

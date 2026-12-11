@@ -1,4 +1,5 @@
 // Feste und Jahreszeiten: Auswahl in den Einstellungen und Noppis einmalige Frage auf der Startseite.
+import { BirthdaySettings } from './Birthdays';
 import { useState } from 'preact/hooks';
 import { FEASTS, feastsAsked, markFeastsAsked, setFeastPrefs, useFeastPrefs, useFeasts, type FeastId } from '../lib/feasts';
 import { Noppi } from './Noppi';
@@ -127,6 +128,7 @@ export function FeastSettings() {
         </button>
       )}
       {prefs.on && <AdventRestore />}
+      {prefs.on && prefs.chosen.includes('geburtstag') && <BirthdaySettings />}
       <FeastPicker open={open} onClose={() => setOpen(false)} />
     </>
   );

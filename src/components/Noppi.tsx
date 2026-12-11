@@ -38,6 +38,36 @@ function Hat({ flip }: { flip: boolean }) {
   );
 }
 
+/** Zylinder für Silvester, leicht schräg aufgesetzt, mit goldenem Band und Funkelstern */
+function TopHat({ flip }: { flip: boolean }) {
+  return (
+    <g class="noppi-hat" transform={flip ? 'translate(124 0) scale(-1 1)' : undefined}>
+      <g transform="rotate(-9 62 32)">
+        <path d="M40 4 Q62 0 84 4 L82 31 L42 31 Z" fill="#22243a" stroke="#0e0f1a" stroke-width="2" stroke-linejoin="round" />
+        <rect x="41.5" y="21" width="41" height="7" fill="#f5c000" />
+        <path d="M47 8 L46 20" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".22" />
+        <rect x="24" y="29" width="76" height="9" rx="4.5" fill="#22243a" stroke="#0e0f1a" stroke-width="2" />
+      </g>
+      <path d="M100 6 L102 11 L107 13 L102 15 L100 20 L98 15 L93 13 L98 11 Z" fill="#f5c000" stroke="#c99a00" stroke-width="1" />
+    </g>
+  );
+}
+
+/** Partyhut für Geburtstage: bunt gestreifter Kegel mit Bommel */
+function PartyHat({ flip }: { flip: boolean }) {
+  return (
+    <g class="noppi-hat" transform={flip ? 'translate(124 0) scale(-1 1)' : undefined}>
+      <g transform="rotate(12 62 34)">
+        <path d="M44 34 L64 0 L84 34 Z" fill="#1a62c2" />
+        <path d="M51.1 22 L76.9 22 L80.5 28 L47.5 28 Z" fill="#f5c000" />
+        <path d="M58.1 10 L69.9 10 L72.8 15 L55.2 15 Z" fill="#23883f" />
+        <path d="M44 34 L64 0 L84 34 Z" fill="none" stroke="#0f3f80" stroke-width="2" stroke-linejoin="round" />
+        <circle cx="64" cy="1" r="6" fill="#f4606f" stroke="#b51a2d" stroke-width="1.5" />
+      </g>
+    </g>
+  );
+}
+
 function Stud({ x }: { x: number }) {
   return (
     <g>
@@ -51,7 +81,7 @@ function Stud({ x }: { x: number }) {
 export function Noppi({ pose = 'idle', size = 96, bob = true, title }: { pose?: NoppiPose; size?: number; bob?: boolean; title?: string }) {
   const look = pose === 'think' ? { dx: -2, dy: -3 } : pose === 'point' ? { dx: 3, dy: 0 } : { dx: 0, dy: 1 };
   const happy = pose === 'happy';
-  const hat = accessoryFor(useFeasts()) === 'muetze';
+  const hat = accessoryFor(useFeasts());
   return (
     <svg
       class={'noppi' + (bob ? ' noppi-bob' : '')}
@@ -91,7 +121,9 @@ export function Noppi({ pose = 'idle', size = 96, bob = true, title }: { pose?: 
       <rect x="20" y="46" width="84" height="74" rx="12" fill={BODY_DARK} />
       <rect x="20" y="37" width="84" height="76" rx="12" fill={BODY} />
       <rect x="28" y="45" width="9" height="34" rx="4.5" fill="#fff" opacity=".22" />
-      {hat && <Hat flip={pose === 'think'} />}
+      {hat === 'muetze' && <Hat flip={pose === 'think'} />}
+      {hat === 'zylinder' && <TopHat flip={pose === 'think'} />}
+      {hat === 'partyhut' && <PartyHat flip={pose === 'think'} />}
       {/* Gesicht */}
       {happy ? (
         <g fill="none" stroke={INK} stroke-width="4.5" stroke-linecap="round">

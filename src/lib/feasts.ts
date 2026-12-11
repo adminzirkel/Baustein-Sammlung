@@ -1,6 +1,7 @@
 // Feste und Jahreszeiten: wann sich der Laden schmückt. Alles wird auf dem Gerät aus dem Datum berechnet,
 // nichts wird nachgeladen. Welche Feste gefeiert werden, entscheidet die Familie (pro Gerät gespeichert).
 import { useEffect, useState } from 'preact/hooks';
+import { birthdaysOn, collectionAge } from './birthdays';
 
 export type Season = 'fruehling' | 'sommer' | 'herbst' | 'winter';
 export type FeastId =
@@ -199,7 +200,7 @@ export function feastOn(id: FeastId, d: Date): boolean {
     case 'martin':
       return md === 1111;
     case 'geburtstag':
-      return false; // kommt mit den Geburtstagen (Paket 2)
+      return birthdaysOn(d).length > 0 || collectionAge(d) !== null;
     case 'chanukka':
       return isChanukka(d);
     case 'ramadan':
@@ -225,9 +226,11 @@ export function feastState(d: Date = now(), prefs: FeastPrefs = readFeastPrefs()
   return { feasts, season: chosen.has('jahreszeiten') ? seasonOf(d) : null };
 }
 
-/** Noppis Verkleidung zum Fest */
-export type Accessory = 'muetze' | null;
+/** Noppis Verkleidung zum Fest: Partyhut am Geburtstag, Zylinder an Silvester, Zipfelmütze im Advent */
+export type Accessory = 'muetze' | 'zylinder' | 'partyhut' | null;
 export function accessoryFor(s: FeastState): Accessory {
+  if (s.feasts.includes('geburtstag')) return 'partyhut';
+  if (s.feasts.includes('silvester')) return 'zylinder';
   if (s.feasts.includes('advent')) return 'muetze';
   return null;
 }

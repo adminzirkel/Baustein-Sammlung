@@ -147,6 +147,14 @@ export function wrapText(measure: (s: string) => number, text: string, max: numb
   return out.slice(0, lines);
 }
 
+/** Eine Zeile, die zu lang ist, endet mit „…“ */
+function fitText(ctx: CanvasRenderingContext2D, text: string, max: number): string {
+  if (ctx.measureText(text).width <= max) return text;
+  let s = text;
+  while (s && ctx.measureText(s + '…').width > max) s = s.slice(0, -1);
+  return s.trimEnd() + '…';
+}
+
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number | number[]) {
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, r);
@@ -175,10 +183,10 @@ async function loadImage(set: BrickSet, getFile: (id: string) => Promise<Blob | 
 }
 
 /** Noppi als Bild: die SVG-Figur aus der App, einmal gezeichnet */
-async function noppiImage(): Promise<HTMLImageElement | null> {
+async function noppiImage(pose: 'wave' | 'happy' = 'wave'): Promise<HTMLImageElement | null> {
   try {
     const box = document.createElement('div');
-    render(h(Noppi, { pose: 'wave', size: 248, bob: false }), box);
+    render(h(Noppi, { pose, size: 248, bob: false }), box);
     const svg = box.querySelector('svg');
     if (!svg) return null;
     svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
@@ -232,6 +240,76 @@ function drawBrick(ctx: CanvasRenderingContext2D, color: string, cx: number, cy:
     ctx.stroke(e);
   }
   ctx.restore();
+}
+
+/** Hintergrund: Noppenplatte, nachts mit Sternen, im Winter mit Flocken */
+function drawBackdrop(ctx: CanvasRenderingContext2D, pal: Palette, H: number, snowy: boolean) {
+  ctx.fillStyle = pal.bg;
+  ctx.fillRect(0, 0, W, H);
+  if (pal.night) {
+    const sky = ctx.createRadialGradient(W / 2, 0, 0, W / 2, 0, 900);
+    sky.addColorStop(0, '#1d2a62');
+    sky.addColorStop(1, 'rgb(29 42 98 / 0)');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, 900);
+  }
+  ctx.fillStyle = pal.dot;
+  for (let y = 24; y < H; y += 32)
+    for (let x = 16; x < W; x += 32) {
+      ctx.beginPath();
+      ctx.arc(x, y, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  if (pal.night) {
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 90; i++) {
+      const x = rnd() * W;
+      const y = rnd() * H;
+      const r = 0.8 + rnd() * 1.6;
+      ctx.fillStyle = `rgb(255 ${230 + Math.round(rnd() * 25)} ${190 + Math.round(rnd() * 65)} / ${0.35 + rnd() * 0.5})`;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  // im Winter fallen Flocken
+  if (snowy) {
+    let seed = 11;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < Math.round((W * H) / 9000); i++) {
+      const x = rnd() * W;
+      const y = rnd() * H;
+      const r = 2.5 + rnd() * 4;
+      ctx.fillStyle = pal.night ? `rgb(255 255 255 / ${0.35 + rnd() * 0.45})` : `rgb(120 160 210 / ${0.25 + rnd() * 0.3})`;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+/** Fußzeile: kleine Steinreihe und Name der App */
+function drawFooter(ctx: CanvasRenderingContext2D, pal: Palette, H: number) {
+  const fy = H - FOOT_H / 2;
+  ctx.font = `700 34px ${FUN}`;
+  const appName = t('Noppi Bricks');
+  const nameW = ctx.measureText(appName).width;
+  const rowW = 4 * 30 + 3 * 8;
+  const total = rowW + 20 + nameW;
+  let bx = (W - total) / 2;
+  BRICKS.forEach((c) => {
+    ctx.fillStyle = c;
+    roundRect(ctx, bx + 6, fy - 22, 18, 8, [4, 4, 0, 0]);
+    ctx.fill();
+    roundRect(ctx, bx, fy - 16, 30, 26, 5);
+    ctx.fill();
+    bx += 38;
+  });
+  ctx.fillStyle = pal.ink;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(appName, bx + 12, fy - 2);
+  ctx.textBaseline = 'alphabetic';
 }
 
 /** Glühbirnen rund um das Ladenschild (nur nachts) */
@@ -334,7 +412,7 @@ function drawSnow(ctx: CanvasRenderingContext2D, x: number, y: number, w: number
   roundRect(ctx, x, y - depth * 0.55, w, depth, [depth * 0.6, depth * 0.6, 2, 2]);
   ctx.fill();
   // Zapfen in wechselnder Größe, kleine Hügel obendrauf
-  let seed = Math.round(x + y);
+  let seed = Math.abs(Math.round(x + y)) || 1;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let cx = x + depth * 0.7; cx < x + w - depth * 0.4; cx += depth * (0.9 + rnd() * 0.9)) {
     const r = depth * (0.22 + rnd() * 0.24);
@@ -614,50 +692,7 @@ export async function renderShelfImage(opts: {
   canvas.height = H;
   const ctx = canvas.getContext('2d')!;
 
-  // Hintergrund: Noppenplatte, nachts mit Sternen
-  ctx.fillStyle = pal.bg;
-  ctx.fillRect(0, 0, W, H);
-  if (pal.night) {
-    const sky = ctx.createRadialGradient(W / 2, 0, 0, W / 2, 0, 900);
-    sky.addColorStop(0, '#1d2a62');
-    sky.addColorStop(1, 'rgb(29 42 98 / 0)');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, W, 900);
-  }
-  ctx.fillStyle = pal.dot;
-  for (let y = 24; y < H; y += 32)
-    for (let x = 16; x < W; x += 32) {
-      ctx.beginPath();
-      ctx.arc(x, y, 5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  if (pal.night) {
-    let seed = 7;
-    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < 90; i++) {
-      const x = rnd() * W;
-      const y = rnd() * H;
-      const r = 0.8 + rnd() * 1.6;
-      ctx.fillStyle = `rgb(255 ${230 + Math.round(rnd() * 25)} ${190 + Math.round(rnd() * 65)} / ${0.35 + rnd() * 0.5})`;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-  // im Winter fallen Flocken
-  if (snowy) {
-    let seed = 11;
-    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < Math.round((W * H) / 9000); i++) {
-      const x = rnd() * W;
-      const y = rnd() * H;
-      const r = 2.5 + rnd() * 4;
-      ctx.fillStyle = pal.night ? `rgb(255 255 255 / ${0.35 + rnd() * 0.45})` : `rgb(120 160 210 / ${0.25 + rnd() * 0.3})`;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
+  drawBackdrop(ctx, pal, H, snowy);
 
   // Markise mit Bogenkante
   const AW = 84;
@@ -804,27 +839,182 @@ export async function renderShelfImage(opts: {
     }
   });
 
-  // Fußzeile: kleine Steinreihe und Name der App
-  const fy = H - FOOT_H / 2;
-  ctx.font = `700 34px ${FUN}`;
-  const appName = t('Noppi Bricks');
-  const nameW = ctx.measureText(appName).width;
-  const rowW = 4 * 30 + 3 * 8;
-  const total = rowW + 20 + nameW;
-  let bx = (W - total) / 2;
-  BRICKS.forEach((c) => {
-    ctx.fillStyle = c;
-    roundRect(ctx, bx + 6, fy - 22, 18, 8, [4, 4, 0, 0]);
-    ctx.fill();
-    roundRect(ctx, bx, fy - 16, 30, 26, 5);
-    ctx.fill();
-    bx += 38;
-  });
-  ctx.fillStyle = pal.ink;
-  ctx.textBaseline = 'middle';
-  ctx.fillText(appName, bx + 12, fy - 2);
+  drawFooter(ctx, pal, H);
 
   return new Promise((res, rej) =>
     canvas.toBlob((b) => (b ? res(b) : rej(new Error(t('Bild konnte nicht erstellt werden')))), 'image/png'),
   );
+}
+
+export interface ReviewImageData {
+  year: number;
+  sofar: boolean;
+  newSets: number;
+  newPieces: number;
+  built: number;
+  buildTime: string;
+  /** Zusatzzeilen unten: Lieblingshersteller, größtes Set, Sticker (Farbe = Punkt davor) */
+  lines: { text: string; color: string }[];
+}
+
+/** „Mein Jahr in Steinen“ als Bild (4:5): Jahreszahl aus großen Steinen, vier Kennzahl-Steine, Zusatzzeilen. */
+export async function renderReviewImage(d: ReviewImageData): Promise<Blob> {
+  const pal = typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches ? NIGHT : DAY;
+  const fest = currentFeasts();
+  const snowy = fest.feasts.includes('advent') || fest.season === 'winter';
+  const LINE_H = 58;
+  const listH = d.lines.length ? 48 + d.lines.length * LINE_H : 0;
+  const TILES_Y = 560;
+  const TILE_H = 196;
+  const TILE_GAP = 40;
+  const listY = TILES_Y + 2 * TILE_H + TILE_GAP + 44;
+  const H = listY + listH + (listH ? 24 : 0) + FOOT_H;
+
+  await Promise.all([document.fonts.load(`700 92px ${FUN}`), document.fonts.load(`600 27px ${FUN}`)]).catch(() => undefined);
+  const noppi = await noppiImage('happy');
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d')!;
+  drawBackdrop(ctx, pal, H, snowy);
+
+  // Titel und Noppi
+  const title = d.sofar ? t('Mein Jahr bisher') : t('Mein Jahr in Steinen');
+  drawToyTitle(ctx, pal, title, PAD, 150, W - 2 * PAD - 230);
+  if (noppi) ctx.drawImage(noppi, W - PAD - 220, 36, 220, 220);
+
+  // Jahreszahl: ein großer Stein je Ziffer
+  const digits = String(d.year).split('');
+  const BW = 204;
+  const BG = 26;
+  const BH = 196;
+  let bx = (W - (digits.length * BW + (digits.length - 1) * BG)) / 2;
+  const by = 300;
+  digits.forEach((ch, i) => {
+    const c = BRICKS[i % BRICKS.length];
+    const ink = c === '#f5c000' ? '#1d1a14' : '#ffffff';
+    ctx.save();
+    ctx.translate(bx + BW / 2, by + BH / 2);
+    ctx.rotate((([-2, 1.5, -1, 2][i % 4] ?? 0) * Math.PI) / 180);
+    ctx.translate(-BW / 2, -BH / 2);
+    ctx.shadowColor = 'rgb(0 0 0 / 0.25)';
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 6;
+    ctx.fillStyle = c;
+    roundRect(ctx, 0, 0, BW, BH, 14);
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    for (const sx of [BW * 0.28, BW * 0.72]) {
+      roundRect(ctx, sx - 30, -16, 60, 20, [8, 8, 0, 0]);
+      ctx.fill();
+      ctx.fillStyle = 'rgb(255 255 255 / 0.25)';
+      roundRect(ctx, sx - 22, -12, 16, 6, 3);
+      ctx.fill();
+      ctx.fillStyle = c;
+    }
+    ctx.fillStyle = 'rgb(0 0 0 / 0.18)';
+    roundRect(ctx, 0, BH - 14, BW, 14, [0, 0, 14, 14]);
+    ctx.fill();
+    ctx.fillStyle = ink;
+    ctx.font = `700 150px ${FUN}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(ch, BW / 2, BH / 2 + 2);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    if (snowy) drawSnow(ctx, -4, -16, BW + 8, 22, pal.night);
+    ctx.restore();
+    bx += BW + BG;
+  });
+
+  // vier Kennzahlen als Steine
+  const TW = (W - 2 * PAD - GAP) / 2;
+  const tiles: [string, string, string][] = [
+    [nf.format(d.newSets), d.newSets === 1 ? t('neues Set') : t('neue Sets'), '#d0182f'],
+    [nf.format(d.newPieces), t('neue Teile'), '#1a62c2'],
+    [nf.format(d.built), d.built === 1 ? t('Set fertig gebaut') : t('Sets fertig gebaut'), '#f5c000'],
+    [d.buildTime, t('mit der Anleitung gebaut'), '#23883f'],
+  ];
+  tiles.forEach(([value, label, c], i) => {
+    const x = PAD + (i % 2) * (TW + GAP);
+    const y = TILES_Y + Math.floor(i / 2) * (TILE_H + TILE_GAP);
+    const ink = c === '#f5c000' ? '#1d1a14' : '#ffffff';
+    ctx.fillStyle = c;
+    for (let sx = x + 26; sx + 46 <= x + TW - 14; sx += 70) {
+      roundRect(ctx, sx, y - 14, 46, 18, [7, 7, 0, 0]);
+      ctx.fill();
+    }
+    ctx.save();
+    ctx.shadowColor = 'rgb(0 0 0 / 0.18)';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 4;
+    roundRect(ctx, x, y, TW, TILE_H, 14);
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = 'rgb(0 0 0 / 0.18)';
+    roundRect(ctx, x, y + TILE_H - 12, TW, 12, [0, 0, 14, 14]);
+    ctx.fill();
+    ctx.fillStyle = ink;
+    let size = 88;
+    ctx.font = `700 ${size}px ${FUN}`;
+    while (size > 44 && ctx.measureText(value).width > TW - 56) ctx.font = `700 ${(size -= 4)}px ${FUN}`;
+    ctx.fillText(value, x + 28, y + 104);
+    ctx.font = `500 30px ${SANS}`;
+    ctx.globalAlpha = 0.9;
+    ctx.fillText(fitText(ctx, label, TW - 56), x + 28, y + 154);
+    ctx.globalAlpha = 1;
+  });
+
+  // Zusatzzeilen auf einem Schild
+  if (d.lines.length) {
+    ctx.save();
+    ctx.shadowColor = 'rgb(0 0 0 / 0.16)';
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetY = 4;
+    ctx.fillStyle = pal.label;
+    roundRect(ctx, PAD, listY, W - 2 * PAD, listH, 22);
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = pal.night ? pal.signEdge : 'rgb(0 0 0 / 0.08)';
+    ctx.lineWidth = 3;
+    roundRect(ctx, PAD, listY, W - 2 * PAD, listH, 22);
+    ctx.stroke();
+    d.lines.forEach((l, i) => {
+      const y = listY + 24 + i * LINE_H + LINE_H / 2;
+      ctx.fillStyle = l.color;
+      roundRect(ctx, PAD + 30, y - 13, 26, 26, 6);
+      ctx.fill();
+      ctx.fillStyle = pal.labelInk;
+      ctx.font = `500 32px ${SANS}`;
+      ctx.textBaseline = 'middle';
+      ctx.fillText(fitText(ctx, l.text, W - 2 * PAD - 110), PAD + 76, y + 1);
+      ctx.textBaseline = 'alphabetic';
+    });
+  }
+
+  drawFooter(ctx, pal, H);
+  return new Promise((res, rej) =>
+    canvas.toBlob((b) => (b ? res(b) : rej(new Error(t('Bild konnte nicht erstellt werden')))), 'image/png'),
+  );
+}
+
+/** Bild weitergeben: auf dem Handy über „Teilen“, sonst als Download. */
+export async function sharePng(blob: Blob, fileName: string, title: string): Promise<'geteilt' | 'gespeichert'> {
+  const file = new File([blob], `${fileName}.png`, { type: 'image/png' });
+  if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title });
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') throw e;
+    }
+    return 'geteilt';
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file);
+  a.download = file.name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  return 'gespeichert';
 }

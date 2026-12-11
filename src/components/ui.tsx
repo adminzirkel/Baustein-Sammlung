@@ -145,8 +145,10 @@ export interface ToastAction {
 interface ToastState {
   text: string;
   action?: ToastAction;
+  tag?: string;
 }
 let showToast: ((t: ToastState) => void) | null = null;
+let hideTagged: ((tag: string) => void) | null = null;
 
 export function confirmDialog(opts: { title: string; text?: string; confirm?: string; danger?: boolean }): Promise<boolean> {
   return new Promise((resolve) => {
@@ -156,8 +158,13 @@ export function confirmDialog(opts: { title: string; text?: string; confirm?: st
 }
 
 /** Kurzer Hinweis unten; mit `action` (z. B. „Rückgängig“) bleibt er länger stehen. */
-export function toast(text: string, action?: ToastAction) {
-  showToast?.({ text, action });
+export function toast(text: string, action?: ToastAction, tag?: string) {
+  showToast?.({ text, action, tag });
+}
+
+/** Blendet einen Hinweis mit diesem Kennzeichen aus (z. B. wenn man sein Ziel schon geöffnet hat). */
+export function hideToast(tag: string) {
+  hideTagged?.(tag);
 }
 
 export function Overlays() {
@@ -171,9 +178,11 @@ export function Overlays() {
       clearTimeout(timer);
       timer = window.setTimeout(() => setMsg(null), t.action ? 8000 : 3200);
     };
+    hideTagged = (tag) => setMsg((m) => (m && m.tag === tag ? null : m));
     return () => {
       showDialog = null;
       showToast = null;
+      hideTagged = null;
     };
   }, []);
   const close = (ok: boolean) => {

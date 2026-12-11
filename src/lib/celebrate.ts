@@ -9,7 +9,9 @@ const COLORS = ['#e3263b', '#f5c000', '#1a62c2', '#23883f', '#ff8a00', '#7b4fc9'
 export function celebrate(from?: Element | null) {
   if (!motionOn() || typeof Element.prototype.animate !== 'function') return;
   try {
-    navigator.vibrate?.(18);
+    // nur nach einem Tipp (sonst meldet der Browser einen Fehler, z. B. wenn ein Sticker beim Start kommt)
+    const act = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+    if (!act || act.hasBeenActive) navigator.vibrate?.(18);
   } catch {
     /* ohne Vibration */
   }

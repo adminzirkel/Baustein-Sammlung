@@ -13,6 +13,8 @@ import { SetParts } from './views/SetParts';
 import { SetList } from './views/SetList';
 import { SettingsView } from './views/SettingsView';
 import { StatsView } from './views/StatsView';
+import { StickerView } from './views/StickerView';
+import { StickerWatcher } from './components/Stickers';
 import { ShareReceive } from './views/ShareReceive';
 
 import { t } from './i18n';
@@ -66,6 +68,7 @@ function lazyView<P extends object>(load: () => Promise<FunctionComponent<P>>): 
 const StepViewer = lazyView(() => import('./views/StepViewer').then((m) => m.StepViewer));
 const StepEditor = lazyView(() => import('./views/StepEditor').then((m) => m.StepEditor));
 const PartsReader = lazyView(() => import('./views/PartsReader').then((m) => m.PartsReader));
+const ReviewView = lazyView(() => import('./views/ReviewView').then((m) => m.ReviewView));
 
 function Page({ path }: { path: string }) {
   let p: Record<string, string> | null;
@@ -73,6 +76,8 @@ function Page({ path }: { path: string }) {
   if ((p = match('/neu/geteilt', path))) return <SetForm fromShare />;
   if (match('/neu/wunsch', path)) return <SetForm wish key="wunsch" />;
   if (match('/statistik', path)) return <StatsView />;
+  if (match('/sticker', path)) return <StickerView />;
+  if (match('/rueckblick', path)) return <ReviewView />;
   if (match('/teilen', path)) return <ShareReceive />;
   if ((p = match('/set/:id/anleitung/geteilt', path))) return <ImportInstruction setId={p.id} shared key={'g' + p.id} />;
   if ((p = match('/set/:id/bearbeiten', path))) return <SetForm id={p.id} key={p.id} />;
@@ -125,6 +130,7 @@ export function App() {
       <HelpHost />
       <Overlays />
       <ShopEntrance />
+      <StickerWatcher />
     </div>
   );
 }

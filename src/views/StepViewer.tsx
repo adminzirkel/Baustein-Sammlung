@@ -1,3 +1,4 @@
+import { markBuildDay } from '../lib/stickers';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Icon, Sheet, Toggle, toast } from '../components/ui';
 import { getSettings, notifyChange, saveSettings, storePromise } from '../lib/db';
@@ -223,6 +224,8 @@ export function StepViewer({ id }: { id: string }) {
     if (add) {
       cur.buildMs = (cur.buildMs ?? 0) + add;
       cur.startedAt ??= Date.now() - add;
+      const d = new Date();
+      markBuildDay(`${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`);
     }
     cur.updatedAt = Date.now();
     await s.instructions.put(cur);

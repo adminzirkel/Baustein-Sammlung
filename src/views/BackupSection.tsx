@@ -1,4 +1,7 @@
 // Sicherung erstellen und einspielen (Einstellungen) sowie Noppis Erinnerung auf der Startseite.
+import { birthdayBackup, mergeBirthdayBackup, newBirthdaysIn } from '../lib/birthdays';
+import { applyFeasts } from '../lib/feasts';
+import { mergeStickerBackup, stickerBackup } from '../lib/stickers';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Noppi } from '../components/Noppi';
 import { Icon, Progress, toast, Toggle } from '../components/ui';
@@ -104,6 +107,7 @@ export function BackupSection() {
       const s = await storePromise;
       const made = await createBackup(s, {
         withFiles,
+        extras: { birthdays: birthdayBackup(), stickers: stickerBackup() },
         signal: ac.signal,
         onProgress: (done, total) => setJob({ label: t('Dateien werden geprüft'), done, total }),
       });
@@ -170,6 +174,9 @@ export function BackupSection() {
       const r = await importBackup(await storePromise, preview, (done, total) =>
         setJob({ label: t('Dateien werden übernommen'), done, total }),
       );
+      // Geburtstage und Stickerheft liegen nur auf dem Gerät: aus der Sicherung dazunehmen
+      if (mergeBirthdayBackup(preview.manifest.extras?.birthdays)) applyFeasts();
+      mergeStickerBackup(preview.manifest.extras?.stickers);
       setResult(r);
       setPreview(null);
       notifyChange();
@@ -191,7 +198,8 @@ export function BackupSection() {
     !preview.plan.instructions.length &&
     !preview.plan.manufacturers.length &&
     !preview.plan.parts.length &&
-    !preview.addFiles.length;
+    !preview.addFiles.length &&
+    !newBirthdaysIn(preview.manifest.extras?.birthdays);
 
   return (
     <section class="section backup" id="sicherung">
@@ -325,6 +333,9 @@ export function BackupSection() {
                 countLine(t('Anleitungen'), preview.instructions),
                 countLine(t('Eigene Hersteller'), preview.manufacturers),
                 countLine(t('Teilelisten'), preview.parts),
+                ((n) => (n === 1 ? t('Geburtstage: 1 neu') : n > 1 ? t('Geburtstage: {0} neu', [n]) : null))(
+                  newBirthdaysIn(preview.manifest.extras?.birthdays),
+                ),
               ]
                 .filter(Boolean)
                 .map((line) => (

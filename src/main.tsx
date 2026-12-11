@@ -11,6 +11,8 @@ import './look-bunt.css';
 import './look-laden.css';
 import './motion.css';
 import './feasts.css';
+import './stickers.css';
+import './review.css';
 import { applyLook, readLook } from './lib/look';
 import { applyFeasts } from './lib/feasts';
 import { runFixups } from './lib/fixups';

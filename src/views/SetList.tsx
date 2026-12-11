@@ -3,6 +3,11 @@ import { MovedBanner } from '../components/MovedBanner';
 import { NoppiTip, openHelp } from '../components/Help';
 import { FeastAsk } from '../components/Feasts';
 import { AdventCard } from '../components/Advent';
+import { countEvent } from '../lib/stickers';
+import { StickerTip } from '../components/Stickers';
+import { ReviewCard } from '../components/Review';
+import { SilvesterCard, launchRocket } from '../components/Fireworks';
+import { BirthdayCard } from '../components/Birthdays';
 import { BackupReminder } from './BackupSection';
 import { Noppi } from '../components/Noppi';
 import { CountUp, replay, useIntro } from '../components/Motion';
@@ -12,7 +17,7 @@ import { pick, useCatalog } from '../lib/catalog';
 import { storePromise } from '../lib/db';
 import { useData, useFileUrl } from '../lib/hooks';
 import { markHero, navigate } from '../lib/router';
-import { renderShelfImage } from '../lib/shareImage';
+import { renderShelfImage, sharePng } from '../lib/shareImage';
 import { formatPrice, nf } from '../lib/util';
 import { STATUS_LABEL, flattenSteps, indexOfRef, isOwned, type BrickSet, type Instruction, type SetStatus } from '../types';
 
@@ -162,23 +167,8 @@ export function SetList() {
         getFile: async (id) => (await s.files.get(id))?.blob,
         title: brand && !needle && !status ? t('Meine {0}-Sets', [pick(catalog, brand).name]) : t('Meine Sammlung'),
       });
-      const file = new File([blob], `${t('meine-sammlung')}.png`, { type: 'image/png' });
-      if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title: t('Meine Sammlung') });
-        } catch (e) {
-          if ((e as Error).name !== 'AbortError') throw e;
-        }
-      } else {
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(file);
-        a.download = file.name;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      if ((await sharePng(blob, t('meine-sammlung'), t('Meine Sammlung'))) === 'gespeichert')
         toast(t('Bild gespeichert (Ordner „Downloads“).'));
-      }
     } catch {
       toast(t('Das Bild konnte nicht erstellt werden.'));
     } finally {
@@ -209,13 +199,24 @@ export function SetList() {
   return (
     <div class={'view shop-view' + (sets.length > 0 ? ' has-fab' : '') + (intro ? ' shop-intro' : '')}>
       <header class="shop">
-        <div class="awning" aria-hidden="true" />
+        <div
+          class="awning"
+          aria-hidden="true"
+          onClick={(e) => {
+            // an Silvester startet ein Tipp auf die Markise eine Rakete (sonst passiert nichts)
+            if ((document.documentElement.dataset.feast ?? '').split(' ').includes('silvester'))
+              launchRocket({ x: e.clientX, y: e.clientY }, true);
+          }}
+        />
         <span class="garland" aria-hidden="true" />
         <div
           class="shop-sign"
           onClick={(e) => {
             // Antippen neben Zahlen und Noppi: das Schild schaukelt an seinen Schnüren
-            if (!(e.target as Element).closest('a, button')) replay(e.currentTarget, 'sign-swing');
+            if (!(e.target as Element).closest('a, button')) {
+              replay(e.currentTarget, 'sign-swing');
+              if (document.documentElement.dataset.look === 'laden') countEvent('schild');
+            }
           }}
         >
           <span class="sign-bulbs" aria-hidden="true" />
@@ -282,6 +283,10 @@ export function SetList() {
       {sets.length > 0 && <BackupReminder />}
       <FeastAsk />
       <AdventCard />
+      <BirthdayCard />
+      <SilvesterCard />
+      {sets.length > 0 && <ReviewCard />}
+      {sets.length > 0 && <StickerTip />}
 
       {sets.length === 0 ? (
         <div class="empty shop-empty">

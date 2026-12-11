@@ -1,7 +1,7 @@
 {
   "name": "baustein-sammlung",
   "private": true,
-  "version": "0.21.0",
+  "version": "0.22.0",
   "type": "module",
   "description": "Verwaltung einer Klemmbaustein-Sammlung mit Schritt-für-Schritt-Bauanleitungen",
   "scripts": {
@@ -11,9 +11,11 @@
     "build:preview": "tsc --noEmit && vite build --mode preview --outDir dist-preview",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "npm run test:sync && npm run test:finder && npm run test:backup && npm run test:builds && npm run test:reader && npm run test:collection && npm run test:feasts && npm run test:i18n",
+    "test": "npm run test:sync && npm run test:finder && npm run test:backup && npm run test:builds && npm run test:reader && npm run test:collection && npm run test:feasts && npm run test:stickers && npm run test:review && npm run test:i18n",
     "test:i18n": "esbuild dev/i18n-test.ts --bundle --platform=node --format=esm --log-level=warning --outfile=node_modules/.cache/i18n-test.mjs && node node_modules/.cache/i18n-test.mjs",
     "test:feasts": "esbuild dev/feast-test.ts --bundle --platform=node --format=esm --log-level=warning --outfile=node_modules/.cache/feast-test.mjs && node node_modules/.cache/feast-test.mjs",
+    "test:stickers": "esbuild dev/sticker-test.ts --bundle --platform=node --format=esm --log-level=warning --outfile=node_modules/.cache/sticker-test.mjs && node node_modules/.cache/sticker-test.mjs",
+    "test:review": "esbuild dev/review-test.ts --bundle --platform=node --format=esm --log-level=warning --outfile=node_modules/.cache/review-test.mjs && node node_modules/.cache/review-test.mjs",
     "test:collection": "esbuild dev/collection-test.ts --bundle --platform=node --format=esm --log-level=warning --outfile=node_modules/.cache/collection-test.mjs && node node_modules/.cache/collection-test.mjs",
     "test:builds": "esbuild dev/builds-test.ts --bundle --platform=node --format=esm --log-level=warning --outfile=node_modules/.cache/builds-test.mjs && node node_modules/.cache/builds-test.mjs",
     "test:reader": "esbuild dev/reader-test.ts --bundle --platform=node --format=esm --log-level=warning --outfile=node_modules/.cache/reader-test.mjs && node node_modules/.cache/reader-test.mjs",

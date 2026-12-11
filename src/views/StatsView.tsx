@@ -1,5 +1,7 @@
 // Statistik der Sammlung: Kennzahlen, Balken je Hersteller/Zustand/Jahr und kleine Ranglisten.
 // Alles wird auf dem Gerät aus den Sets berechnet.
+import { StickerLink } from '../components/Stickers';
+import { ReviewLink } from '../components/Review';
 import type { ComponentChildren } from 'preact';
 import { NoppiTip } from '../components/Help';
 import { BrandBadge, TopBar } from '../components/ui';
@@ -114,6 +116,8 @@ export function StatsView() {
   return (
     <div class="view">
       <TopBar title={t('Statistik')} onBack={() => back('/')} />
+      <ReviewLink />
+      <StickerLink />
       {st.owned === 0 ? (
         <p class="pad muted">{t('Sobald Sets in deiner Sammlung stehen, rechne ich hier alles zusammen.')}</p>
       ) : (

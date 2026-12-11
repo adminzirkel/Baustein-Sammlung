@@ -39,6 +39,7 @@ export function privacyDocEn(op: Operator): LegalDoc {
         blocks: [
           'The app stores sets, instructions (PDF), step splits, build progress, photos, parts lists and settings in the storage of the browser or the app on your device. The operator has no access to it.',
           'Which holidays you celebrate and how far you are in the advent calendar stays on this device only; it is neither synced nor backed up. The app works out the holiday dates itself from the date.',
+          'Birthdays you enter in the settings (name or nickname, day and month – no year) and the sticker book also stay on this device and are never transferred to online storage. They are only included in your backup file so that they are not lost when you switch to a new device. The app works out the collection birthday and the year in review on the device from your sets.',
           'You delete this data by deleting sets in the app, clearing the site data in your browser or uninstalling the app. A backup (ZIP file) is a file on your device – where it goes after that is up to you.',
           'The app does not set cookies for advertising or analytics. It only stores what the features need (e.g. the sign-in to your online account or whether a help tip has already been shown).',
         ],

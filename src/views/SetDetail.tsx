@@ -1,3 +1,4 @@
+import { countEvent } from '../lib/stickers';
 import { useState } from 'preact/hooks';
 import { BrandBadge, BrickArt, Icon, Progress, Sheet, TopBar, confirmDialog, toast } from '../components/ui';
 import { priceSources, searchSources } from '../lib/search';
@@ -163,6 +164,7 @@ export function SetDetail({ id }: { id: string }) {
     notifyChange();
     setBuy(null);
     void loadPartsInBackground(next, m);
+    countEvent('wunsch-erfuellt');
     celebrate();
     toast(t('Glückwunsch! Das Set steht jetzt in deiner Sammlung.'));
   };

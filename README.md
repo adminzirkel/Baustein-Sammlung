@@ -7,7 +7,28 @@ Schritt angezeigt, ohne durch die PDF zu scrollen.
 App: <https://adminzirkel.github.io/Baustein-Sammlung/> (im Browser öffnen, dann „Zum
 Startbildschirm hinzufügen“ bzw. „App installieren“).
 
-## Funktionen (Version 0.21)
+## Funktionen (Version 0.22)
+
+- **Stickerheft** (neu in 0.22): Unter „Statistik“ → „Stickerheft“ sammelt ihr Sticker für Sets
+  (1 bis 100), Steine (1.000 bis 100.000), verschiedene Hersteller, große Sets, fertige Bauten,
+  Bauzeit und Bautage, Ordnung (Aufbewahrungsorte, Fotos, Fehlteile, Teilelisten aus PDFs,
+  Sicherung), Wünsche und die Vitrine, besondere Tage und ein paar geheime Sticker, die Noppi nicht
+  verrät. Was schon in der Sammlung steckt, zählt sofort mit (ohne Feuerwerk beim ersten Öffnen);
+  neue Sticker meldet Noppi mit Konfetti. Noch fehlende Sticker sind grau und zeigen, was noch fehlt
+  („Noch 4 Sets“). Keine Erinnerungen, keine Serien zum Durchhalten; alles bleibt auf dem Gerät und
+  kommt mit in die Sicherungsdatei.
+- **Jahresrückblick „Dein Jahr in Steinen“** (neu in 0.22): Vom 26. Dezember bis 6. Januar steht
+  auf der Startseite und in der Statistik der Rückblick: neue Sets und Teile (als Turm aus
+  2x2-Steinen gemessen), fertig gebaute Sets, Bauzeit mit der Anleitung, Lieblingshersteller,
+  größtes neues Set und neue Sticker – mit Jahreszahl aus großen Steinen und als Bild zum Teilen.
+- **Silvester** (neu in 0.22): Am 31. Dezember und 1. Januar trägt Noppi einen Zylinder, und über
+  dem Laden steigt ein Feuerwerk aus kleinen Steinen auf – über die Karte „Rakete starten“ oder mit
+  einem Tipp auf die Markise. Ohne Bewegung erscheint es kurz als stehendes Bild.
+- **Geburtstage** (neu in 0.22): Am Jahrestag des ersten Sets hat die Sammlung Geburtstag. Eigene
+  Geburtstage tragt ihr unter Einstellungen → „Aussehen“ → „Feste und Jahreszeiten“ ein (Name oder
+  Spitzname, Tag und Monat, ohne Jahr). Am Tag trägt Noppi einen Partyhut, gratuliert („Alles Gute,
+  Lena!“) und bringt einen Kuchen aus Steinen mit, dessen Kerzen man auspustet. Die Geburtstage
+  bleiben auf dem Gerät und kommen nur in die Sicherungsdatei, nie in den Online-Speicher.
 
 - **Feste und Jahreszeiten** (neu in 0.21): Der Laden schmückt sich passend zum Datum. Welche Feste
   ihr feiert, fragt Noppi einmal auf der Startseite; ändern lässt es sich unter Einstellungen →

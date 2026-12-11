@@ -3201,18 +3201,22 @@ body {
 .backup-ready {
   border-color: var(--brick-green);
 }
-.backup-reminder {
+.backup-reminder,
+.sticker-tip {
   margin-top: 0;
 }
-.backup-reminder .btn-row {
+.backup-reminder .btn-row,
+.sticker-tip .btn-row {
   justify-content: flex-end;
   gap: 6px;
   margin: 2px -6px -4px 0;
 }
-.backup-reminder .btn-small {
+.backup-reminder .btn-small,
+.sticker-tip .btn-small {
   margin: 0;
 }
-.backup-reminder .btn-primary {
+.backup-reminder .btn-primary,
+.sticker-tip .btn-primary {
   color: #fff;
 }
 
