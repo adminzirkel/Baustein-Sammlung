@@ -2,11 +2,11 @@
 import { BirthdaySettings } from './Birthdays';
 import { useState } from 'preact/hooks';
 import { FEASTS, feastsAsked, markFeastsAsked, setFeastPrefs, useFeastPrefs, useFeasts, type FeastId } from '../lib/feasts';
-import { Noppi } from './Noppi';
 import { AdventRestore } from './Advent';
 import { RamadanRestore } from './Ramadan';
 import { Sheet, Toggle } from './ui';
 import { t } from '../i18n';
+import { TipBubble } from './Tip';
 
 export function feastName(id: FeastId): string {
   switch (id) {
@@ -148,26 +148,23 @@ export function FeastAsk() {
   return (
     <>
       {!asked && (
-        <div class="noppi-tip feast-ask" role="note">
-          <Noppi pose="happy" size={56} bob={false} />
-          <div class="bubble">
-            <p>{t('Neu: Der Laden schmückt sich zu Festen und Jahreszeiten. Welche Feste feiert ihr?')}</p>
-            <div class="btn-row">
-              <button class="btn btn-ghost btn-small" onClick={done}>
-                {t('Passt so')}
-              </button>
-              <button
-                class="btn btn-primary btn-small"
-                onClick={() => {
-                  done();
-                  setOpen(true);
-                }}
-              >
-                {t('Feste auswählen')}
-              </button>
-            </div>
+        <TipBubble id="feste-fragen" rank={1} pose="happy" extra="feast-ask">
+          <p>{t('Neu: Der Laden schmückt sich zu Festen und Jahreszeiten. Welche Feste feiert ihr?')}</p>
+          <div class="btn-row">
+            <button class="btn btn-ghost btn-small" onClick={done}>
+              {t('Passt so')}
+            </button>
+            <button
+              class="btn btn-primary btn-small"
+              onClick={() => {
+                done();
+                setOpen(true);
+              }}
+            >
+              {t('Feste auswählen')}
+            </button>
           </div>
-        </div>
+        </TipBubble>
       )}
       <FeastPicker open={open} onClose={() => setOpen(false)} />
     </>

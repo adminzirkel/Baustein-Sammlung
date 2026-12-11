@@ -1,5 +1,8 @@
 /* --- Den Laden betreten (nur Spielzeugladen, einmal am Tag) ---
-Die Ladenfront ist ein SVG (ShopFront.tsx); Farben kommen über Klassen, damit Nacht und Feste sie umschalten. */
+Die Ladenfront ist ein SVG (ShopFront.tsx); Farben kommen über Klassen, damit Nacht und Feste sie umschalten.
+Flüssig auch auf schwachen Handys: Türflügel, Schild, Schmuck über der Tür und Noppi sind eigene Ebenen.
+Bewegt werden nur transform und opacity, das große Bild wird während des Ablaufs nicht neu gezeichnet.
+Ablauf: 0,55 s Schild dreht sich · 1,5 s Tür schwingt auf · 2,4 s hineingehen · 3,6 s ausblenden (Ende 4,3 s) */
 .entrance {
   --sky-a: #8fcdf7;
   --sky-b: #e6f5ff;
@@ -8,7 +11,7 @@ Die Ladenfront ist ein SVG (ShopFront.tsx); Farben kommen über Klassen, damit N
   z-index: 90;
   overflow: hidden;
   cursor: pointer;
-  animation: ent-out 0.45s ease-in 1.9s forwards;
+  animation: ent-out 0.65s ease-in 3.6s forwards;
 }
 .entrance-skip {
   animation: ent-out 0.2s ease-in forwards;
@@ -16,26 +19,111 @@ Die Ladenfront ist ein SVG (ShopFront.tsx); Farben kommen über Klassen, damit N
 .ent-scene {
   position: absolute;
   inset: 0;
-  animation: ent-zoom 0.95s cubic-bezier(0.55, 0, 0.8, 0.25) 1.4s forwards;
+  container-type: size;
+  will-change: transform;
+  animation: ent-zoom 1.75s cubic-bezier(0.6, 0, 0.45, 1) 2.4s forwards;
 }
 .ent-sky {
   position: absolute;
   inset: 0;
   background: linear-gradient(var(--sky-a), var(--sky-b) 60%);
 }
-.ent-stage {
+/* Der Rahmen deckt genau das gezeichnete Bild ab (420 x 816), unten mittig wie „xMidYMax meet“ */
+.ent-frame {
   position: absolute;
-  inset: 0;
+  bottom: 0;
+  left: 50%;
+  width: min(100vw, 51.47vh);
+  width: min(100cqw, 51.47cqh);
+  aspect-ratio: 420 / 816;
+  translate: -50% 0;
 }
 .ent-front {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
 }
+.ent-front-top {
+  pointer-events: none;
+}
 
-/* Farben am Tag */
-.ent-front {
+/* Doppeltür: zwei Flügel, die sich nach innen in den Laden drehen */
+.ent-door {
+  position: absolute;
+  perspective: 560px;
+}
+.ent-leaf {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 50%;
+  height: 100%;
+  transform-origin: 0 50%;
+  will-change: transform;
+  animation: ent-leaf-l 1.45s cubic-bezier(0.45, 0.05, 0.3, 1) 1.5s forwards;
+}
+.ent-leaf-r {
+  left: 50%;
+  transform-origin: 100% 50%;
+  animation-name: ent-leaf-r;
+}
+.ent-leaf-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* Je weiter der Flügel aufgeht, desto weniger Licht fällt darauf */
+.ent-leaf::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #1a0f08;
+  opacity: 0;
+  animation: ent-leaf-shade 1.45s ease-in 1.5s forwards;
+}
+
+/* Türschild: dreht sich am Faden von „Geschlossen“ auf „Geöffnet“ und pendelt kurz nach */
+.ent-dsign {
+  position: absolute;
+  transform-origin: 50% -64%;
+  animation: ent-dsign-swing 1.1s ease-in-out 1.15s;
+}
+.ent-dsign-card {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: perspective(220px) rotateY(0deg);
+  animation: ent-dsign-flip 0.75s cubic-bezier(0.5, 0, 0.3, 1) 0.55s forwards;
+}
+.ent-dsign-face {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.ent-dsign-back {
+  transform: rotateY(180deg);
+}
+
+.ent-noppi {
+  position: absolute;
+  will-change: transform;
+}
+.ent-noppi svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Farben am Tag (für alle Ebenen, auch die Türflügel) */
+.entrance {
   --e-wall: #f6e6c8;
   --e-stone: rgb(150 105 55 / 0.2);
   --e-pillar: #ead6b2;
@@ -311,53 +399,41 @@ Die Ladenfront ist ein SVG (ShopFront.tsx); Farben kommen über Klassen, damit N
   --e-flag-4: #23883f;
 }
 
-/* Ablauf: Schild dreht sich, die Doppeltür schwingt auf, dann geht es hinein */
-.e-door-sign {
-  transform-box: fill-box;
-  transform-origin: 50% 0;
-  animation: e-sign-flip 0.5s ease-in-out 0.35s forwards;
-}
-.e-door-sign-back {
-  opacity: 0;
-  animation: e-show 0s linear 0.6s forwards;
-}
-.e-door-sign-front {
-  animation: e-hide 0s linear 0.6s forwards;
-}
-.e-leaf {
-  transform-box: fill-box;
-  animation: e-leaf-open 0.6s cubic-bezier(0.5, 0, 0.3, 1) 0.95s forwards;
-}
-.e-leaf-l {
-  transform-origin: 0 50%;
-}
-.e-leaf-r {
-  transform-origin: 100% 50%;
-}
-@keyframes e-sign-flip {
-  50% {
-    transform: scaleX(0);
+/* Ablauf */
+@keyframes ent-dsign-flip {
+  to {
+    transform: perspective(220px) rotateY(180deg);
   }
 }
-@keyframes e-show {
-  to {
-    opacity: 1;
+@keyframes ent-dsign-swing {
+  30% {
+    transform: rotate(4deg);
+  }
+  60% {
+    transform: rotate(-2.5deg);
+  }
+  85% {
+    transform: rotate(1deg);
   }
 }
-@keyframes e-hide {
+@keyframes ent-leaf-l {
   to {
-    opacity: 0;
+    transform: rotateY(76deg);
   }
 }
-@keyframes e-leaf-open {
+@keyframes ent-leaf-r {
   to {
-    transform: scaleX(0.12) skewY(6deg);
-    filter: brightness(0.7);
+    transform: rotateY(-76deg);
+  }
+}
+@keyframes ent-leaf-shade {
+  to {
+    opacity: 0.45;
   }
 }
 @keyframes ent-zoom {
   to {
-    scale: 7;
+    transform: scale(var(--ent-zoom, 4.5));
   }
 }
 @keyframes ent-out {
@@ -379,24 +455,38 @@ Die Ladenfront ist ein SVG (ShopFront.tsx); Farben kommen über Klassen, damit N
   filter: drop-shadow(0 0 8px rgb(255 224 138 / 0.6));
 }
 
-/* Schnee und Konfetti fallen vor dem Laden */
+/* Schnee fällt vor dem Laden: zwei Schichten, die nur verschoben werden (nah und schnell, fern und langsam) */
 .ent-snow {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   pointer-events: none;
-  background:
-    radial-gradient(circle, #fff 0 2.5px, transparent 3px) 0 0 / 61px 67px,
-    radial-gradient(circle, rgb(255 255 255 / 0.85) 0 1.8px, transparent 2.2px) 27px 13px / 43px 51px,
-    radial-gradient(circle, rgb(255 255 255 / 0.9) 0 3.2px, transparent 3.7px) 11px 31px / 89px 97px;
-  filter: drop-shadow(0 0 1px rgb(80 110 150 / 0.5));
-  animation: ent-snowfall 2.4s linear forwards;
 }
-@keyframes ent-snowfall {
+.ent-snow::before,
+.ent-snow::after {
+  content: '';
+  position: absolute;
+  inset: -340px 0 0;
+  will-change: transform;
+  animation: ent-snowfall-near 4.3s linear forwards;
+}
+.ent-snow::before {
+  background: radial-gradient(circle, #fff 0 3.2px, rgb(120 150 190 / 0.5) 3.7px, transparent 4.3px) 11px 31px / 89px 97px;
+}
+.ent-snow::after {
+  background:
+    radial-gradient(circle, #fff 0 2.5px, rgb(120 150 190 / 0.45) 2.9px, transparent 3.4px) 0 0 / 61px 67px,
+    radial-gradient(circle, rgb(255 255 255 / 0.85) 0 1.8px, transparent 2.2px) 27px 13px / 43px 51px;
+  animation-name: ent-snowfall-far;
+}
+@keyframes ent-snowfall-near {
   to {
-    background-position:
-      0 134px,
-      27px 115px,
-      11px 225px;
+    transform: translateY(320px);
+  }
+}
+@keyframes ent-snowfall-far {
+  to {
+    transform: translateY(190px);
   }
 }
 
@@ -414,7 +504,7 @@ Die Ladenfront ist ein SVG (ShopFront.tsx); Farben kommen über Klassen, damit N
       radial-gradient(circle, #fff 0 1.2px, transparent 1.6px) 0 0 / 53px 47px,
       radial-gradient(circle, rgb(255 255 255 / 0.7) 0 1px, transparent 1.4px) 21px 17px / 71px 61px;
   }
-  .ent-front {
+  .entrance {
     --e-wall: #39406a;
     --e-stone: rgb(255 255 255 / 0.07);
     --e-pillar: #343b62;

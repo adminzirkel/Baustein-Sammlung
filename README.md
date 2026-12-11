@@ -9,6 +9,15 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
 
 ## Funktionen (Version 0.23)
 
+- **Ruhiger und flüssiger Eingang** (neu in 0.23.1): Der Gang in den Laden dauert jetzt gut vier
+  Sekunden statt zweieinhalb. Das Schild dreht sich am Faden und pendelt nach, die Türflügel schwingen
+  räumlich nach innen auf, dann geht es hinein, bis der Türrahmen den Bildschirm füllt. Tür, Schild,
+  Schmuck und Noppi sind eigene Ebenen, die nur verschoben werden; das große Bild wird während des
+  Ablaufs nicht mehr neu gezeichnet. Das ruckelt auch auf einfachen Handys nicht.
+- **Nur ein Noppi auf dem Bildschirm** (neu in 0.23.1): Hinweise auf der Startseite erscheinen einzeln
+  als Sprechblase unter dem Ladenschild, an dem Noppi schon steht, statt mit einem eigenen Noppi. Die
+  übrigen Stellen (leeres Regal, keine Treffer, Geburtstage, Sicherung) zeigen passende Bilder statt
+  Noppi. Knöpfe in Sprechblasen haben weiße Schrift auf Rot (vorher Rot auf Rot).
 - **Neuer Ladeneingang** (neu in 0.23): Beim ersten Öffnen am Tag steht ihr vor Noppis
   Spielzeugladen: Holzschild „Noppis Spielzeugladen“, rot-weiße Markise, grüne Bogenfenster voller
   Schachteln, eine kleine Burg und ein Steinturm, Wandlaternen, Kreidetafel „Willkommen bei Noppi!“,

@@ -5,6 +5,7 @@ import { Noppi, type NoppiPose } from './Noppi';
 import { Icon } from './ui';
 
 import { t, tx } from '../i18n';
+import { TipBubble } from './Tip';
 
 const WELCOME_KEY = 'bs-noppi-welcome';
 const TIPS_KEY = 'bs-noppi-tips';
@@ -312,14 +313,11 @@ export function NoppiTip({ id, pose = 'point', children }: { id: string; pose?: 
     setHidden(true);
   };
   return (
-    <div class="noppi-tip" role="note">
-      <Noppi pose={pose} size={56} bob={false} />
-      <div class="bubble">
-        <p>{children}</p>
-        <button class="btn btn-ghost btn-small" onClick={dismiss}>
-          {t('Verstanden')}
-        </button>
-      </div>
-    </div>
+    <TipBubble id={'tipp-' + id} rank={5} pose={pose}>
+      <p>{children}</p>
+      <button class="btn btn-ghost btn-small" onClick={dismiss}>
+        {t('Verstanden')}
+      </button>
+    </TipBubble>
   );
 }

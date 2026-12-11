@@ -24,6 +24,7 @@ import { formatPrice, nf } from '../lib/util';
 import { STATUS_LABEL, flattenSteps, indexOfRef, isOwned, type BrickSet, type Instruction, type SetStatus } from '../types';
 
 import { LOCALE, t } from '../i18n';
+import { NoppiNearby } from '../components/Tip';
 
 /** Kurze Texte für das Preisschild an der Schachtel. */
 const TAG_LABEL: Record<SetStatus, string> = { ...STATUS_LABEL, ovp: t('OVP'), wunsch: t('Wunsch') };
@@ -261,6 +262,19 @@ export function SetList() {
           </button>
         </div>
       </header>
+      {/* Noppi spricht vom Schild aus: Hinweise ohne zweite Figur, immer nur einer */}
+      <NoppiNearby.Provider value={true}>
+        {sets.length > 0 && <BackupReminder />}
+        <FeastAsk />
+        {sets.length > 0 && <StickerTip />}
+        {sets.length > 0 && shelves.length > 1 && !filtering && (
+          <NoppiTip id="regale">
+            {matchMedia('(min-width: 700px)').matches
+              ? t('Jeder Hersteller hat sein eigenes Regal. Mit „Alle“ siehst du nur diesen Hersteller.')
+              : t('Jeder Hersteller hat sein eigenes Regal. Wische zur Seite für mehr Sets – mit „Alle“ siehst du nur diesen Hersteller.')}
+          </NoppiTip>
+        )}
+      </NoppiNearby.Provider>
       <MovedBanner />
 
       {resume && (
@@ -283,19 +297,32 @@ export function SetList() {
         </button>
       )}
 
-      {sets.length > 0 && <BackupReminder />}
-      <FeastAsk />
       <AdventCard />
       <RamadanCard />
       <BirthdayCard />
       <SilvesterCard />
       <CarnivalCard />
       {sets.length > 0 && <ReviewCard />}
-      {sets.length > 0 && <StickerTip />}
 
       {sets.length === 0 ? (
         <div class="empty shop-empty">
-          <Noppi pose="wave" size={110} />
+          <svg class="empty-shelf" viewBox="0 0 160 92" width="160" height="92" aria-hidden="true">
+            <rect
+              x="46"
+              y="22"
+              width="68"
+              height="52"
+              rx="8"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+              stroke-dasharray="7 6"
+              opacity=".45"
+            />
+            <path d="M80 36 V60 M68 48 H92" stroke="var(--brick-green)" stroke-width="5" stroke-linecap="round" />
+            <rect x="6" y="76" width="148" height="9" rx="2" fill="var(--wood, #b07a45)" />
+            <rect x="6" y="85" width="148" height="4" rx="1" fill="var(--wood-dark, #7a5230)" />
+          </svg>
           <h2>{t('Die Regale sind noch leer')}</h2>
           <p>
             {t(
@@ -360,19 +387,11 @@ export function SetList() {
             )}
           </div>
 
-          {shelves.length > 1 && !filtering && (
-            <NoppiTip id="regale">
-              {matchMedia('(min-width: 700px)').matches
-                ? t('Jeder Hersteller hat sein eigenes Regal. Mit „Alle“ siehst du nur diesen Hersteller.')
-                : t(
-                    'Jeder Hersteller hat sein eigenes Regal. Wische zur Seite für mehr Sets – mit „Alle“ siehst du nur diesen Hersteller.',
-                  )}
-            </NoppiTip>
-          )}
-
           {shown.length === 0 && (
             <div class="no-hits">
-              <Noppi pose="think" size={64} bob={false} />
+              <span class="no-hits-icon" aria-hidden="true">
+                <Icon name="search" size={30} />
+              </span>
               <div class="no-hits-text">
                 <p>{t('Dazu habe ich nichts im Regal gefunden.')}</p>
                 <div class="no-hits-actions">

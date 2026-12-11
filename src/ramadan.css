@@ -129,7 +129,7 @@
 }
 
 /* --- Laternenkette unter der Markise (Spielzeugladen und Bunt) --- */
-:root[data-feast~='ramadan']:not([data-feast~='karneval'], [data-feast~='advent']):is([data-look='laden'], [data-look='bunt']) .garland {
+:root[data-feast~='ramadan']:not([data-feast~='karneval'], [data-feast~='advent'], [data-feast~='ostern']):is([data-look='laden'], [data-look='bunt']) .garland {
   display: block;
   position: absolute;
   left: 0;
@@ -139,31 +139,31 @@
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='136' height='36'%3E%3Cpath d='M0 4 Q34 12 68 4 Q102 12 136 4' fill='none' stroke='%238a6a2a' stroke-width='1.6'/%3E%3Cpath d='M51 8v3' stroke='%238a6a2a' stroke-width='1.2'/%3E%3Cpath d='M50 12a6.5 6.5 0 1 0 6.5 9 5 5 0 0 1-6.5-9z' fill='%23f5c000' stroke='%23b8860b' stroke-width='.8'/%3E%3Cpath d='M119 8v3' stroke='%238a6a2a' stroke-width='1.2'/%3E%3Cpath d='M119 12l1.6 3.8 4 .4-3 2.7.9 4-3.5-2.1-3.5 2.1.9-4-3-2.7 4-.4z' fill='%23f5c000' stroke='%23b8860b' stroke-width='.8'/%3E%3C/svg%3E") 0 0 / 136px 36px repeat-x;
   pointer-events: none;
 }
-:root[data-feast~='ramadan']:not([data-feast~='karneval'], [data-feast~='advent'])[data-look='bunt'] .garland {
+:root[data-feast~='ramadan']:not([data-feast~='karneval'], [data-feast~='advent'], [data-feast~='ostern'])[data-look='bunt'] .garland {
   top: -5px;
 }
-:root[data-feast~='ramadan']:not([data-feast~='karneval'], [data-feast~='advent']) .garland::before,
-:root[data-feast~='ramadan']:not([data-feast~='karneval'], [data-feast~='advent']) .garland::after {
+:root[data-feast~='ramadan']:not([data-feast~='karneval'], [data-feast~='advent'], [data-feast~='ostern']) .garland::before,
+:root[data-feast~='ramadan']:not([data-feast~='karneval'], [data-feast~='advent'], [data-feast~='ostern']) .garland::after {
   content: '';
   position: absolute;
   inset: 0;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='136' height='36'%3E%3Cpath d='M17 6v4' stroke='%238a6a2a' stroke-width='1.4'/%3E%3Cpath d='M12 15L17 10L22 15Z' fill='%23e0a800'/%3E%3Crect x='12' y='15' width='10' height='13' rx='2' fill='%23ffc94a' stroke='%23b8860b' stroke-width='1.3'/%3E%3Cpath d='M17 16v11M12.5 21.5h9' stroke='%23b8860b' stroke-width='1'/%3E%3Cpath d='M13 28h8L17 32Z' fill='%23e0a800'/%3E%3C/svg%3E") 0 0 / 136px 36px repeat-x;
 }
-:root[data-feast~='ramadan']:not([data-feast~='karneval'], [data-feast~='advent']) .garland::after {
+:root[data-feast~='ramadan']:not([data-feast~='karneval'], [data-feast~='advent'], [data-feast~='ostern']) .garland::after {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='136' height='36'%3E%3Cpath d='M85 6v4' stroke='%238a6a2a' stroke-width='1.4'/%3E%3Cpath d='M80 15L85 10L90 15Z' fill='%23e0a800'/%3E%3Crect x='80' y='15' width='10' height='13' rx='2' fill='%23ff8a5c' stroke='%23b8860b' stroke-width='1.3'/%3E%3Cpath d='M85 16v11M80.5 21.5h9' stroke='%23b8860b' stroke-width='1'/%3E%3Cpath d='M81 28h8L85 32Z' fill='%23e0a800'/%3E%3C/svg%3E");
 }
 @media (prefers-color-scheme: dark) {
-  :root[data-feast~='ramadan']:not([data-feast~='karneval'], [data-feast~='advent']) .garland::before,
-  :root[data-feast~='ramadan']:not([data-feast~='karneval'], [data-feast~='advent']) .garland::after {
+  :root[data-feast~='ramadan']:not([data-feast~='karneval'], [data-feast~='advent'], [data-feast~='ostern']) .garland::before,
+  :root[data-feast~='ramadan']:not([data-feast~='karneval'], [data-feast~='advent'], [data-feast~='ostern']) .garland::after {
     filter: drop-shadow(0 0 3px rgb(255 214 120 / 0.95)) drop-shadow(0 0 9px rgb(255 170 70 / 0.6));
   }
 }
 /* Nachts flackern die Laternen sanft */
 @media (prefers-color-scheme: dark) and (prefers-reduced-motion: no-preference) {
-  :root[data-motion='an'][data-feast~='ramadan']:not([data-feast~='karneval'], [data-feast~='advent']) .garland::before {
+  :root[data-motion='an'][data-feast~='ramadan']:not([data-feast~='karneval'], [data-feast~='advent'], [data-feast~='ostern']) .garland::before {
     animation: lantern-glow 2.8s ease-in-out infinite alternate;
   }
-  :root[data-motion='an'][data-feast~='ramadan']:not([data-feast~='karneval'], [data-feast~='advent']) .garland::after {
+  :root[data-motion='an'][data-feast~='ramadan']:not([data-feast~='karneval'], [data-feast~='advent'], [data-feast~='ostern']) .garland::after {
     animation: lantern-glow 3.4s ease-in-out 0.9s infinite alternate;
   }
 }

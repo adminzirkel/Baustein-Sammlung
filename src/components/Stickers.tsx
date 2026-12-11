@@ -9,9 +9,9 @@ import { readLook } from '../lib/look';
 import { navigate } from '../lib/router';
 import { loadStickerFacts } from '../lib/stickerData';
 import { markEvent, onStickerEvent, readEarned, settle, stickerTitle, type Glyph, type StickerDef } from '../lib/stickers';
-import { Noppi } from './Noppi';
 import { Icon, toast } from './ui';
 import { t } from '../i18n';
+import { TipBubble } from './Tip';
 
 const PATHS: Record<Glyph, string> = {
   brick: 'M4 10h16v9H4z M7 10V7h4v3 M13 10V7h4v3',
@@ -190,32 +190,29 @@ export function StickerTip() {
     setShow(false);
   };
   return (
-    <div class="noppi-tip sticker-tip" role="note">
-      <Noppi pose="happy" size={56} bob={false} />
-      <div class="bubble">
-        <p>
-          {count === 0
-            ? t('Neu: dein Stickerheft! Sticker gibt es für Sets, Steine, fertige Bauten und besondere Tage.')
-            : count === 1
-              ? t('Neu: dein Stickerheft! Einen Sticker hast du schon gesammelt.')
-              : t('Neu: dein Stickerheft! {0} Sticker hast du schon gesammelt.', [count])}
-        </p>
-        <div class="btn-row">
-          <button class="btn btn-ghost btn-small" onClick={done}>
-            {t('Später')}
-          </button>
-          <button
-            class="btn btn-primary btn-small"
-            onClick={() => {
-              done();
-              navigate('/sticker');
-            }}
-          >
-            {t('Stickerheft öffnen')}
-          </button>
-        </div>
+    <TipBubble id="stickerheft" rank={3} pose="happy" extra="sticker-tip">
+      <p>
+        {count === 0
+          ? t('Neu: dein Stickerheft! Sticker gibt es für Sets, Steine, fertige Bauten und besondere Tage.')
+          : count === 1
+            ? t('Neu: dein Stickerheft! Einen Sticker hast du schon gesammelt.')
+            : t('Neu: dein Stickerheft! {0} Sticker hast du schon gesammelt.', [count])}
+      </p>
+      <div class="btn-row">
+        <button class="btn btn-ghost btn-small" onClick={done}>
+          {t('Später')}
+        </button>
+        <button
+          class="btn btn-primary btn-small"
+          onClick={() => {
+            done();
+            navigate('/sticker');
+          }}
+        >
+          {t('Stickerheft öffnen')}
+        </button>
       </div>
-    </div>
+    </TipBubble>
   );
 }
 

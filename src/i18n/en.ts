@@ -284,10 +284,10 @@ export const EN: Record<string, string> = {
   'Dein Jahr in Steinen': 'Your year in bricks',
   'Schau dir an, was {0} dazukam und gebaut wurde.': 'See what was added and built in {0}.',
   'Jahresrückblick {0}': 'Year in review {0}',
+  Geöffnet: 'Open',
+  Geschlossen: 'Closed',
   Noppis: "Noppi's",
   Spielzeugladen: 'Toy Shop',
-  Geschlossen: 'Closed',
-  Geöffnet: 'Open',
   Willkommen: 'Welcome',
   'bei Noppi!': "to Noppi's!",
   Ansehen: 'View',
@@ -1336,6 +1336,10 @@ export const EN: Record<string, string> = {
   Statistik: 'Statistics',
   'Hilfe von Noppi': 'Help from Noppi',
   'Hilfe?': 'Help?',
+  'Jeder Hersteller hat sein eigenes Regal. Mit „Alle“ siehst du nur diesen Hersteller.':
+    'Every brand has its own shelf. With “All” you see only this brand.',
+  'Jeder Hersteller hat sein eigenes Regal. Wische zur Seite für mehr Sets – mit „Alle“ siehst du nur diesen Hersteller.':
+    'Every brand has its own shelf. Swipe sideways for more sets – with “All” you see only this brand.',
   'Schritt {0}': 'Step {0}',
   'Position {0}': 'Position {0}',
   'Die Regale sind noch leer': 'The shelves are still empty',
@@ -1346,10 +1350,6 @@ export const EN: Record<string, string> = {
   'Name oder Nummer …': 'Name or number …',
   'Sammlung durchsuchen': 'Search collection',
   Sortieren: 'Sort',
-  'Jeder Hersteller hat sein eigenes Regal. Mit „Alle“ siehst du nur diesen Hersteller.':
-    'Every brand has its own shelf. With “All” you see only this brand.',
-  'Jeder Hersteller hat sein eigenes Regal. Wische zur Seite für mehr Sets – mit „Alle“ siehst du nur diesen Hersteller.':
-    'Every brand has its own shelf. Swipe sideways for more sets – with “All” you see only this brand.',
   'Dazu habe ich nichts im Regal gefunden.': 'I found nothing on the shelves for that.',
   'Filter zurücksetzen': 'Clear filters',
   'Regal {0}': 'Shelf {0}',

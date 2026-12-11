@@ -2,7 +2,7 @@
 // Wandlaternen, Kreidetafel, Blumen, Fußmatte und Pflaster; hinter der Doppeltür der warm beleuchtete Laden.
 // Gezeichnet in einem 420 x 720 großen Bild; Wand, Dach und Pflaster reichen über den Rand hinaus,
 // damit auf breiten Bildschirmen keine Lücken entstehen. Jahreszeit und Feste schalten Schmuck über Klassen ein.
-import type { ComponentChildren, Ref } from 'preact';
+import type { ComponentChildren } from 'preact';
 import { t } from '../i18n';
 
 type Motif = 'castle' | 'train' | 'rocket' | 'house' | 'car' | 'tree';
@@ -384,7 +384,7 @@ function Inside() {
 function DoorLeaf({ x, side, children }: { x: number; side: 'l' | 'r'; children?: ComponentChildren }) {
   const handle = side === 'l' ? x + 72 : x + 8;
   return (
-    <g class={`e-leaf e-leaf-${side}`}>
+    <g>
       <rect x={x} y="202" width="80" height="398" class="e-frame-fill" />
       <rect x={x + 9} y="214" width="62" height="204" class="e-door-glass" />
       <path d={`M${x + 40} 214 V418 M${x + 9} 282 H${x + 71} M${x + 9} 350 H${x + 71}`} class="e-frame-stroke" stroke-width="3" />
@@ -474,18 +474,95 @@ function BigBricks({ x, y }: { x: number; y: number }) {
   );
 }
 
-export interface ShopFrontProps {
-  /** Klassen für Jahreszeit und Feste, z. B. „e-winter e-advent“ */
-  variant: string;
-  doorRef?: Ref<SVGGElement>;
-  /** steht ganz vorn, z. B. Noppi */
-  children?: ComponentChildren;
+/** Lage eines Elements über dem Bild (in Prozent des Rahmens, der genau die viewBox abdeckt) */
+export const VIEW = { x: 0, y: -96, w: 420, h: 816 };
+export function place(x: number, y: number, w: number, h: number) {
+  return {
+    left: `${((x - VIEW.x) / VIEW.w) * 100}%`,
+    top: `${((y - VIEW.y) / VIEW.h) * 100}%`,
+    width: `${(w / VIEW.w) * 100}%`,
+    height: `${(h / VIEW.h) * 100}%`,
+  };
+}
+const VIEWBOX = `${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`;
+
+/** Ein Türflügel als eigenes Bild, damit er sich flüssig (vom Grafikchip) drehen lässt */
+export function DoorLeafSvg({ side }: { side: 'l' | 'r' }) {
+  const x = side === 'l' ? 130 : 210;
+  return (
+    <svg class="ent-leaf-svg" viewBox={`${x} 202 80 398`} preserveAspectRatio="none" aria-hidden="true">
+      <DoorLeaf x={x} side={side}>
+        {side === 'r' && (
+          <g>
+            <path d="M234 256 L250 242 L266 256" fill="none" stroke="#5b4636" stroke-width="1.5" />
+            <circle cx="250" cy="242" r="1.8" fill="#9a7414" />
+          </g>
+        )}
+      </DoorLeaf>
+    </svg>
+  );
 }
 
-export function ShopFront({ variant, doorRef, children }: ShopFrontProps) {
+/** Lage des Türschilds im rechten Flügel (in Prozent des Flügels) */
+export const DOOR_SIGN = {
+  left: `${((217 - 210) / 80) * 100}%`,
+  top: `${((256 - 202) / 398) * 100}%`,
+  width: `${(66 / 80) * 100}%`,
+  height: `${(22 / 398) * 100}%`,
+};
+
+/** Eine Seite des Türschilds: „Geschlossen“ oder „Geöffnet“ */
+export function DoorSignSvg({ open }: { open?: boolean }) {
+  return (
+    <svg class={'ent-dsign-face' + (open ? ' ent-dsign-back' : '')} viewBox="217 256 66 22" aria-hidden="true">
+      <rect x="217" y="256" width="66" height="22" rx="4" fill={open ? '#23883f' : '#d0182f'} />
+      <text x="250" y="271" class="e-door-sign-text">
+        {open ? t('Geöffnet') : t('Geschlossen')}
+      </text>
+    </svg>
+  );
+}
+
+/** Was über der Tür hängt (Girlande, Luftschlangen, Wimpel, Laternen) liegt vor den Türflügeln */
+export function ShopFrontTop({ variant }: { variant: string }) {
+  return (
+    <svg class={'ent-front ent-front-top ' + variant} viewBox={VIEWBOX} preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+      {/* Advent: Girlande mit Lichtern und Schleife */}
+      <g class="e-advent-only">
+        <path d="M80 190 Q145 214 210 192 Q275 214 340 190" fill="none" stroke="#2f6b3a" stroke-width="8" stroke-linecap="round" />
+        <path d="M80 190 Q145 214 210 192 Q275 214 340 190" fill="none" stroke="#3f8a4a" stroke-width="3" stroke-dasharray="2 5" />
+        {[100, 125, 150, 175, 245, 270, 295, 320].map((gx, i) => (
+          <circle
+            key={gx}
+            cx={gx}
+            cy={i < 4 ? 198 + Math.sin(((gx - 80) / 130) * Math.PI) * 8 : 198 + Math.sin(((gx - 210) / 130) * Math.PI) * 8}
+            r="2.6"
+            class="e-light"
+          />
+        ))}
+        <path d="M210 194 l-16 -10 v20 z M210 194 l16 -10 v20 z M206 194 l-8 22 h6 z M214 194 l8 22 h-6 z" fill="#d0182f" />
+        <circle cx="210" cy="194" r="4" fill="#b01226" />
+      </g>
+      {/* Karneval: Luftschlangen an der Markise */}
+      <g class="e-karneval-only" fill="none" stroke-width="2.6" stroke-linecap="round">
+        {[96, 150, 206, 262, 318].map((sx, i) => (
+          <path
+            key={sx}
+            d={`M${sx} 190 c5 1.5 5 6 0 7 c-5 1 -5 6 0 7 c5 1 5 6 0 7 c-5 1 -5 5 0 6`}
+            stroke={['#e3263b', '#1a62c2', '#e0a800', '#23883f', '#c84bd6'][i]}
+          />
+        ))}
+      </g>
+      <Bunting />
+      <RamadanString />
+    </svg>
+  );
+}
+
+export function ShopFront({ variant }: { variant: string }) {
   const awningStripes = 10;
   return (
-    <svg class={'ent-front ' + variant} viewBox="0 -96 420 816" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    <svg class={'ent-front ' + variant} viewBox={VIEWBOX} preserveAspectRatio="xMidYMax meet" aria-hidden="true">
       <defs>
         <radialGradient id="e-glow">
           <stop offset="0" stop-color="#ffe7a0" stop-opacity=".95" />
@@ -601,30 +678,9 @@ export function ShopFront({ variant, doorRef, children }: ShopFrontProps) {
       <ShopWindow x={10} />
       <ShopWindow x={306} flip />
 
-      {/* Tür: Rahmen, dahinter der Laden, davor zwei Flügel */}
+      {/* Tür: Rahmen und Blick in den Laden; die Flügel liegen als eigene Ebene darüber (DoorLeafSvg) */}
       <rect x="122" y="194" width="176" height="410" class="e-frame-fill" />
-      <g ref={doorRef} class="e-door">
-        <Inside />
-        <DoorLeaf x={130} side="l" />
-        <DoorLeaf x={210} side="r">
-          <g class="e-door-sign">
-            <path d="M234 256 L250 242 L266 256" fill="none" stroke="#5b4636" stroke-width="1.5" />
-            <circle cx="250" cy="242" r="1.8" fill="#9a7414" />
-            <g class="e-door-sign-front">
-              <rect x="217" y="256" width="66" height="22" rx="4" fill="#d0182f" />
-              <text x="250" y="271" class="e-door-sign-text">
-                {t('Geschlossen')}
-              </text>
-            </g>
-            <g class="e-door-sign-back">
-              <rect x="217" y="256" width="66" height="22" rx="4" fill="#23883f" />
-              <text x="250" y="271" class="e-door-sign-text">
-                {t('Geöffnet')}
-              </text>
-            </g>
-          </g>
-        </DoorLeaf>
-      </g>
+      <Inside />
 
       {/* Markise über der Tür */}
       <g class="e-awning">
@@ -648,35 +704,7 @@ export function ShopFront({ variant, doorRef, children }: ShopFrontProps) {
           fill="#fff"
           d="M90 127 Q100 120 112 125 Q130 118 150 124 Q175 117 200 124 Q228 117 254 124 Q280 118 300 124 Q318 119 330 127 L332 132 H88 Z"
         />
-        {/* Advent: Girlande mit Lichtern und Schleife */}
-        <g class="e-advent-only">
-          <path d="M80 190 Q145 214 210 192 Q275 214 340 190" fill="none" stroke="#2f6b3a" stroke-width="8" stroke-linecap="round" />
-          <path d="M80 190 Q145 214 210 192 Q275 214 340 190" fill="none" stroke="#3f8a4a" stroke-width="3" stroke-dasharray="2 5" />
-          {[100, 125, 150, 175, 245, 270, 295, 320].map((gx, i) => (
-            <circle
-              key={gx}
-              cx={gx}
-              cy={i < 4 ? 198 + Math.sin(((gx - 80) / 130) * Math.PI) * 8 : 198 + Math.sin(((gx - 210) / 130) * Math.PI) * 8}
-              r="2.6"
-              class="e-light"
-            />
-          ))}
-          <path d="M210 194 l-16 -10 v20 z M210 194 l16 -10 v20 z M206 194 l-8 22 h6 z M214 194 l8 22 h-6 z" fill="#d0182f" />
-          <circle cx="210" cy="194" r="4" fill="#b01226" />
-        </g>
-        {/* Karneval: Luftschlangen an der Markise */}
-        <g class="e-karneval-only" fill="none" stroke-width="2.6" stroke-linecap="round">
-          {[96, 150, 206, 262, 318].map((sx, i) => (
-            <path
-              key={sx}
-              d={`M${sx} 190 c5 1.5 5 6 0 7 c-5 1 -5 6 0 7 c5 1 5 6 0 7 c-5 1 -5 5 0 6`}
-              stroke={['#e3263b', '#1a62c2', '#e0a800', '#23883f', '#c84bd6'][i]}
-            />
-          ))}
-        </g>
       </g>
-      <Bunting />
-      <RamadanString />
 
       <BigBricks x={-120} y={640} />
       <BigBricks x={462} y={644} />
@@ -729,8 +757,6 @@ export function ShopFront({ variant, doorRef, children }: ShopFrontProps) {
         <path d="M106 630 H142 L138 646 H110 Z" fill="#b88350" />
         <path d="M108 636 H140 M109 641 H139" stroke="#8a5a2b" stroke-width="1" />
       </g>
-
-      {children}
     </svg>
   );
 }

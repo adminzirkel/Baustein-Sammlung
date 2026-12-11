@@ -3205,18 +3205,15 @@ body {
 .sticker-tip {
   margin-top: 0;
 }
-.backup-reminder .btn-row,
-.sticker-tip .btn-row {
+.noppi-tip .btn-row {
   justify-content: flex-end;
   gap: 6px;
   margin: 2px -6px -4px 0;
 }
-.backup-reminder .btn-small,
-.sticker-tip .btn-small {
+.noppi-tip .btn-row .btn-small {
   margin: 0;
 }
-.backup-reminder .btn-primary,
-.sticker-tip .btn-primary {
+.noppi-tip .btn-primary {
   color: #fff;
 }
 
@@ -4790,4 +4787,43 @@ label.btn.disabled {
 .look-laden .lt-c {
   --c: #1a62c2;
   transform: rotate(2.5deg);
+}
+
+/* --- Noppi spricht vom Schild aus (Startseite): keine zweite Figur, Zipfel der Blase zeigt nach oben zu Noppi --- */
+.noppi-tip.tip-from-sign {
+  margin: 24px 16px 12px;
+}
+.tip-from-sign .bubble::before {
+  left: auto;
+  right: 34px;
+  top: -8px;
+  bottom: auto;
+  transform: rotate(135deg);
+}
+/* in „Bunt“ sitzt Noppi links am Schild */
+:root[data-look='bunt'] .tip-from-sign .bubble::before {
+  left: 30px;
+  right: auto;
+}
+.no-hits-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.empty-shelf {
+  display: block;
+  margin: 0 auto 6px;
+  color: var(--muted);
+}
+.bday-gift {
+  flex: none;
+}
+.section-badge {
+  background: color-mix(in srgb, var(--brick-green) 16%, var(--surface));
+  color: var(--brick-green);
 }

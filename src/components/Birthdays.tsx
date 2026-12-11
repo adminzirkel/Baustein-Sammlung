@@ -16,7 +16,6 @@ import {
 import { celebrate } from '../lib/celebrate';
 import { applyFeasts, now, useFeasts } from '../lib/feasts';
 import { markEvent } from '../lib/stickers';
-import { Noppi } from './Noppi';
 import { Icon, toast } from './ui';
 
 const dayMonth = (day: number, month: number) =>
@@ -166,7 +165,13 @@ function BirthdayCardInner({ names, age, today }: { names: string[]; age: number
   return (
     <section class="bday-card" aria-label={title}>
       <div class="bday-head">
-        <Noppi pose="happy" size={54} bob={false} />
+        <svg class="bday-gift" viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
+          <path d="M24 14 C17 3 8 6 12 11 C14 13.5 19 14 24 14 Z M24 14 C31 3 40 6 36 11 C34 13.5 29 14 24 14 Z" fill="#e3263b" />
+          <rect x="7" y="21" width="34" height="23" rx="3" fill="#1a62c2" />
+          <rect x="4" y="14" width="40" height="9" rx="2.5" fill="#3d82e6" />
+          <rect x="21" y="14" width="6" height="30" fill="#f5c000" />
+          <rect x="7" y="21" width="34" height="3" fill="#000" opacity=".14" />
+        </svg>
         <div class="bday-text">
           <b>{title}</b>
           {names.length > 0 && ageLine && <span>{ageLine}</span>}

@@ -3,7 +3,6 @@ import { birthdayBackup, mergeBirthdayBackup, newBirthdaysIn } from '../lib/birt
 import { applyFeasts } from '../lib/feasts';
 import { mergeStickerBackup, stickerBackup } from '../lib/stickers';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Noppi } from '../components/Noppi';
 import { Icon, Progress, toast, Toggle } from '../components/ui';
 import {
   BackupError,
@@ -25,6 +24,7 @@ import { gotoSettings } from '../lib/settingsNav';
 import { formatBytes, nf } from '../lib/util';
 
 import { LOCALE, t } from '../i18n';
+import { TipBubble } from '../components/Tip';
 
 const SNOOZE_KEY = 'bs-backup-snooze';
 const REMIND_DAYS = 30;
@@ -205,7 +205,9 @@ export function BackupSection() {
     <section class="section backup" id="sicherung">
       <h3 class="section-title">{t('Sicherung')}</h3>
       <div class="help-entry">
-        <Noppi pose="point" size={64} bob={false} />
+        <span class="no-hits-icon section-badge" aria-hidden="true">
+          <Icon name="shield" size={28} />
+        </span>
         <div class="help-entry-text">
           <p>
             {t(
@@ -435,19 +437,16 @@ export function BackupReminder() {
   };
   const go = () => gotoSettings('sicherung');
   return (
-    <div class="noppi-tip backup-reminder" role="note">
-      <Noppi pose="think" size={56} bob={false} />
-      <div class="bubble">
-        <p>{t('Deine PDF-Anleitungen liegen nur auf diesem Gerät. Mach mal wieder eine Sicherung – dann gehen sie nicht verloren!')}</p>
-        <div class="btn-row">
-          <button class="btn btn-ghost btn-small" onClick={later}>
-            {t('Später')}
-          </button>
-          <button class="btn btn-primary btn-small" onClick={go}>
-            {t('Jetzt sichern')}
-          </button>
-        </div>
+    <TipBubble id="sicherung" rank={2} pose="think" extra="backup-reminder">
+      <p>{t('Deine PDF-Anleitungen liegen nur auf diesem Gerät. Mach mal wieder eine Sicherung – dann gehen sie nicht verloren!')}</p>
+      <div class="btn-row">
+        <button class="btn btn-ghost btn-small" onClick={later}>
+          {t('Später')}
+        </button>
+        <button class="btn btn-primary btn-small" onClick={go}>
+          {t('Jetzt sichern')}
+        </button>
       </div>
-    </div>
+    </TipBubble>
   );
 }
