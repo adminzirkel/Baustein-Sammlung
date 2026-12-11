@@ -38,10 +38,15 @@ export function frontVariant(fs: FeastState): string {
   const has = (id: string) => fs.feasts.includes(id as never);
   const cls: string[] = [];
   if (fs.season) cls.push('e-' + fs.season);
-  for (const id of ['advent', 'karneval', 'ramadan', 'ostern'] as const) if (has(id)) cls.push('e-' + id);
+  for (const id of ['advent', 'karneval', 'ramadan', 'ostern', 'zuckerfest'] as const) if (has(id)) cls.push('e-' + id);
   if (has('advent') || fs.season === 'winter') cls.push('e-snowy');
   // Wimpelkette über der Tür, wenn dort nicht schon Girlande oder Laternen hängen
-  if (!has('advent') && !has('ramadan') && (has('karneval') || has('ostern') || fs.season === 'fruehling' || fs.season === 'sommer'))
+  if (
+    !has('advent') &&
+    !has('ramadan') &&
+    !has('zuckerfest') &&
+    (has('karneval') || has('ostern') || fs.season === 'fruehling' || fs.season === 'sommer')
+  )
     cls.push('e-flags');
   return cls.join(' ');
 }
@@ -59,7 +64,7 @@ export function ShopEntrance() {
   const variant = fs ? frontVariant(fs) : '';
   const confetti = !!fs?.feasts.includes('karneval');
   const snowy = variant.includes('e-snowy');
-  const moon = !!fs?.feasts.includes('ramadan');
+  const moon = !!fs && (fs.feasts.includes('ramadan') || fs.feasts.includes('zuckerfest'));
 
   // Hineingehen: die Szene wächst auf die Tür zu, bis der Türrahmen den ganzen Bildschirm füllt
   useLayoutEffect(() => {

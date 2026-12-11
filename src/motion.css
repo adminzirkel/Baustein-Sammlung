@@ -37,6 +37,28 @@ Alles Dekorative läuft nur mit data-motion="an" UND ohne „Bewegung reduzieren
   left: -12px;
   width: 24px;
 }
+/* Bonbon im Papier (Zuckerfest) und runder Lutscher */
+.confetti-sweet {
+  position: absolute;
+  left: -12px;
+  top: -6px;
+  width: 24px;
+  height: 12px;
+  background:
+    radial-gradient(ellipse 30% 46% at 50% 50%, rgb(255 255 255 / 0.45) 0 30%, transparent 32%) 44% 36% / 100% 100% no-repeat,
+    var(--c);
+  clip-path: polygon(0 0, 30% 22%, 34% 8%, 66% 8%, 70% 22%, 100% 0, 100% 100%, 70% 78%, 66% 92%, 34% 92%, 30% 78%, 0 100%);
+  will-change: transform;
+}
+.confetti-sweet.round {
+  left: -7px;
+  top: -7px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: conic-gradient(var(--c) 0 25%, #fff 0 50%, var(--c) 0 75%, #fff 0);
+  clip-path: none;
+}
 .confetti-star {
   position: absolute;
   left: -8px;

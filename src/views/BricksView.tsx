@@ -16,6 +16,7 @@ import { IDEA_SETS, cachedExtraIdeas, loadExtraIdeas, type ExtraIdeas } from '..
 import { PartsBrowser } from './PartsBrowser';
 import { PhotoPartSearch } from './PhotoPartSearch';
 
+import { EasterEgg } from '../components/Easter';
 import { t, tx } from '../i18n';
 
 type Mode = 'steine' | 'ideen';
@@ -99,6 +100,7 @@ export function BricksView() {
               : t('Alle Teile deiner Sets auf einen Blick')}
           </p>
         </div>
+        <EasterEgg spot="steine" />
       </header>
 
       <div class="bricks-body">

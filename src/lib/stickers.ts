@@ -130,7 +130,7 @@ export const STICKERS: StickerDef[] = [
   { id: 'tag-sammlung', group: 'tage', glyph: 'cake', tier: 0, target: 1, value: ev('fest:sammlung'), feast: 'geburtstag' },
   { id: 'tag-geburtstag', group: 'tage', glyph: 'gift', tier: 0, target: 1, value: ev('fest:geburtstag'), feast: 'geburtstag' },
   { id: 'geheim-advent', group: 'geheim', glyph: 'calendar', tier: 3, target: 24, value: ev('advent-geschafft'), secret: true },
-  { id: 'geheim-eier', group: 'geheim', glyph: 'egg', tier: 3, target: 1, value: ev('eier-alle'), secret: true },
+  { id: 'geheim-eier', group: 'geheim', glyph: 'egg', tier: 3, target: 1, value: ev('eier-alle'), secret: true, feast: 'ostern' },
   { id: 'geheim-schild', group: 'geheim', glyph: 'sign', tier: 2, target: 10, value: ev('schild'), secret: true },
   { id: 'geheim-nacht', group: 'geheim', glyph: 'night', tier: 2, target: 1, value: ev('nacht'), secret: true },
   { id: 'geheim-raketen', group: 'geheim', glyph: 'firework', tier: 2, target: 10, value: ev('raketen'), secret: true },

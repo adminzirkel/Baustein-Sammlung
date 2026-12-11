@@ -1,4 +1,5 @@
-// Test des Festkalenders: Ostern, Karneval, Advent, Chanukka, Ramadan, Jahreszeiten; Advents- und Ramadan-Kalender.
+// Test des Festkalenders: Ostern, Karneval, Advent, Chanukka, Ramadan, Jahreszeiten; Advents- und Ramadan-Kalender,
+// Ostereier-Suche und Zuckerfest.
 // Ausführen: npm run test:feasts
 declare const process: { exit(code: number): never };
 import {
@@ -6,6 +7,7 @@ import {
   carnival,
   carnivalDay,
   easterSunday,
+  eidDay,
   feastOn,
   feastState,
   ramadanDay,
@@ -14,6 +16,7 @@ import {
 } from '../src/lib/feasts';
 import { RAMADAN_DOORS, RAMADAN_ORDER, ramadanStatus, readRamadan, writeRamadan } from '../src/lib/ramadan';
 import { DOOR_ORDER, DOORS, adventStatus, adventToday, doorLocked, openDoor, setDone } from '../src/lib/advent';
+import { EGGS, EGG_SPOTS, addEgg, easterDay, nextEgg, readEggs, writeEggs } from '../src/lib/easter';
 
 let failures = 0;
 function check(cond: unknown, msg: string) {
@@ -166,6 +169,28 @@ const bad = readRamadan(1450);
 check(bad.opened.join() === '1' && bad.done.join() === '2', 'ungültige Türchen werden verworfen');
 mem['bs-ramadan-1451'] = '{kaputt';
 check(readRamadan(1451).opened.length === 0, 'kaputter Eintrag: neu anfangen');
+
+console.log('Ostereier-Suche und Zuckerfest');
+check(easterDay(day('2027-03-20')) === null && easterDay(day('2027-03-21')) === 0, 'Osterzeit 2027 beginnt am Palmsonntag (21. März)');
+check(easterDay(day('2027-03-28')) === 7 && easterDay(day('2027-03-29')) === 8, 'Ostersonntag ist Tag 7, Ostermontag Tag 8');
+check(easterDay(day('2027-03-30')) === null, 'danach keine Eiersuche mehr');
+check(accessoryFor(feastState(day('2027-03-25'), { on: true, chosen: std })) === 'hasenohren', 'Noppi trägt zu Ostern Hasenohren');
+check(EGGS === 5 && new Set(EGG_SPOTS).size === 5, 'fünf verschiedene Verstecke');
+let eggs = addEgg([], 'statistik');
+eggs = addEgg(eggs, 'laden');
+eggs = addEgg(eggs, 'statistik');
+check(eggs.join() === 'laden,statistik', 'jedes Ei zählt einmal, in fester Reihenfolge');
+check(nextEgg(eggs) === 'steine' && nextEgg([...EGG_SPOTS]) === null, 'Tipp für das nächste Versteck, keiner wenn alle gefunden');
+writeEggs(2027, eggs);
+check(readEggs(2027).join() === 'laden,statistik' && readEggs(2028).length === 0, 'jedes Jahr eine eigene Suche');
+mem['bs-eier-2029'] = JSON.stringify(['sticker', 'quatsch', 'sticker', 3]);
+check(readEggs(2029).join() === 'sticker', 'Unbekanntes und Doppeltes wird verworfen');
+mem['bs-eier-2030'] = '{kaputt';
+check(readEggs(2030).length === 0, 'kaputter Eintrag: neu suchen');
+check(eidDay(day('2027-03-08')) === null && eidDay(day('2027-03-09')) === 1, 'Zuckerfest 2027 beginnt am 9. März');
+check(eidDay(day('2027-03-11')) === 3 && eidDay(day('2027-03-12')) === null, 'drei Festtage');
+const z = feastState(day('2027-03-10'), { on: true, chosen: [...std, 'zuckerfest'] });
+check(z.feasts.join() === 'zuckerfest' && z.season === 'fruehling', 'Zuckerfest im Frühling');
 
 if (failures) {
   console.log(`\n${failures} Fehler.`);

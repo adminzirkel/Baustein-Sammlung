@@ -114,6 +114,27 @@ function JesterCap({ flip }: { flip: boolean }) {
   );
 }
 
+/** Hasenohren für die Osterzeit: Haarreif mit zwei Ohren, das rechte knickt an der Spitze um */
+function BunnyEars({ flip }: { flip: boolean }) {
+  return (
+    <g class="noppi-hat" transform={flip ? 'translate(124 0) scale(-1 1)' : undefined}>
+      <g stroke="#d9dee6" stroke-width="1.5">
+        <ellipse cx="41" cy="16" rx="8.5" ry="15" transform="rotate(-12 41 16)" fill="#fff" />
+        <path d="M76 31 C73 19 77 7 86 4.5 C94 2.5 105 8 106 15 C101 12.5 95 12.5 92.5 15 C93.5 21 93 27 91.5 31 Z" fill="#fff" />
+      </g>
+      <ellipse cx="41" cy="17.5" rx="4" ry="10" transform="rotate(-12 41 17.5)" fill="#f6a5c0" />
+      <path d="M80.5 29 C79 20 81 12 86.5 9 C90 8 91 12 90 16 C89.5 21 88.5 26 87.5 29 Z" fill="#f6a5c0" />
+      <rect x="22" y="27" width="80" height="11" rx="5.5" fill="#f6a5c0" stroke="#d27a99" stroke-width="1.5" />
+      <g fill="#fff" opacity=".85">
+        <circle cx="32" cy="32.5" r="1.8" />
+        <circle cx="52" cy="32.5" r="1.8" />
+        <circle cx="72" cy="32.5" r="1.8" />
+        <circle cx="92" cy="32.5" r="1.8" />
+      </g>
+    </g>
+  );
+}
+
 function Stud({ x }: { x: number }) {
   return (
     <g>
@@ -170,6 +191,7 @@ export function Noppi({ pose = 'idle', size = 96, bob = true, title }: { pose?: 
       {hat === 'zylinder' && <TopHat flip={pose === 'think'} />}
       {hat === 'partyhut' && <PartyHat flip={pose === 'think'} />}
       {hat === 'narrenkappe' && <JesterCap flip={pose === 'think'} />}
+      {hat === 'hasenohren' && <BunnyEars flip={pose === 'think'} />}
       {/* Gesicht */}
       {happy ? (
         <g fill="none" stroke={INK} stroke-width="4.5" stroke-linecap="round">

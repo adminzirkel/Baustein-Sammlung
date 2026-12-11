@@ -189,6 +189,12 @@ export function ramadanDay(d: Date): { year: number; day: number; fest: boolean 
   return null;
 }
 
+/** Tag des Zuckerfests: 1 bis 3 (Schawwal 1–3), sonst null */
+export function eidDay(d: Date): number | null {
+  const i = islamic(d);
+  return i && i.month === 10 && i.day <= 3 ? i.day : null;
+}
+
 /** Welcher Karnevalstag: 0 (Weiberfastnacht) bis 5 (Faschingsdienstag), -1 am 11.11., sonst null */
 export function carnivalDay(d: Date): number | null {
   if (d.getMonth() === 10 && d.getDate() === 11) return -1;
@@ -234,10 +240,8 @@ export function feastOn(id: FeastId, d: Date): boolean {
       return isChanukka(d);
     case 'ramadan':
       return islamic(d)?.month === 9;
-    case 'zuckerfest': {
-      const i = islamic(d);
-      return !!i && i.month === 10 && i.day <= 3;
-    }
+    case 'zuckerfest':
+      return eidDay(d) !== null;
     case 'opferfest': {
       const i = islamic(d);
       return !!i && i.month === 12 && i.day >= 10 && i.day <= 13;
@@ -255,12 +259,14 @@ export function feastState(d: Date = now(), prefs: FeastPrefs = readFeastPrefs()
   return { feasts, season: chosen.has('jahreszeiten') ? seasonOf(d) : null };
 }
 
-/** Noppis Verkleidung zum Fest: Partyhut am Geburtstag, Zylinder an Silvester, Narrenkappe im Karneval, Zipfelmütze im Advent */
-export type Accessory = 'muetze' | 'zylinder' | 'partyhut' | 'narrenkappe' | null;
+/** Noppis Verkleidung zum Fest: Partyhut am Geburtstag, Zylinder an Silvester, Narrenkappe im Karneval,
+ *  Hasenohren zu Ostern, Zipfelmütze im Advent */
+export type Accessory = 'muetze' | 'zylinder' | 'partyhut' | 'narrenkappe' | 'hasenohren' | null;
 export function accessoryFor(s: FeastState): Accessory {
   if (s.feasts.includes('geburtstag')) return 'partyhut';
   if (s.feasts.includes('silvester')) return 'zylinder';
   if (s.feasts.includes('karneval')) return 'narrenkappe';
+  if (s.feasts.includes('ostern')) return 'hasenohren';
   if (s.feasts.includes('advent')) return 'muetze';
   return null;
 }

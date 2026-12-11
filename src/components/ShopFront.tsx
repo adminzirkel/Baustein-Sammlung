@@ -303,6 +303,100 @@ function RamadanString() {
   );
 }
 
+/** Zuckerfest: Kette mit goldenen Sternen, Mondsicheln und bunten Lämpchen über der Tür */
+function EidString() {
+  const at = (tt: number) => ({ x: 128 + tt * 164, y: 204 + 2 * tt * (1 - tt) * 28 });
+  return (
+    <g class="e-zuckerfest-only">
+      <path d="M128 204 Q210 232 292 204" fill="none" stroke="#b8860b" stroke-width="1.6" />
+      {[0.12, 0.31, 0.5, 0.69, 0.88].map((tt, i) => {
+        const { x, y } = at(tt);
+        const drop = i % 2 ? 12 : 6;
+        return (
+          <g key={tt}>
+            <path d={`M${x} ${y} V${y + drop}`} stroke="#b8860b" stroke-width="1.1" />
+            {i % 2 ? (
+              <path
+                d={`M${x - 1} ${y + drop} a7.5 7.5 0 1 0 7.5 10 a5.8 5.8 0 1 1 -7.5 -10 z`}
+                fill="#f5c000"
+                stroke="#b8860b"
+                stroke-width=".9"
+              />
+            ) : (
+              <path
+                d={`M${x} ${y + drop} l2.3 5 5.4 .6 -4 3.7 1.1 5.4 -4.8 -2.7 -4.8 2.7 1.1 -5.4 -4 -3.7 5.4 -.6 z`}
+                fill="#f5c000"
+                stroke="#b8860b"
+                stroke-width=".9"
+              />
+            )}
+          </g>
+        );
+      })}
+      {[0.21, 0.405, 0.595, 0.79].map((tt, i) => {
+        const { x, y } = at(tt);
+        return <circle key={tt} cx={x} cy={y + 3} r="2.6" class="e-light" fill={['#e3263b', '#23883f', '#1a62c2', '#c84bd6'][i]} />;
+      })}
+    </g>
+  );
+}
+
+/** Osterhase im Laden: sitzt auf dem Teppich neben einem Korb voller Eier */
+function InsideBunny() {
+  return (
+    <g class="e-ostern-only">
+      <g stroke="#8a6240" stroke-width="1.4">
+        <ellipse cx="196" cy="506" rx="5.5" ry="15" fill="#c89a6c" transform="rotate(-10 196 506)" />
+        <ellipse cx="210" cy="506" rx="5.5" ry="15" fill="#c89a6c" transform="rotate(12 210 506)" />
+        <ellipse cx="204" cy="566" rx="18" ry="22" fill="#c89a6c" />
+        <circle cx="203" cy="532" r="14" fill="#c89a6c" />
+        <ellipse cx="194" cy="588" rx="8" ry="4" fill="#d8ad80" />
+        <ellipse cx="214" cy="588" rx="8" ry="4" fill="#d8ad80" />
+      </g>
+      <ellipse cx="196" cy="507" rx="2.4" ry="10" fill="#f6a5c0" transform="rotate(-10 196 507)" />
+      <ellipse cx="210" cy="507" rx="2.4" ry="10" fill="#f6a5c0" transform="rotate(12 210 507)" />
+      <ellipse cx="204" cy="570" rx="10" ry="13" fill="#f3dcc6" />
+      <ellipse cx="203" cy="537" rx="7" ry="5" fill="#f3dcc6" />
+      <circle cx="198" cy="530" r="2" fill="#2b1015" />
+      <circle cx="208" cy="530" r="2" fill="#2b1015" />
+      <path d="M201 534.5 h4 l-2 2.3 z" fill="#e0708f" />
+      {/* Korb mit Eiern */}
+      <path d="M226 574 Q240 552 254 574" fill="none" stroke="#8a5a2b" stroke-width="2.4" />
+      <ellipse cx="233" cy="573" rx="5" ry="6.5" fill="#f6a5c0" />
+      <ellipse cx="241" cy="571" rx="5" ry="6.5" fill="#ffe066" />
+      <ellipse cx="249" cy="573" rx="5" ry="6.5" fill="#8fd3f4" />
+      <path d="M224 574 H256 L252 592 H228 Z" fill="#b88350" stroke="#8a5a2b" stroke-width="1.2" />
+      <path d="M226 580 H254 M227 586 H253" stroke="#8a5a2b" stroke-width="1" />
+    </g>
+  );
+}
+
+/** Zuckerfest im Laden: Geschenke mit Schleifen auf dem Teppich */
+function InsideGifts() {
+  return (
+    <g class="e-zuckerfest-only">
+      {[
+        [188, 566, 26, 22, '#1a62c2', '#ffd35a'],
+        [218, 572, 22, 16, '#e3263b', '#fff'],
+        [204, 550, 18, 16, '#23883f', '#ffd35a'],
+      ].map(([gx, gy, w, h, c, r]) => (
+        <g key={`${gx}-${gy}`}>
+          <rect x={gx as number} y={gy as number} width={w as number} height={h as number} rx="2" fill={c as string} />
+          <path
+            d={`M${(gx as number) + (w as number) / 2} ${gy} v${h} M${gx} ${(gy as number) + (h as number) / 2} h${w}`}
+            stroke={r as string}
+            stroke-width="2.4"
+          />
+          <path
+            d={`M${(gx as number) + (w as number) / 2} ${gy} l-6 -5 v6 z M${(gx as number) + (w as number) / 2} ${gy} l6 -5 v6 z`}
+            fill={r as string}
+          />
+        </g>
+      ))}
+    </g>
+  );
+}
+
 /** Blick in den Laden hinter der Tür */
 function Inside() {
   return (
@@ -366,6 +460,8 @@ function Inside() {
           </g>
         ))}
       </g>
+      <InsideBunny />
+      <InsideGifts />
       {/* Hängelampen */}
       {[160, 210, 260].map((lx) => (
         <g key={lx}>
@@ -555,6 +651,7 @@ export function ShopFrontTop({ variant }: { variant: string }) {
       </g>
       <Bunting />
       <RamadanString />
+      <EidString />
     </svg>
   );
 }

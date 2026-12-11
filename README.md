@@ -7,6 +7,26 @@ Schritt angezeigt, ohne durch die PDF zu scrollen.
 App: <https://adminzirkel.github.io/Baustein-Sammlung/> (im Browser öffnen, dann „Zum
 Startbildschirm hinzufügen“ bzw. „App installieren“).
 
+## Funktionen (Version 0.24)
+
+- **Frühling** (neu in 0.24): Von März bis Mai hängt im Spielzeugladen und im Design „Bunt“ eine
+  Blumengirlande unter dem Schild. Im Spielzeugladen blühen außerdem kleine Blumen an den
+  Schildecken, auf den Regalböden wächst Gras und ab und zu segeln Blütenblätter über den
+  Bildschirm.
+- **Ostern** (neu in 0.24, Palmsonntag bis Ostermontag): Noppi trägt Hasenohren, die Markise wird
+  pastellbunt, und hinter dem Ladenschild schaut ein Hase hervor. Beim Ladeneingang sitzt drinnen
+  ein Hase mit Eierkorb auf dem Teppich. Die Karte „Ostereier-Suche“ hat für jeden Tag eine Bau-Idee
+  (Osterstrauch, Nest, Küken, Schmetterling, Eierlauf …).
+- **Ostereier-Suche** (neu in 0.24): Fünf Ostereier aus Steinen sind in der App versteckt: im
+  Laden, bei den Steinen, in der Statistik, im Stickerheft und in den Einstellungen. Antippen sammelt
+  ein Ei ein; die Karte zeigt, wie viele schon gefunden sind, und gibt einen Tipp für das nächste.
+  Wer alle fünf findet, bekommt den geheimen Sticker „Eierfinder“. Die Suche beginnt jedes Jahr neu.
+- **Zuckerfest** (neu in 0.24, die drei Tage nach dem Ramadan): Am Ladeneingang hängt eine
+  Lichterkette mit Sternen und Mondsicheln, drinnen liegen Geschenke, und die Karte „Frohes
+  Zuckerfest!“ hat eine Bau-Idee und einen Knopf „Süßes!“, der Bonbons und Lutscher regnen lässt.
+- Alle Festtagsdekorationen bleiben schlicht: nur Blumen, Eier, Hasen, Sterne, Mondsicheln und
+  Süßigkeiten, keine religiösen Symbole. Sie lassen sich unter „Feste und Jahreszeiten“ abwählen.
+
 ## Funktionen (Version 0.23)
 
 - **Ruhiger und flüssiger Eingang** (neu in 0.23.1): Der Gang in den Laden dauert jetzt gut vier

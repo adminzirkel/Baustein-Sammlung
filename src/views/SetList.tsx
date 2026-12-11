@@ -8,6 +8,8 @@ import { StickerTip } from '../components/Stickers';
 import { ReviewCard } from '../components/Review';
 import { SilvesterCard, blastConfetti, launchRocket } from '../components/Fireworks';
 import { CarnivalCard } from '../components/Carnival';
+import { EasterCard, EasterEgg } from '../components/Easter';
+import { EidCard } from '../components/Eid';
 import { RamadanCard } from '../components/Ramadan';
 import { BirthdayCard } from '../components/Birthdays';
 import { BackupReminder } from './BackupSection';
@@ -225,6 +227,9 @@ export function SetList() {
         >
           <span class="sign-bulbs" aria-hidden="true" />
           <span class="sign-snow" aria-hidden="true" />
+          <span class="sign-bunny" aria-hidden="true">
+            <i />
+          </span>
           <div class="shop-sign-text">
             <ToyTitle text={t('Meine Sammlung')} />
             {owned.length > 0 && (
@@ -261,6 +266,7 @@ export function SetList() {
             <Noppi pose="wave" size={70} />
           </button>
         </div>
+        <EasterEgg spot="laden" />
       </header>
       {/* Noppi spricht vom Schild aus: Hinweise ohne zweite Figur, immer nur einer */}
       <NoppiNearby.Provider value={true}>
@@ -302,6 +308,8 @@ export function SetList() {
       <BirthdayCard />
       <SilvesterCard />
       <CarnivalCard />
+      <EasterCard />
+      <EidCard />
       {sets.length > 0 && <ReviewCard />}
 
       {sets.length === 0 ? (

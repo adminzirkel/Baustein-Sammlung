@@ -16,6 +16,7 @@ import './stickers.css';
 import './review.css';
 import './karneval.css';
 import './ramadan.css';
+import './fruehling.css';
 import { applyLook, readLook } from './lib/look';
 import { applyFeasts } from './lib/feasts';
 import { runFixups } from './lib/fixups';

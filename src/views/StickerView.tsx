@@ -20,6 +20,7 @@ import {
 } from '../lib/stickers';
 import { StickerBadge } from '../components/Stickers';
 import { Noppi } from '../components/Noppi';
+import { EasterEgg } from '../components/Easter';
 import { Progress, Sheet, TopBar, hideToast } from '../components/ui';
 
 function groupName(g: StickerGroup): string {
@@ -86,6 +87,7 @@ export function StickerView() {
           <Progress value={got} max={shown.length} />
           <small class="muted">{t('Tippe auf einen Sticker, um zu sehen, wofür es ihn gibt.')}</small>
         </div>
+        <EasterEgg spot="sticker" />
       </div>
       {GROUPS.map((g) => {
         const list = shown.filter((d) => d.group === g);

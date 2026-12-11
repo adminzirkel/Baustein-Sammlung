@@ -352,6 +352,7 @@ Ablauf: 0,55 s Schild dreht sich · 1,5 s Tür schwingt auf · 2,4 s hineingehen
 .e-karneval-only,
 .e-ramadan-only,
 .e-ostern-only,
+.e-zuckerfest-only,
 .e-bunting {
   display: none;
 }
@@ -360,8 +361,22 @@ Ablauf: 0,55 s Schild dreht sich · 1,5 s Tür schwingt auf · 2,4 s hineingehen
 .e-karneval .e-karneval-only,
 .e-ramadan .e-ramadan-only,
 .e-ostern .e-ostern-only,
+.e-zuckerfest .e-zuckerfest-only,
 .e-flags .e-bunting {
   display: inline;
+}
+/* Ostern: Markise in Pastell (Rosa, Himmelblau, Zitronengelb, Mintgrün) */
+.e-ostern .e-awning-a:nth-child(8n + 2) {
+  fill: #f6a5c0;
+}
+.e-ostern .e-awning-a:nth-child(8n + 4) {
+  fill: #8fd3f4;
+}
+.e-ostern .e-awning-a:nth-child(8n + 6) {
+  fill: #ffe066;
+}
+.e-ostern .e-awning-a:nth-child(8n) {
+  fill: #b5e5a4;
 }
 .ent-front.e-fruehling,
 .ent-front.e-ostern {

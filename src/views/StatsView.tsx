@@ -14,6 +14,7 @@ import { computeStats } from '../lib/stats';
 import { formatDuration, formatPrice, nf } from '../lib/util';
 import { STATUS_LABEL, type BrickSet, type SetStatus } from '../types';
 
+import { EasterEgg } from '../components/Easter';
 import { LOCALE, t, tx } from '../i18n';
 
 const cents = (v: number) => `${v.toLocaleString(LOCALE, { maximumFractionDigits: v < 10 ? 1 : 0 })} ct`;
@@ -116,6 +117,7 @@ export function StatsView() {
   return (
     <div class="view">
       <TopBar title={t('Statistik')} onBack={() => back('/')} />
+      <EasterEgg spot="statistik" />
       <ReviewLink />
       <StickerLink />
       {st.owned === 0 ? (

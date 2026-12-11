@@ -21,6 +21,7 @@ import { CloudSection } from './CloudSection';
 import { PlusSection } from './PlusSection';
 import { BRICKOGNIZE_CONSENT_KEY } from './PhotoPartSearch';
 
+import { EasterEgg } from '../components/Easter';
 import { langChoice, setLang, t, type LangChoice } from '../i18n';
 
 const LANG_CHOICES: [LangChoice, string, string | undefined][] = [
@@ -178,6 +179,7 @@ export function SettingsView() {
         <div>
           <ToyTitle text={t('Einstellungen')} />
         </div>
+        <EasterEgg spot="einstellungen" />
       </header>
       <MovedBanner />
 

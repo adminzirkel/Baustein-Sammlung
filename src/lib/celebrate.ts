@@ -5,8 +5,10 @@ import { currentFeasts } from './feasts';
 
 const STARS = ['#f5c000', '#ffe58a', '#d9e2ec'];
 const COLORS = ['#e3263b', '#f5c000', '#1a62c2', '#23883f', '#ff8a00', '#7b4fc9', '#12a1a6'];
+const SWEETS = ['#e3263b', '#f6a5c0', '#f5c000', '#23883f', '#1a62c2', '#ff8a00', '#c84bd6'];
 
-export function celebrate(from?: Element | null) {
+/** `suesses`: statt Steinen fliegen eingewickelte Bonbons und Lutscher (Zuckerfest) */
+export function celebrate(from?: Element | null, kind: 'steine' | 'suesses' = 'steine') {
   if (!motionOn() || typeof Element.prototype.animate !== 'function') return;
   try {
     // nur nach einem Tipp (sonst meldet der Browser einen Fehler, z. B. wenn ein Sticker beim Start kommt)
@@ -24,14 +26,20 @@ export function celebrate(from?: Element | null) {
   document.body.appendChild(layer);
   const n = innerWidth < 500 ? 30 : 40;
   const gravity = 1500;
-  // im Advent und im Ramadan fliegen zwischen den Steinen goldene und silberne Sterne (nicht im schlichten Design „Klar“)
+  // im Advent, im Ramadan und zum Zuckerfest fliegen zwischen den Steinen goldene und silberne Sterne
+  // (nicht im schlichten Design „Klar“)
   const fs = currentFeasts().feasts;
-  const stars = readLook() !== 'klar' && (fs.includes('advent') || fs.includes('ramadan'));
+  const stars = readLook() !== 'klar' && (fs.includes('advent') || fs.includes('ramadan') || fs.includes('zuckerfest'));
+  const sweets = kind === 'suesses';
   for (let i = 0; i < n; i++) {
     const b = document.createElement('i');
-    const star = stars && i % 2 === 0;
-    b.className = star ? 'confetti-star' : 'confetti-brick' + (i % 3 === 0 ? ' wide' : '');
-    b.style.setProperty('--c', star ? STARS[(i / 2) % STARS.length] : COLORS[i % COLORS.length]);
+    const star = !sweets && stars && i % 2 === 0;
+    b.className = sweets
+      ? 'confetti-sweet' + (i % 4 === 0 ? ' round' : '')
+      : star
+        ? 'confetti-star'
+        : 'confetti-brick' + (i % 3 === 0 ? ' wide' : '');
+    b.style.setProperty('--c', sweets ? SWEETS[i % SWEETS.length] : star ? STARS[(i / 2) % STARS.length] : COLORS[i % COLORS.length]);
     layer.appendChild(b);
     const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.15;
     const speed = 420 + Math.random() * 460;
