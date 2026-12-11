@@ -7,7 +7,27 @@ Schritt angezeigt, ohne durch die PDF zu scrollen.
 App: <https://adminzirkel.github.io/Baustein-Sammlung/> (im Browser öffnen, dann „Zum
 Startbildschirm hinzufügen“ bzw. „App installieren“).
 
-## Funktionen (Version 0.20)
+## Funktionen (Version 0.21)
+
+- **Feste und Jahreszeiten** (neu in 0.21): Der Laden schmückt sich passend zum Datum. Welche Feste
+  ihr feiert, fragt Noppi einmal auf der Startseite; ändern lässt es sich unter Einstellungen →
+  „Aussehen“ → „Feste und Jahreszeiten“. Vorausgewählt sind Jahreszeiten, Advent und Weihnachten,
+  Nikolaus, Silvester, Karneval und Fasching, Ostern, Halloween, St. Martin und Geburtstage; dazu
+  wählbar Chanukka, Ramadan, Zuckerfest und Opferfest (Termine nach dem Mondkalender, ohne
+  Internet aus dem Datum berechnet). In 0.21 fertig: Winter und Advent – Noppi trägt eine
+  Zipfelmütze (in allen Designs), im Spielzeugladen hängt eine Lichterkette unter der Markise
+  (nachts blinkt sie), Schnee liegt auf Schild und Regalbrettern und leise fallen Flocken; „Bunt“
+  bekommt die Lichterkette, „Klar“ nur die Mütze. Beim Feiern fliegen im Advent Sterne zwischen den
+  Steinen, und das geteilte Regal-Bild ist verschneit. Die übrigen Feste folgen nach und nach.
+- **Adventskalender** (neu in 0.21): Vom 1. bis 26. Dezember steht auf der Startseite eine Karte
+  mit 24 Stein-Türchen. Hinter jedem steckt eine kleine Bauaufgabe für Familien und Sammler
+  („Bau einen Schneemann – ganz ohne weiße Steine“). Verpasste Türchen lassen sich nachholen,
+  künftige bleiben zu („Noch 3-mal schlafen!“); „Geschafft!“ feiert mit Konfetti. Der Stand bleibt
+  nur auf dem Gerät, die Karte lässt sich ausblenden.
+- **Den Laden betreten** (neu in 0.21): Im Spielzeugladen öffnet die App einmal am Tag mit einer
+  kurzen Szene: Das Türschild dreht sich auf „Geöffnet“, die Tür schwingt auf und man geht hinein,
+  während Noppi im Schaufenster winkt. Antippen überspringt sie; ohne „Bewegung und Effekte“ oder
+  mit „Bewegung reduzieren“ entfällt sie.
 
 - **Deutsch und Englisch**: Die App richtet sich nach der Sprache des Geräts (Deutsch bei deutscher
   Systemsprache, sonst Englisch). Umschalten unter Einstellungen → „Sprache · Language“

@@ -1,5 +1,6 @@
 import { RebrickableGuide } from './components/RebrickableKey';
 import { HelpHost, useWelcome } from './components/Help';
+import { ShopEntrance } from './components/Entrance';
 import { Icon, Overlays } from './components/ui';
 import { BricksView } from './views/BricksView';
 import { match, useRoute } from './lib/router';
@@ -123,6 +124,7 @@ export function App() {
       )}
       <HelpHost />
       <Overlays />
+      <ShopEntrance />
     </div>
   );
 }

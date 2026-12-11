@@ -10,11 +10,14 @@ import './look-klar.css';
 import './look-bunt.css';
 import './look-laden.css';
 import './motion.css';
+import './feasts.css';
 import { applyLook, readLook } from './lib/look';
+import { applyFeasts } from './lib/feasts';
 import { runFixups } from './lib/fixups';
 
 // Aussehen vor dem ersten Zeichnen setzen, damit nichts aufblitzt
 applyLook(readLook());
+applyFeasts(true);
 
 const root = document.getElementById('app')!;
 root.textContent = '';

@@ -1,6 +1,7 @@
 // Noppi: das Maskottchen der App – ein freundlicher 2x2-Klemmbaustein mit Gesicht, Armen und Beinen.
 // Eigene Figur (keine Nachbildung einer bekannten Spielfigur).
 import type { ComponentChildren } from 'preact';
+import { accessoryFor, useFeasts } from '../lib/feasts';
 
 export type NoppiPose = 'wave' | 'point' | 'happy' | 'think' | 'idle';
 
@@ -19,6 +20,24 @@ function Arm({ x1, y1, x2, y2 }: { x1: number; y1: number; x2: number; y2: numbe
   );
 }
 
+/** Zipfelmütze für die Adventszeit; beim Nachdenken hängt der Zipfel nach links, damit das Fragezeichen Platz hat */
+function Hat({ flip }: { flip: boolean }) {
+  return (
+    <g class="noppi-hat" transform={flip ? 'translate(124 0) scale(-1 1)' : undefined}>
+      <path
+        d="M30 30 C36 10 54 1 72 1 C90 1 102 8 108 16 L101 21 C96 16 90 14 88 17 C92 21 95 26 96 30 Z"
+        fill="#d81e34"
+        stroke="#9e1324"
+        stroke-width="2"
+        stroke-linejoin="round"
+      />
+      <path d="M44 22 C50 10 60 6 70 6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".28" />
+      <rect x="21" y="26" width="82" height="14" rx="7" fill="#fff" stroke="#d9dee6" stroke-width="1.5" />
+      <circle cx="106" cy="20" r="7.5" fill="#fff" stroke="#d9dee6" stroke-width="1.5" />
+    </g>
+  );
+}
+
 function Stud({ x }: { x: number }) {
   return (
     <g>
@@ -32,6 +51,7 @@ function Stud({ x }: { x: number }) {
 export function Noppi({ pose = 'idle', size = 96, bob = true, title }: { pose?: NoppiPose; size?: number; bob?: boolean; title?: string }) {
   const look = pose === 'think' ? { dx: -2, dy: -3 } : pose === 'point' ? { dx: 3, dy: 0 } : { dx: 0, dy: 1 };
   const happy = pose === 'happy';
+  const hat = accessoryFor(useFeasts()) === 'muetze';
   return (
     <svg
       class={'noppi' + (bob ? ' noppi-bob' : '')}
@@ -71,6 +91,7 @@ export function Noppi({ pose = 'idle', size = 96, bob = true, title }: { pose?: 
       <rect x="20" y="46" width="84" height="74" rx="12" fill={BODY_DARK} />
       <rect x="20" y="37" width="84" height="76" rx="12" fill={BODY} />
       <rect x="28" y="45" width="9" height="34" rx="4.5" fill="#fff" opacity=".22" />
+      {hat && <Hat flip={pose === 'think'} />}
       {/* Gesicht */}
       {happy ? (
         <g fill="none" stroke={INK} stroke-width="4.5" stroke-linecap="round">

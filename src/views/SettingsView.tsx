@@ -11,6 +11,7 @@ import { formatBytes } from '../lib/util';
 import { getSettings } from '../lib/db';
 import { cloudAvailable, useCloud } from '../lib/cloud';
 import { lastBackup } from '../lib/backup';
+import { FeastSettings } from '../components/Feasts';
 import { takeSettingsGoto, type SettingsGroupId } from '../lib/settingsNav';
 import { setLook, setMotion, useLook, useMotion, type Look } from '../lib/look';
 import { APP_VERSION } from '../version';
@@ -249,6 +250,7 @@ export function SettingsView() {
           checked={motion}
           onChange={setMotion}
         />
+        <FeastSettings />
       </section>
 
       <div class="sgroups">

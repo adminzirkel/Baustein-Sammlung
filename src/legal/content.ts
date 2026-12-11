@@ -6,7 +6,7 @@
 import { imprintDocEn, privacyDocEn } from './content-en';
 import { operatorComplete, type Operator } from './operator';
 
-export const LEGAL_UPDATED = '7. Dezember 2026';
+export const LEGAL_UPDATED = '11. Dezember 2026';
 
 export type Block = string | { list: string[] };
 export interface Section {
@@ -50,6 +50,7 @@ export function privacyDoc(op: Operator): LegalDoc {
         title: 'Daten auf deinem Gerät',
         blocks: [
           'Sets, Anleitungen (PDF), Schritt-Aufteilung, Baufortschritt, Fotos, Teilelisten und Einstellungen speichert die App im Speicher des Browsers bzw. der App auf deinem Gerät. Der Betreiber hat darauf keinen Zugriff.',
+          'Welche Feste ihr feiert und wie weit ihr im Adventskalender seid, bleibt nur auf diesem Gerät; es wird weder abgeglichen noch gesichert. Die Festtage berechnet die App selbst aus dem Datum.',
           'Du löschst diese Daten, indem du Sets in der App löschst, die Website-Daten im Browser entfernst oder die App deinstallierst. Eine Sicherung (ZIP-Datei) ist eine Datei auf deinem Gerät – wohin sie danach kommt, entscheidest du.',
           'Die App setzt keine Cookies zu Werbe- oder Analysezwecken. Gespeichert wird nur, was für die Funktionen nötig ist (z. B. die Anmeldung beim Online-Konto oder ob ein Hilfe-Tipp schon gezeigt wurde).',
         ],

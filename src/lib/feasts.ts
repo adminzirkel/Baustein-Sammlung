@@ -1,0 +1,293 @@
+// Feste und Jahreszeiten: wann sich der Laden schmückt. Alles wird auf dem Gerät aus dem Datum berechnet,
+// nichts wird nachgeladen. Welche Feste gefeiert werden, entscheidet die Familie (pro Gerät gespeichert).
+import { useEffect, useState } from 'preact/hooks';
+
+export type Season = 'fruehling' | 'sommer' | 'herbst' | 'winter';
+export type FeastId =
+  | 'jahreszeiten'
+  | 'advent'
+  | 'nikolaus'
+  | 'silvester'
+  | 'karneval'
+  | 'ostern'
+  | 'halloween'
+  | 'martin'
+  | 'geburtstag'
+  | 'chanukka'
+  | 'ramadan'
+  | 'zuckerfest'
+  | 'opferfest';
+
+/** Reihenfolge in der Auswahl; `standard`: ohne eigene Wahl eingeschaltet */
+export const FEASTS: { id: FeastId; standard: boolean }[] = [
+  { id: 'jahreszeiten', standard: true },
+  { id: 'advent', standard: true },
+  { id: 'nikolaus', standard: true },
+  { id: 'silvester', standard: true },
+  { id: 'karneval', standard: true },
+  { id: 'ostern', standard: true },
+  { id: 'halloween', standard: true },
+  { id: 'martin', standard: true },
+  { id: 'geburtstag', standard: true },
+  { id: 'chanukka', standard: false },
+  { id: 'ramadan', standard: false },
+  { id: 'zuckerfest', standard: false },
+  { id: 'opferfest', standard: false },
+];
+
+export type FeastPrefs = { on: boolean; chosen: FeastId[] };
+
+const KEY = 'bs-feste';
+const ASKED_KEY = 'bs-feste-gefragt';
+/** nur für Tests und Vorschaubilder: anderes Datum vortäuschen, z. B. „2026-12-24“ oder „2026-11-11T11:15“ */
+const TEST_DATE_KEY = 'bs-test-datum';
+
+const ids = new Set(FEASTS.map((f) => f.id));
+const standardChoice = (): FeastId[] => FEASTS.filter((f) => f.standard).map((f) => f.id);
+
+export function readFeastPrefs(): FeastPrefs {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const v = JSON.parse(raw) as Partial<FeastPrefs>;
+      const chosen = Array.isArray(v.chosen) ? v.chosen.filter((x): x is FeastId => ids.has(x as FeastId)) : standardChoice();
+      return { on: v.on !== false, chosen };
+    }
+  } catch {
+    /* kaputter Eintrag: Standard */
+  }
+  return { on: true, chosen: standardChoice() };
+}
+
+/** Hat die Familie schon gesagt, welche Feste sie feiert? (Noppi fragt einmal) */
+export function feastsAsked(): boolean {
+  try {
+    return localStorage.getItem(ASKED_KEY) === '1' || localStorage.getItem(KEY) != null;
+  } catch {
+    return true;
+  }
+}
+
+export function markFeastsAsked() {
+  try {
+    localStorage.setItem(ASKED_KEY, '1');
+  } catch {
+    /* egal */
+  }
+  notify();
+}
+
+export function setFeastPrefs(p: FeastPrefs) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(p));
+    localStorage.setItem(ASKED_KEY, '1');
+  } catch {
+    /* gilt bis zum Neuladen */
+  }
+  notify();
+}
+
+/** heute (oder das Testdatum) */
+export function now(): Date {
+  try {
+    const v = localStorage.getItem(TEST_DATE_KEY);
+    if (v) {
+      const d = new Date(v.length <= 10 ? v + 'T12:00:00' : v);
+      if (!isNaN(d.getTime())) return d;
+    }
+  } catch {
+    /* ohne Speicher: echtes Datum */
+  }
+  return new Date();
+}
+
+// --- Rechnen mit Kalendertagen (Ortszeit) ---
+
+/** Tag als Zahl JJJJMMTT, damit sich Zeiträume leicht vergleichen lassen */
+const ymd = (d: Date) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12);
+const within = (d: Date, from: Date, to: Date) => ymd(d) >= ymd(from) && ymd(d) <= ymd(to);
+
+/** Ostersonntag (gregorianisch, Verfahren nach Gauß/Spencer) */
+export function easterSunday(year: number): Date {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(year, month - 1, day, 12);
+}
+
+/** Karneval und Fasching: Weiberfastnacht (Donnerstag) bis Faschingsdienstag */
+export function carnival(year: number): { from: Date; to: Date } {
+  const e = easterSunday(year);
+  return { from: addDays(e, -52), to: addDays(e, -47) };
+}
+
+const calendarParts = new Map<string, Intl.DateTimeFormat>();
+/** Monat und Tag in einem anderen Kalender (jüdisch, islamisch); null, wenn der Browser ihn nicht kennt */
+function otherCalendar(cal: 'hebrew' | 'islamic-umalqura', d: Date): { month: string; day: number } | null {
+  try {
+    let f = calendarParts.get(cal);
+    if (!f) {
+      f = new Intl.DateTimeFormat('en-u-ca-' + cal, { month: cal === 'hebrew' ? 'long' : 'numeric', day: 'numeric' });
+      calendarParts.set(cal, f);
+    }
+    const parts = f.formatToParts(d);
+    const month = parts.find((p) => p.type === 'month')?.value ?? '';
+    const day = Number(parts.find((p) => p.type === 'day')?.value);
+    return month && day ? { month, day } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Chanukka: acht Tage ab dem Vorabend des 25. Kislew (erste Kerze am Abend) */
+function isChanukka(d: Date): boolean {
+  // 25. Kislew in den letzten sieben Tagen oder morgen (dann ist heute der Vorabend mit der ersten Kerze)
+  for (let off = -7; off <= 1; off++) {
+    const h = otherCalendar('hebrew', addDays(d, off));
+    if (h && h.month === 'Kislev' && h.day === 25) return true;
+  }
+  return false;
+}
+
+/** islamischer Monat (1–12) und Tag nach dem Umm-al-Qura-Kalender; kann je nach Mondsichtung einen Tag abweichen */
+function islamic(d: Date): { month: number; day: number } | null {
+  const x = otherCalendar('islamic-umalqura', d);
+  return x ? { month: Number(x.month), day: x.day } : null;
+}
+
+export function seasonOf(d: Date): Season {
+  const m = d.getMonth() + 1;
+  return m >= 3 && m <= 5 ? 'fruehling' : m >= 6 && m <= 8 ? 'sommer' : m >= 9 && m <= 11 ? 'herbst' : 'winter';
+}
+
+/** Ist dieses Fest an diesem Tag (ohne Rücksicht auf die Auswahl)? */
+export function feastOn(id: FeastId, d: Date): boolean {
+  const y = d.getFullYear();
+  const md = (d.getMonth() + 1) * 100 + d.getDate();
+  switch (id) {
+    case 'jahreszeiten':
+      return true;
+    case 'advent':
+      return md >= 1201 && md <= 1226;
+    case 'nikolaus':
+      return md === 1206;
+    case 'silvester':
+      return md === 1231 || md === 101;
+    case 'karneval': {
+      const c = carnival(y);
+      // Auftakt der neuen Saison: am 11.11. ab 11:11 Uhr
+      return within(d, c.from, c.to) || (md === 1111 && d.getHours() * 60 + d.getMinutes() >= 11 * 60 + 11);
+    }
+    case 'ostern': {
+      const e = easterSunday(y);
+      return within(d, addDays(e, -7), addDays(e, 1));
+    }
+    case 'halloween':
+      return md >= 1024 && md <= 1031;
+    case 'martin':
+      return md === 1111;
+    case 'geburtstag':
+      return false; // kommt mit den Geburtstagen (Paket 2)
+    case 'chanukka':
+      return isChanukka(d);
+    case 'ramadan':
+      return islamic(d)?.month === 9;
+    case 'zuckerfest': {
+      const i = islamic(d);
+      return !!i && i.month === 10 && i.day <= 3;
+    }
+    case 'opferfest': {
+      const i = islamic(d);
+      return !!i && i.month === 12 && i.day >= 10 && i.day <= 13;
+    }
+  }
+}
+
+export type FeastState = { feasts: FeastId[]; season: Season | null };
+
+/** Was heute geschmückt wird: gewählte Feste, die gerade sind, und die Jahreszeit */
+export function feastState(d: Date = now(), prefs: FeastPrefs = readFeastPrefs()): FeastState {
+  if (!prefs.on) return { feasts: [], season: null };
+  const chosen = new Set(prefs.chosen);
+  const feasts = FEASTS.map((f) => f.id).filter((id) => id !== 'jahreszeiten' && chosen.has(id) && feastOn(id, d));
+  return { feasts, season: chosen.has('jahreszeiten') ? seasonOf(d) : null };
+}
+
+/** Noppis Verkleidung zum Fest */
+export type Accessory = 'muetze' | null;
+export function accessoryFor(s: FeastState): Accessory {
+  if (s.feasts.includes('advent')) return 'muetze';
+  return null;
+}
+
+// --- am <html>-Element setzen und Änderungen melden ---
+
+let state: FeastState = { feasts: [], season: null };
+const listeners = new Set<(s: FeastState) => void>();
+
+export function applyFeasts(force = false) {
+  const next = feastState();
+  if (!force && next.feasts.join() === state.feasts.join() && next.season === state.season && document.documentElement.dataset.feastReady)
+    return;
+  state = next;
+  const root = document.documentElement;
+  root.dataset.feastReady = '1';
+  if (state.feasts.length) root.dataset.feast = state.feasts.join(' ');
+  else delete root.dataset.feast;
+  if (state.season) root.dataset.season = state.season;
+  else delete root.dataset.season;
+  listeners.forEach((f) => f(state));
+}
+
+function notify() {
+  applyFeasts(true);
+}
+
+export function currentFeasts(): FeastState {
+  return state;
+}
+
+/** Neu prüfen, wenn die App wieder sichtbar wird (über Mitternacht offen gelassen) */
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') applyFeasts();
+  });
+  // alle fünf Minuten nachsehen (Mitternacht, 11:11 Uhr); geändert wird nur, wenn sich etwas tut
+  setInterval(() => applyFeasts(), 5 * 60_000);
+}
+
+export function useFeasts(): FeastState {
+  const [s, set] = useState(currentFeasts);
+  useEffect(() => {
+    listeners.add(set);
+    set(currentFeasts());
+    return () => {
+      listeners.delete(set);
+    };
+  }, []);
+  return s;
+}
+
+export function useFeastPrefs(): FeastPrefs {
+  const [p, set] = useState(readFeastPrefs);
+  useEffect(() => {
+    const f = () => set(readFeastPrefs());
+    listeners.add(f);
+    return () => {
+      listeners.delete(f);
+    };
+  }, []);
+  return p;
+}

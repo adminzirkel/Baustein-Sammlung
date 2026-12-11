@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'preact/hooks';
 import { MovedBanner } from '../components/MovedBanner';
 import { NoppiTip, openHelp } from '../components/Help';
+import { FeastAsk } from '../components/Feasts';
+import { AdventCard } from '../components/Advent';
 import { BackupReminder } from './BackupSection';
 import { Noppi } from '../components/Noppi';
 import { CountUp, replay, useIntro } from '../components/Motion';
@@ -208,6 +210,7 @@ export function SetList() {
     <div class={'view shop-view' + (sets.length > 0 ? ' has-fab' : '') + (intro ? ' shop-intro' : '')}>
       <header class="shop">
         <div class="awning" aria-hidden="true" />
+        <span class="garland" aria-hidden="true" />
         <div
           class="shop-sign"
           onClick={(e) => {
@@ -216,6 +219,7 @@ export function SetList() {
           }}
         >
           <span class="sign-bulbs" aria-hidden="true" />
+          <span class="sign-snow" aria-hidden="true" />
           <div class="shop-sign-text">
             <ToyTitle text={t('Meine Sammlung')} />
             {owned.length > 0 && (
@@ -276,6 +280,8 @@ export function SetList() {
       )}
 
       {sets.length > 0 && <BackupReminder />}
+      <FeastAsk />
+      <AdventCard />
 
       {sets.length === 0 ? (
         <div class="empty shop-empty">

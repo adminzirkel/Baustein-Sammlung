@@ -37,6 +37,16 @@ Alles Dekorative läuft nur mit data-motion="an" UND ohne „Bewegung reduzieren
   left: -12px;
   width: 24px;
 }
+.confetti-star {
+  position: absolute;
+  left: -8px;
+  top: -8px;
+  width: 16px;
+  height: 16px;
+  background: var(--c);
+  clip-path: polygon(50% 0, 62% 35%, 99% 36%, 69% 58%, 80% 94%, 50% 72%, 20% 94%, 31% 58%, 1% 36%, 38% 35%);
+  will-change: transform;
+}
 
 /* --- Seitenwechsel: das Bild der Schachtel wird zum großen Set-Bild --- */
 .detail-hero {

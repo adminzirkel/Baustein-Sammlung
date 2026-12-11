@@ -4,7 +4,7 @@
 import { operatorComplete, type Operator } from './operator';
 import type { Block, LegalDoc } from './content';
 
-export const LEGAL_UPDATED_EN = '7 December 2026';
+export const LEGAL_UPDATED_EN = '11 December 2026';
 
 const MISSING = 'The operator details will be added before publication.';
 const BINDING = 'This is a translation for your convenience. The German version is legally binding.';
@@ -38,6 +38,7 @@ export function privacyDocEn(op: Operator): LegalDoc {
         title: 'Data on your device',
         blocks: [
           'The app stores sets, instructions (PDF), step splits, build progress, photos, parts lists and settings in the storage of the browser or the app on your device. The operator has no access to it.',
+          'Which holidays you celebrate and how far you are in the advent calendar stays on this device only; it is neither synced nor backed up. The app works out the holiday dates itself from the date.',
           'You delete this data by deleting sets in the app, clearing the site data in your browser or uninstalling the app. A backup (ZIP file) is a file on your device – where it goes after that is up to you.',
           'The app does not set cookies for advertising or analytics. It only stores what the features need (e.g. the sign-in to your online account or whether a help tip has already been shown).',
         ],

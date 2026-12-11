@@ -8,6 +8,7 @@ import { h, render } from 'preact';
 import { Noppi } from '../components/Noppi';
 import type { Manufacturer } from '../data/manufacturers';
 import { nf } from './util';
+import { currentFeasts } from './feasts';
 import type { BrickSet, SetStatus } from '../types';
 
 import { t } from '../i18n';
@@ -322,6 +323,74 @@ function drawBoard(ctx: CanvasRenderingContext2D, pal: Palette, y: number) {
   ctx.fillRect(PAD - 18, y + 19, W - 2 * PAD + 36, BOARD_H - 19);
 }
 
+/** Schnee: eine Haube mit runden Zapfen, die über die Kante hängen (Schild und Regalbretter im Winter) */
+function drawSnow(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, depth: number, night: boolean) {
+  ctx.save();
+  ctx.shadowColor = night ? 'rgb(0 0 0 / 0.3)' : 'rgb(90 130 180 / 0.45)';
+  ctx.shadowBlur = 3;
+  ctx.shadowOffsetY = 2;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  roundRect(ctx, x, y - depth * 0.55, w, depth, [depth * 0.6, depth * 0.6, 2, 2]);
+  ctx.fill();
+  // Zapfen in wechselnder Größe, kleine Hügel obendrauf
+  let seed = Math.round(x + y);
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let cx = x + depth * 0.7; cx < x + w - depth * 0.4; cx += depth * (0.9 + rnd() * 0.9)) {
+    const r = depth * (0.22 + rnd() * 0.24);
+    ctx.beginPath();
+    ctx.arc(cx, y + depth * 0.45, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (let cx = x + depth; cx < x + w - depth; cx += depth * (1.6 + rnd() * 1.4)) {
+    ctx.beginPath();
+    ctx.ellipse(cx, y - depth * 0.5, depth * (0.7 + rnd() * 0.6), depth * 0.32, 0, Math.PI, 0);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** Lichterkette unter der Markise (Advent): durchhängender Draht mit bunten Birnen */
+function drawGarland(ctx: CanvasRenderingContext2D, y: number, night: boolean) {
+  const span = W / 7;
+  const sag = 34;
+  const colors = ['#e3263b', '#2fb04f', '#f5c000', '#3d8bf0'];
+  ctx.save();
+  ctx.strokeStyle = '#324a36';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (let i = 0; i < 7; i++) {
+    ctx.moveTo(i * span, y);
+    ctx.quadraticCurveTo(i * span + span / 2, y + sag, (i + 1) * span, y);
+  }
+  ctx.stroke();
+  let k = 0;
+  for (let i = 0; i < 7; i++) {
+    for (const tt of [0.25, 0.75]) {
+      const bx = i * span + tt * span;
+      const by = y + 2 * tt * (1 - tt) * sag;
+      const c = colors[k++ % colors.length];
+      ctx.fillStyle = '#283a2c';
+      ctx.fillRect(bx - 5, by - 2, 10, 9);
+      ctx.save();
+      if (night) {
+        ctx.shadowColor = c;
+        ctx.shadowBlur = 22;
+      }
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.ellipse(bx, by + 18, 9, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = 'rgb(255 255 255 / 0.6)';
+      ctx.beginPath();
+      ctx.ellipse(bx - 3, by + 13, 2.6, 4.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
 function drawBox(
   ctx: CanvasRenderingContext2D,
   pal: Palette,
@@ -520,6 +589,9 @@ export async function renderShelfImage(opts: {
   title?: string;
 }): Promise<Blob> {
   const pal = typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches ? NIGHT : DAY;
+  const fest = currentFeasts();
+  const advent = fest.feasts.includes('advent');
+  const snowy = advent || fest.season === 'winter';
   const all = opts.sets;
   const shown = all.length > MAX_SHARE_SETS ? all.slice(0, MAX_SHARE_SETS - 1) : all;
   const more = all.length - shown.length;
@@ -572,6 +644,20 @@ export async function renderShelfImage(opts: {
       ctx.fill();
     }
   }
+  // im Winter fallen Flocken
+  if (snowy) {
+    let seed = 11;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < Math.round((W * H) / 9000); i++) {
+      const x = rnd() * W;
+      const y = rnd() * H;
+      const r = 2.5 + rnd() * 4;
+      ctx.fillStyle = pal.night ? `rgb(255 255 255 / ${0.35 + rnd() * 0.45})` : `rgb(120 160 210 / ${0.25 + rnd() * 0.3})`;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
 
   // Markise mit Bogenkante
   const AW = 84;
@@ -600,6 +686,7 @@ export async function renderShelfImage(opts: {
   shade.addColorStop(1, 'rgb(0 0 0 / 0.12)');
   ctx.fillStyle = shade;
   ctx.fillRect(0, 0, W, AW);
+  if (advent) drawGarland(ctx, AW + 6, pal.night);
 
   // Ladenschild an zwei Schnüren
   const sign = { x: PAD, y: 150, w: W - 2 * PAD, h: 236 };
@@ -626,6 +713,7 @@ export async function renderShelfImage(opts: {
   ctx.lineWidth = 5;
   ctx.stroke();
   if (pal.night) drawBulbs(ctx, 0, 0, sign.w, sign.h);
+  if (snowy) drawSnow(ctx, 18, 0, sign.w - 36, 26, pal.night);
 
   drawToyTitle(ctx, pal, opts.title ?? t('Meine Sammlung'), 40, 112, sign.w - 40 - 250);
 
@@ -682,6 +770,7 @@ export async function renderShelfImage(opts: {
       ctx.restore();
     }
     drawBoard(ctx, pal, boardY);
+    if (snowy) drawSnow(ctx, PAD - 18, boardY + 3, W - 2 * PAD + 36, 12, pal.night);
     for (const part of row.parts) {
       const x0 = PAD + part.col * (BOX_W + GAP);
       if (part.group) drawShelfSign(ctx, pal, part.group.m, part.group.sets.length, x0, rowY + 6, part.n * (BOX_W + GAP) - GAP);

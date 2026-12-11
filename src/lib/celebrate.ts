@@ -1,7 +1,9 @@
 // Kleine Feier: bunte Steine fliegen aus einem Knopf (oder der Bildschirmmitte) und fallen wieder herunter.
 // Nur wenn Bewegung erlaubt ist; Bildschirmleser bekommen davon nichts mit.
-import { motionOn } from './look';
+import { motionOn, readLook } from './look';
+import { currentFeasts } from './feasts';
 
+const STARS = ['#f5c000', '#ffe58a', '#d9e2ec'];
 const COLORS = ['#e3263b', '#f5c000', '#1a62c2', '#23883f', '#ff8a00', '#7b4fc9', '#12a1a6'];
 
 export function celebrate(from?: Element | null) {
@@ -20,10 +22,13 @@ export function celebrate(from?: Element | null) {
   document.body.appendChild(layer);
   const n = innerWidth < 500 ? 30 : 40;
   const gravity = 1500;
+  // im Advent fliegen zwischen den Steinen goldene und silberne Sterne (nicht im schlichten Design „Klar“)
+  const stars = readLook() !== 'klar' && currentFeasts().feasts.includes('advent');
   for (let i = 0; i < n; i++) {
     const b = document.createElement('i');
-    b.className = 'confetti-brick' + (i % 3 === 0 ? ' wide' : '');
-    b.style.setProperty('--c', COLORS[i % COLORS.length]);
+    const star = stars && i % 2 === 0;
+    b.className = star ? 'confetti-star' : 'confetti-brick' + (i % 3 === 0 ? ' wide' : '');
+    b.style.setProperty('--c', star ? STARS[(i / 2) % STARS.length] : COLORS[i % COLORS.length]);
     layer.appendChild(b);
     const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.15;
     const speed = 420 + Math.random() * 460;
