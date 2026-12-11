@@ -7,7 +7,33 @@ Schritt angezeigt, ohne durch die PDF zu scrollen.
 App: <https://adminzirkel.github.io/Baustein-Sammlung/> (im Browser öffnen, dann „Zum
 Startbildschirm hinzufügen“ bzw. „App installieren“).
 
-## Funktionen (Version 0.22)
+## Funktionen (Version 0.23)
+
+- **Neuer Ladeneingang** (neu in 0.23): Beim ersten Öffnen am Tag steht ihr vor Noppis
+  Spielzeugladen: Holzschild „Noppis Spielzeugladen“, rot-weiße Markise, grüne Bogenfenster voller
+  Schachteln, eine kleine Burg und ein Steinturm, Wandlaternen, Kreidetafel „Willkommen bei Noppi!“,
+  Blumenkübel und Fußmatte. Das Türschild dreht sich auf „Geöffnet“, die Doppeltür schwingt auf, und
+  dahinter leuchtet der Laden mit Regalen, Gläsern voller Steine und Hängelampen. Auf Tablet und
+  Computer stehen Nachbarhäuser und weitere Schaufenster daneben. Die Front schmückt sich mit der
+  Jahreszeit (Schnee im Winter, gelbe Blumen und Wimpel im Frühling, buntes Laub im Herbst) und zu
+  Festen (Girlande, Kränze und Weihnachtsbaum im Advent, Luftschlangen und Konfetti im Karneval,
+  Laternen und Mondsicheln im Ramadan, Eierkorb zu Ostern). Nachts leuchten Fenster und Laternen.
+  Antippen überspringt den Eingang.
+- **Noppi in neuem Look** (neu in 0.23): weiße Handschuhe, Augenbrauen, braune Augen und rot-weiße
+  Turnschuhe.
+- **Karneval und Fasching** (neu in 0.23): Von Weiberfastnacht bis Faschingsdienstag und am 11.11.
+  ab 11:11 Uhr trägt Noppi eine Narrenkappe, unter der Markise hängen Luftschlangen und im
+  Spielzeugladen rieselt Konfetti. Einmal am Tag schießen zwei Konfettikanonen; die Karte „Helau
+  und Alaaf!“ hat für jeden Tag eine Bau-Idee (Maske, Narrenkappe, Kostüm, Instrument,
+  Umzugswagen, Krapfen) und einen Knopf „Konfetti!“; auch ein Tipp auf die Markise wirft Konfetti.
+  Wer elfmal wirft, bekommt einen geheimen Sticker.
+- **Ramadan-Kalender** (neu in 0.23, wählbar unter „Feste und Jahreszeiten“): 30 Türchen in
+  Laternenform, eines pro Tag mit einer kleinen Bau-Aufgabe für die Familie (Mondsichel, Laterne,
+  Sternenhimmel, langer Familientisch, am 15. das Bergfest, zum Schluss Geschenkkorb und
+  Festtagstisch fürs Zuckerfest). Die Tage kommen aus dem Mondkalender und werden auf dem Gerät
+  berechnet; bis zum Zuckerfest lassen sich verpasste Türchen nachholen. Im Spielzeugladen hängt
+  eine Laternenkette, nachts glühen die Laternen. Wer alle 30 Aufgaben schafft, bekommt einen
+  geheimen Sticker.
 
 - **Stickerheft** (neu in 0.22): Unter „Statistik“ → „Stickerheft“ sammelt ihr Sticker für Sets
   (1 bis 100), Steine (1.000 bis 100.000), verschiedene Hersteller, große Sets, fertige Bauten,

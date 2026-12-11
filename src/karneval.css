@@ -1,0 +1,149 @@
+/* ======================================================================
+   Karneval und Fasching (Weiberfastnacht bis Faschingsdienstag, 11.11. ab 11:11 Uhr)
+   Spielzeugladen: Luftschlangen unter der Markise und Konfetti statt Schneeflocken.
+   Bunt: Luftschlangen. Klar: nur Noppis Narrenkappe und die Karte.
+   ====================================================================== */
+
+/* --- Karte auf der Startseite --- */
+.carnival-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 16px 14px;
+  padding: 22px 14px 14px;
+  border-radius: var(--radius);
+  color: #3a2a00;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='10'%3E%3Cpath d='M6 0l6 5-6 5-6-5z' fill='%23e3263b'/%3E%3Cpath d='M18 0l6 5-6 5-6-5z' fill='%231a62c2'/%3E%3Cpath d='M30 0l6 5-6 5-6-5z' fill='%2323883f'/%3E%3C/svg%3E") 8px 6px / 36px 10px repeat-x,
+    radial-gradient(circle at 8% 78%, rgb(227 38 59 / 0.55) 0 2.4px, transparent 3px),
+    radial-gradient(circle at 46% 88%, rgb(26 98 194 / 0.45) 0 2.4px, transparent 3px),
+    radial-gradient(circle at 63% 30%, rgb(35 136 63 / 0.4) 0 2.2px, transparent 2.8px),
+    radial-gradient(circle at 30% 34%, rgb(238 125 20 / 0.45) 0 2px, transparent 2.6px),
+    #ffd23c;
+  box-shadow:
+    var(--edge),
+    0 6px 16px rgb(160 110 0 / 0.25);
+}
+.carnival-text {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.carnival-text b {
+  font: 700 18px/1.2 var(--font-fun);
+  color: #8a1020;
+}
+.carnival-text > span {
+  font-size: 14px;
+  line-height: 1.35;
+}
+.carnival-label {
+  font-weight: 700;
+}
+.carnival-btn {
+  flex: none;
+  min-height: 44px;
+  background: var(--brick-red);
+  color: #fff;
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.25);
+}
+@media (prefers-color-scheme: dark) {
+  .carnival-card {
+    background-color: #e9b800;
+    box-shadow: var(--edge);
+  }
+}
+:root[data-look='bunt'] .carnival-card {
+  border-radius: 18px;
+  box-shadow: 0 4px 0 #b88a00;
+}
+:root[data-look='klar'] .carnival-card {
+  padding-top: 24px;
+  border-radius: 12px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='10'%3E%3Cpath d='M6 0l6 5-6 5-6-5z' fill='%23e3263b'/%3E%3Cpath d='M18 0l6 5-6 5-6-5z' fill='%231a62c2'/%3E%3Cpath d='M30 0l6 5-6 5-6-5z' fill='%2323883f'/%3E%3C/svg%3E") 8px 7px / 36px 10px repeat-x,
+    var(--surface);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+:root[data-look='klar'] .carnival-text b {
+  color: inherit;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-look='klar'] .carnival-card {
+    background-color: var(--surface);
+  }
+}
+:root[data-feast~='karneval'] .awning {
+  cursor: pointer;
+}
+
+/* --- Luftschlangen unter der Markise (Spielzeugladen und Bunt) --- */
+:root[data-feast~='karneval']:is([data-look='laden'], [data-look='bunt']) .garland {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 51px;
+  height: 44px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='44'%3E%3Cpath d='M0 3 Q30 13 60 3 Q90 13 120 3' fill='none' stroke='%23ee7d14' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M14 7 c6 1.5 6 6.5 0 7.5 c-6 1 -6 6 0 7.5 c6 1.5 6 6.5 0 7.5 c-6 1 -6 6 0 7.5' fill='none' stroke='%23e3263b' stroke-width='2.8' stroke-linecap='round'/%3E%3Cpath d='M44 7 c6 1.5 6 6.5 0 7.5 c-6 1 -6 6 0 7.5 c6 1.5 6 6.5 0 7.5' fill='none' stroke='%23e0a800' stroke-width='2.8' stroke-linecap='round'/%3E%3Cpath d='M74 7 c6 1.5 6 6.5 0 7.5 c-6 1 -6 6 0 7.5 c6 1.5 6 6.5 0 7.5 c-6 1 -6 6 0 7.5 c6 1.5 6 6.5 0 7.5' fill='none' stroke='%231a62c2' stroke-width='2.8' stroke-linecap='round'/%3E%3Cpath d='M104 7 c6 1.5 6 6.5 0 7.5 c-6 1 -6 6 0 7.5 c6 1.5 6 6.5 0 7.5' fill='none' stroke='%2323883f' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E") 0 0 / 120px 44px repeat-x;
+  pointer-events: none;
+}
+:root[data-feast~='karneval'][data-look='bunt'] .garland {
+  top: -5px;
+}
+:root[data-feast~='karneval'] .garland::before,
+:root[data-feast~='karneval'] .garland::after {
+  content: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-motion='an'][data-feast~='karneval'] .garland {
+    transform-origin: 50% 0;
+    animation: streamer-sway 3.2s ease-in-out infinite alternate;
+  }
+}
+@keyframes streamer-sway {
+  from {
+    transform: skewX(-3deg);
+  }
+  to {
+    transform: skewX(3deg);
+  }
+}
+
+/* --- Konfetti statt Schneeflocken (Spielzeugladen) --- */
+:root[data-look='laden'][data-feast~='karneval'] body::before {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  inset: -600px 0 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Crect x='17.5' y='28.5' width='11' height='5' rx='1' fill='%23e3263b' transform='rotate(115 23 31)'/%3E%3Crect x='135.5' y='15.0' width='11' height='4' rx='1' fill='%23f5c000' transform='rotate(115 141 17)'/%3E%3Crect x='241.5' y='49.5' width='11' height='5' rx='1' fill='%231a62c2' transform='rotate(47 247 52)'/%3E%3Crect x='72.5' y='94.0' width='11' height='4' rx='1' fill='%2323883f' transform='rotate(161 78 96)'/%3E%3Crect x='191.0' y='118.5' width='10' height='5' rx='1' fill='%23ee7d14' transform='rotate(24 196 121)'/%3E%3Crect x='274.5' y='166.0' width='9' height='4' rx='1' fill='%23c84bd6' transform='rotate(36 279 168)'/%3E%3Crect x='29.0' y='184.5' width='10' height='5' rx='1' fill='%2321b5c9' transform='rotate(152 34 187)'/%3E%3Crect x='116.5' y='212.0' width='11' height='4' rx='1' fill='%23e3263b' transform='rotate(167 122 214)'/%3E%3Crect x='226.5' y='245.0' width='9' height='4' rx='1' fill='%23f5c000' transform='rotate(159 231 247)'/%3E%3Crect x='162.5' y='284.0' width='9' height='4' rx='1' fill='%231a62c2' transform='rotate(15 167 286)'/%3E%3Crect x='56.5' y='266.0' width='11' height='4' rx='1' fill='%2323883f' transform='rotate(61 62 268)'/%3E%3Crect x='263.0' y='5.5' width='10' height='5' rx='1' fill='%23ee7d14' transform='rotate(118 268 8)'/%3E%3Crect x='105.5' y='148.0' width='9' height='4' rx='1' fill='%23c84bd6' transform='rotate(151 110 150)'/%3E%3Crect x='200.0' y='187.5' width='10' height='5' rx='1' fill='%2321b5c9' transform='rotate(163 205 190)'/%3E%3C/svg%3E") 0 0 / 300px 300px;
+  opacity: 0.5;
+  pointer-events: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-look='laden'][data-feast~='karneval'] body::before {
+    opacity: 0.4;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-motion='an'][data-look='laden'][data-feast~='karneval'] body::before {
+    will-change: transform;
+    animation: snow-drift 30s linear infinite;
+  }
+}
+
+/* --- Ladeneingang: Konfetti in der Luft --- */
+.ent-confetti {
+  position: absolute;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Crect x='17.5' y='28.5' width='11' height='5' rx='1' fill='%23e3263b' transform='rotate(115 23 31)'/%3E%3Crect x='135.5' y='15.0' width='11' height='4' rx='1' fill='%23f5c000' transform='rotate(115 141 17)'/%3E%3Crect x='241.5' y='49.5' width='11' height='5' rx='1' fill='%231a62c2' transform='rotate(47 247 52)'/%3E%3Crect x='72.5' y='94.0' width='11' height='4' rx='1' fill='%2323883f' transform='rotate(161 78 96)'/%3E%3Crect x='191.0' y='118.5' width='10' height='5' rx='1' fill='%23ee7d14' transform='rotate(24 196 121)'/%3E%3Crect x='274.5' y='166.0' width='9' height='4' rx='1' fill='%23c84bd6' transform='rotate(36 279 168)'/%3E%3Crect x='29.0' y='184.5' width='10' height='5' rx='1' fill='%2321b5c9' transform='rotate(152 34 187)'/%3E%3Crect x='116.5' y='212.0' width='11' height='4' rx='1' fill='%23e3263b' transform='rotate(167 122 214)'/%3E%3Crect x='226.5' y='245.0' width='9' height='4' rx='1' fill='%23f5c000' transform='rotate(159 231 247)'/%3E%3Crect x='162.5' y='284.0' width='9' height='4' rx='1' fill='%231a62c2' transform='rotate(15 167 286)'/%3E%3Crect x='56.5' y='266.0' width='11' height='4' rx='1' fill='%2323883f' transform='rotate(61 62 268)'/%3E%3Crect x='263.0' y='5.5' width='10' height='5' rx='1' fill='%23ee7d14' transform='rotate(118 268 8)'/%3E%3Crect x='105.5' y='148.0' width='9' height='4' rx='1' fill='%23c84bd6' transform='rotate(151 110 150)'/%3E%3Crect x='200.0' y='187.5' width='10' height='5' rx='1' fill='%2321b5c9' transform='rotate(163 205 190)'/%3E%3C/svg%3E") 0 0 / 300px 300px;
+  animation: ent-confetti-fall 2.2s linear forwards;
+}
+@keyframes ent-confetti-fall {
+  to {
+    background-position: 0 240px;
+  }
+}

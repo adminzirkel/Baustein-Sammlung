@@ -1,14 +1,15 @@
-// Den Laden betreten: Beim ersten Öffnen am Tag dreht sich das Türschild auf „Geöffnet“, die Tür schwingt auf
-// und man geht hinein ins Licht. Nur im Spielzeugladen, nur mit Bewegung, Antippen überspringt.
+// Den Laden betreten: Beim ersten Öffnen am Tag steht man vor Noppis Spielzeugladen. Das Türschild dreht sich auf
+// „Geöffnet“, die Doppeltür schwingt auf und man geht hinein ins Licht. Nur im Spielzeugladen, nur mit Bewegung,
+// Antippen überspringt. Jahreszeit und Feste schmücken die Ladenfront.
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { feastState, now } from '../lib/feasts';
+import { feastState, now, type FeastState } from '../lib/feasts';
 import { motionOn, readLook } from '../lib/look';
 import { finishEntrance, startEntrance } from '../lib/entrance';
-import { t } from '../i18n';
 import { Noppi } from './Noppi';
+import { ShopFront } from './ShopFront';
 
 const KEY = 'bs-eingang';
-const DURATION = 2100;
+const DURATION = 2400;
 
 function dayKey(d: Date) {
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -30,8 +31,17 @@ function shouldEnter(): boolean {
   return true;
 }
 
-function Box({ c, tall }: { c: string; tall?: boolean }) {
-  return <i class={'ent-box' + (tall ? ' ent-box-tall' : '')} style={{ '--c': `var(--brick-${c})` } as never} />;
+/** Klassen für den Schmuck der Ladenfront */
+export function frontVariant(fs: FeastState): string {
+  const has = (id: string) => fs.feasts.includes(id as never);
+  const cls: string[] = [];
+  if (fs.season) cls.push('e-' + fs.season);
+  for (const id of ['advent', 'karneval', 'ramadan', 'ostern'] as const) if (has(id)) cls.push('e-' + id);
+  if (has('advent') || fs.season === 'winter') cls.push('e-snowy');
+  // Wimpelkette über der Tür, wenn dort nicht schon Girlande oder Laternen hängen
+  if (!has('advent') && !has('ramadan') && (has('karneval') || has('ostern') || fs.season === 'fruehling' || fs.season === 'sommer'))
+    cls.push('e-flags');
+  return cls.join(' ');
 }
 
 export function ShopEntrance() {
@@ -42,10 +52,12 @@ export function ShopEntrance() {
   });
   const [leaving, setLeaving] = useState(false);
   const scene = useRef<HTMLDivElement>(null);
-  const door = useRef<HTMLDivElement>(null);
+  const door = useRef<SVGGElement>(null);
   const fs = show ? feastState() : null;
-  const xmas = !!fs?.feasts.includes('advent');
-  const snowy = xmas || fs?.season === 'winter';
+  const variant = fs ? frontVariant(fs) : '';
+  const confetti = !!fs?.feasts.includes('karneval');
+  const snowy = variant.includes('e-snowy');
+  const moon = !!fs?.feasts.includes('ramadan');
 
   // Hineingehen: die Szene wächst auf die Tür zu
   useLayoutEffect(() => {
@@ -72,58 +84,17 @@ export function ShopEntrance() {
 
   if (!show) return null;
   return (
-    <div class={'entrance' + (leaving ? ' entrance-skip' : '') + (snowy ? ' entrance-snowy' : '')} aria-hidden="true" onClick={skip}>
+    <div class={'entrance' + (leaving ? ' entrance-skip' : '')} aria-hidden="true" onClick={skip}>
       <div class="ent-scene" ref={scene}>
-        <div class="ent-sky">{snowy && <span class="ent-snow" />}</div>
-        <div class="ent-shop">
-          <div class="ent-board">
-            <span class="ent-name">
-              {'Noppi Bricks'.split('').map((ch, i) => (
-                <span class="ent-letter" style={{ '--i': i } as never}>
-                  {ch}
-                </span>
-              ))}
-            </span>
-          </div>
-          <div class="ent-awning" />
-          <div class="ent-front">
-            <div class="ent-window">
-              <div class="ent-shelf">
-                <Box c="red" />
-                <Box c="blue" tall />
-              </div>
-              <div class="ent-shelf">
-                <Box c="yellow" tall />
-                <Box c="green" />
-              </div>
-            </div>
-            <div class="ent-doorway" ref={door}>
-              <div class="ent-light" />
-              <div class="ent-door">
-                <div class="ent-glass">
-                  <div class="ent-sign">
-                    <span class="ent-sign-front">{t('Geschlossen')}</span>
-                    <span class="ent-sign-back">{t('Geöffnet')}</span>
-                  </div>
-                </div>
-                <i class="ent-knob" />
-                {xmas && <i class="ent-wreath" />}
-              </div>
-            </div>
-            <div class="ent-window">
-              <div class="ent-shelf">
-                <Box c="green" tall />
-                <Box c="yellow" />
-              </div>
-              <div class="ent-shelf">
-                <span class="ent-noppi">
-                  <Noppi pose="wave" size={48} bob={false} />
-                </span>
-              </div>
-            </div>
-          </div>
-          <div class="ent-street" />
+        <div class="ent-sky">{moon && <i class="ent-moon" />}</div>
+        <div class="ent-stage">
+          <ShopFront variant={variant} doorRef={door}>
+            <g class="ent-noppi" transform="translate(280 532)">
+              <Noppi pose="wave" size={100} bob={false} />
+            </g>
+          </ShopFront>
         </div>
+        {confetti ? <span class="ent-confetti" /> : snowy && <span class="ent-snow" />}
       </div>
     </div>
   );

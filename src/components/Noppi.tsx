@@ -9,13 +9,34 @@ const BODY = '#e3263b';
 const BODY_DARK = '#b51a2d';
 const BODY_LIGHT = '#f4606f';
 const INK = '#2b1015';
-const SHOE = '#1f3c6e';
+/** Arme und Beine: Kakaobraun; dazu weiße Handschuhe und rot-weiße Turnschuhe */
+const LIMB = '#5a3424';
+const BROW = '#4a2316';
+const GLOVE_EDGE = '#c9cfd8';
 
 function Arm({ x1, y1, x2, y2 }: { x1: number; y1: number; x2: number; y2: number }) {
+  // Daumen seitlich an der Hand, Stulpe zum Arm hin
+  const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+  const dx = (x2 - x1) / len;
+  const dy = (y2 - y1) / len;
   return (
     <g>
-      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={BODY_DARK} stroke-width="11" stroke-linecap="round" />
-      <circle cx={x2} cy={y2} r="7.5" fill={BODY_LIGHT} stroke={BODY_DARK} stroke-width="2" />
+      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={LIMB} stroke-width="7" stroke-linecap="round" />
+      <circle cx={x2 - dx * 6} cy={y2 - dy * 6} r="4.6" fill="#fff" stroke={GLOVE_EDGE} stroke-width="1.5" />
+      <circle cx={x2 + dy * 6 + dx} cy={y2 - dx * 6 + dy} r="3.2" fill="#fff" stroke={GLOVE_EDGE} stroke-width="1.5" />
+      <circle cx={x2} cy={y2} r="7.2" fill="#fff" stroke={GLOVE_EDGE} stroke-width="1.5" />
+    </g>
+  );
+}
+
+/** Turnschuh, Spitze nach rechts; Ursprung am Knöchel */
+function Shoe({ x, flip }: { x: number; flip?: boolean }) {
+  return (
+    <g transform={`translate(${x} 131)` + (flip ? ' scale(-1 1)' : '')}>
+      <rect x="-10" y="7" width="26" height="4.8" rx="2.4" fill="#fff" stroke={GLOVE_EDGE} stroke-width="1.2" />
+      <path d="M-10 8 C-10 1 -6 -1.5 -1 -1.5 L3 -0.5 C10 0.5 16 3 16 8 Z" fill={BODY} stroke={BODY_DARK} stroke-width="1.2" />
+      <path d="M8.5 1.6 C12.5 2.6 16 4.6 16 8 L8.5 8 Z" fill="#fff" />
+      <path d="M-3 1.2 L2.5 2.4 M-2.5 4 L3 5" stroke="#fff" stroke-width="1.4" stroke-linecap="round" />
     </g>
   );
 }
@@ -68,6 +89,31 @@ function PartyHat({ flip }: { flip: boolean }) {
   );
 }
 
+/** Narrenkappe für Karneval und Fasching: drei bunte Zipfel mit goldenen Glöckchen */
+function JesterCap({ flip }: { flip: boolean }) {
+  return (
+    <g class="noppi-hat" transform={flip ? 'translate(124 0) scale(-1 1)' : undefined}>
+      <g stroke-width="2" stroke-linejoin="round">
+        <path d="M24 31 C20 23 13 17 6 16 C19 3 44 6 57 31 Z" fill="#1a62c2" stroke="#0f3f80" />
+        <path d="M100 31 C104 23 111 17 118 16 C105 3 80 6 67 31 Z" fill="#23883f" stroke="#17652d" />
+        <path d="M45 31 C47 18 54 9 62 6 C70 9 77 18 79 31 Z" fill="#f5c000" stroke="#c99a00" />
+        <path d="M52 23 C55 16 58 12 61 10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".35" />
+      </g>
+      <rect x="22" y="27" width="80" height="13" rx="6.5" fill="#fff" stroke="#d9dee6" stroke-width="1.5" />
+      <path
+        d="M30 27 L36 33.5 L30 40 L24 33.5 Z M50 27 L56 33.5 L50 40 L44 33.5 Z M70 27 L76 33.5 L70 40 L64 33.5 Z M90 27 L96 33.5 L90 40 L84 33.5 Z"
+        fill="#e3263b"
+        opacity=".85"
+      />
+      <g fill="#ffd23c" stroke="#b8860b" stroke-width="1.5">
+        <circle cx="6" cy="17" r="5" />
+        <circle cx="62" cy="6" r="5" />
+        <circle cx="118" cy="17" r="5" />
+      </g>
+    </g>
+  );
+}
+
 function Stud({ x }: { x: number }) {
   return (
     <g>
@@ -93,11 +139,10 @@ export function Noppi({ pose = 'idle', size = 96, bob = true, title }: { pose?: 
       aria-hidden={title ? undefined : 'true'}
     >
       <ellipse cx="62" cy="145" rx="32" ry="4" fill="#000" opacity=".12" />
-      {/* Beine und Schuhe */}
-      <rect x="42" y="114" width="14" height="18" rx="5" fill={BODY_DARK} />
-      <rect x="68" y="114" width="14" height="18" rx="5" fill={BODY_DARK} />
-      <rect x="35" y="128" width="25" height="12" rx="6" fill={SHOE} />
-      <rect x="64" y="128" width="25" height="12" rx="6" fill={SHOE} />
+      {/* Beine und Turnschuhe */}
+      <path d="M48 112 V131 M76 112 V131" stroke={LIMB} stroke-width="7" stroke-linecap="round" />
+      <Shoe x={48} flip />
+      <Shoe x={76} />
       {/* Arme hinter dem Körper */}
       {happy ? (
         <Arm x1={24} y1={68} x2={8} y2={40} />
@@ -124,6 +169,7 @@ export function Noppi({ pose = 'idle', size = 96, bob = true, title }: { pose?: 
       {hat === 'muetze' && <Hat flip={pose === 'think'} />}
       {hat === 'zylinder' && <TopHat flip={pose === 'think'} />}
       {hat === 'partyhut' && <PartyHat flip={pose === 'think'} />}
+      {hat === 'narrenkappe' && <JesterCap flip={pose === 'think'} />}
       {/* Gesicht */}
       {happy ? (
         <g fill="none" stroke={INK} stroke-width="4.5" stroke-linecap="round">
@@ -134,15 +180,35 @@ export function Noppi({ pose = 'idle', size = 96, bob = true, title }: { pose?: 
         <g class="noppi-eyes">
           <ellipse cx="45" cy="70" rx="10" ry="11.5" fill="#fff" />
           <ellipse cx="79" cy="70" rx="10" ry="11.5" fill="#fff" />
-          <circle cx={45 + look.dx} cy={71 + look.dy} r="5.8" fill={INK} />
-          <circle cx={79 + look.dx} cy={71 + look.dy} r="5.8" fill={INK} />
+          <circle cx={45 + look.dx} cy={71 + look.dy} r="6.4" fill={BROW} />
+          <circle cx={79 + look.dx} cy={71 + look.dy} r="6.4" fill={BROW} />
+          <circle cx={45 + look.dx} cy={71.5 + look.dy} r="3.6" fill={INK} />
+          <circle cx={79 + look.dx} cy={71.5 + look.dy} r="3.6" fill={INK} />
           <circle cx={47 + look.dx} cy={68 + look.dy} r="2" fill="#fff" />
           <circle cx={81 + look.dx} cy={68 + look.dy} r="2" fill="#fff" />
         </g>
       )}
+      {/* Augenbrauen: beim Freuen hochgezogen, beim Nachdenken eine schief */}
+      <g fill="none" stroke={BROW} stroke-width="3.4" stroke-linecap="round">
+        {pose === 'think' ? (
+          <>
+            <path d="M37 56 Q45 54 53 56" />
+            <path d="M71 52 Q79 46 87 51" />
+          </>
+        ) : happy ? (
+          <>
+            <path d="M37 56 Q45 50 53 54" />
+            <path d="M71 54 Q79 50 87 56" />
+          </>
+        ) : (
+          <>
+            <path d="M37 55 Q45 50 53 53.5" />
+            <path d="M71 53.5 Q79 50 87 55" />
+          </>
+        )}
+      </g>
       {pose === 'think' && (
         <g>
-          <path d="M70 54 Q79 49 88 54" fill="none" stroke={INK} stroke-width="3.5" stroke-linecap="round" />
           <text x="104" y="28" font-family="var(--font-fun, sans-serif)" font-weight="700" font-size="26" fill="#1a62c2">
             ?
           </text>

@@ -1,0 +1,476 @@
+/* --- Den Laden betreten (nur Spielzeugladen, einmal am Tag) ---
+Die Ladenfront ist ein SVG (ShopFront.tsx); Farben kommen über Klassen, damit Nacht und Feste sie umschalten. */
+.entrance {
+  --sky-a: #8fcdf7;
+  --sky-b: #e6f5ff;
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  overflow: hidden;
+  cursor: pointer;
+  animation: ent-out 0.45s ease-in 1.9s forwards;
+}
+.entrance-skip {
+  animation: ent-out 0.2s ease-in forwards;
+}
+.ent-scene {
+  position: absolute;
+  inset: 0;
+  animation: ent-zoom 0.95s cubic-bezier(0.55, 0, 0.8, 0.25) 1.4s forwards;
+}
+.ent-sky {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--sky-a), var(--sky-b) 60%);
+}
+.ent-stage {
+  position: absolute;
+  inset: 0;
+}
+.ent-front {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Farben am Tag */
+.ent-front {
+  --e-wall: #f6e6c8;
+  --e-stone: rgb(150 105 55 / 0.2);
+  --e-pillar: #ead6b2;
+  --e-roof: #7d3427;
+  --e-roof-line: #5e2219;
+  --e-chimney: #a5553e;
+  --e-street: #c4bcae;
+  --e-cobble: #ada597;
+  --e-sill: #e2d4b8;
+  --e-green: #2f6b4f;
+  --e-window: #fff0c4;
+  --e-door-glass: #d3ecf9;
+  --e-reflect: rgb(255 255 255 / 0.42);
+  --e-lamp: #fff6d2;
+  --e-in-wall: #f3d39c;
+  --e-in-window: #bfe3ff;
+  --e-ivy-a: #3f8a4a;
+  --e-ivy-b: #2f6b3a;
+  --e-pot: #b9c1c8;
+  --e-pot-rim: #d0d6db;
+  --e-bloom-a: #e3263b;
+  --e-bloom-b: #fff;
+  --e-bloom-c: #f5c000;
+  --e-flag-1: #e3263b;
+  --e-flag-2: #fff;
+  --e-flag-3: #1a62c2;
+  --e-flag-4: #f5c000;
+}
+.e-wall {
+  fill: var(--e-wall);
+}
+.e-stone-line {
+  stroke: var(--e-stone);
+  stroke-width: 1.5;
+}
+.e-wall-shade {
+  fill: rgb(80 50 20 / 0.08);
+}
+.e-pillar {
+  fill: var(--e-pillar);
+}
+.e-roof {
+  fill: var(--e-roof);
+}
+.e-roof-line {
+  stroke: var(--e-roof-line);
+  stroke-width: 3;
+}
+.e-chimney {
+  fill: var(--e-chimney);
+}
+.e-street {
+  fill: var(--e-street);
+}
+.e-cobble {
+  fill: var(--e-cobble);
+}
+.e-sill {
+  fill: var(--e-sill);
+}
+.e-frame-fill {
+  fill: var(--e-green);
+}
+.e-frame-stroke {
+  stroke: var(--e-green);
+  fill: none;
+}
+.e-window-glass {
+  fill: var(--e-window);
+}
+.e-shelf {
+  fill: #a0703f;
+}
+.e-door-glass {
+  fill: var(--e-door-glass);
+}
+.e-reflect {
+  fill: var(--e-reflect);
+}
+.e-lamp-glass {
+  fill: var(--e-lamp);
+}
+.e-lamp-glow {
+  opacity: 0;
+}
+.e-in-wall {
+  fill: var(--e-in-wall);
+}
+.e-in-window {
+  fill: var(--e-in-window);
+}
+.e-inside-light {
+  opacity: 0.8;
+}
+.e-vine {
+  fill: none;
+  stroke: #5b4a2e;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.e-tile {
+  fill: none;
+  stroke: rgb(0 0 0 / 0.22);
+  stroke-width: 1.4;
+}
+.e-ivy-a {
+  fill: var(--e-ivy-a);
+}
+.e-ivy-b {
+  fill: var(--e-ivy-b);
+}
+.e-pot {
+  fill: var(--e-pot);
+}
+.e-pot-rim {
+  fill: var(--e-pot-rim);
+}
+.e-stem {
+  fill: none;
+  stroke: #3f8a4a;
+  stroke-width: 1.6;
+}
+.e-foliage {
+  fill: #3f8a4a;
+}
+.e-bloom-a {
+  fill: var(--e-bloom-a);
+}
+.e-bloom-b {
+  fill: var(--e-bloom-b);
+  stroke: rgb(0 0 0 / 0.08);
+}
+.e-bloom-c {
+  fill: var(--e-bloom-c);
+}
+.e-awning-a {
+  fill: #d42a2a;
+}
+.e-awning-b {
+  fill: #fff4e0;
+}
+.e-sign-title {
+  font: 700 36px var(--font-fun);
+  text-anchor: middle;
+  fill: #c81e2e;
+}
+.e-sign-shadow {
+  fill: rgb(90 50 20 / 0.3);
+}
+.e-sign-sub {
+  font: 600 19px var(--font-fun);
+  text-anchor: middle;
+  fill: #6b4022;
+}
+.e-chalk-text {
+  font: 600 10.5px var(--font-fun);
+  text-anchor: middle;
+  fill: #f1efe6;
+}
+.e-door-sign-text {
+  font: 700 10.5px var(--font-fun);
+  text-anchor: middle;
+  fill: #fff;
+}
+.e-light {
+  fill: #ffd23c;
+}
+.e-light:nth-child(3n + 1) {
+  fill: #ff5a5a;
+}
+.e-light:nth-child(3n + 2) {
+  fill: #6fb6ff;
+}
+.e-flag-1 {
+  fill: var(--e-flag-1);
+}
+.e-flag-2 {
+  fill: var(--e-flag-2);
+}
+.e-flag-3 {
+  fill: var(--e-flag-3);
+}
+.e-flag-4 {
+  fill: var(--e-flag-4);
+}
+
+/* Nachbarhäuser */
+.e-nb-a {
+  --nb-wall: #cfe3ea;
+  --nb-roof: #4f5d6b;
+  --nb-shutter: #3f7fa8;
+  --nb-door: #3f7fa8;
+}
+.e-nb-b {
+  --nb-wall: #f4d3c6;
+  --nb-roof: #6b4a3a;
+  --nb-shutter: #5a8f5e;
+  --nb-door: #b2453a;
+}
+.e-nb-wall {
+  fill: var(--nb-wall);
+}
+.e-nb-roof {
+  fill: var(--nb-roof);
+}
+.e-shutter {
+  fill: var(--nb-shutter);
+}
+.e-nb-door {
+  fill: var(--nb-door);
+}
+.e-nb-box {
+  fill: #8a5a2b;
+}
+.e-nb-glass {
+  fill: var(--e-door-glass);
+}
+.e-nb-frame {
+  stroke: #fff;
+  stroke-width: 3;
+}
+
+/* Schmuck je Jahreszeit und Fest */
+.e-advent-only,
+.e-snowy-only,
+.e-karneval-only,
+.e-ramadan-only,
+.e-ostern-only,
+.e-bunting {
+  display: none;
+}
+.e-advent .e-advent-only,
+.e-snowy .e-snowy-only,
+.e-karneval .e-karneval-only,
+.e-ramadan .e-ramadan-only,
+.e-ostern .e-ostern-only,
+.e-flags .e-bunting {
+  display: inline;
+}
+.ent-front.e-fruehling,
+.ent-front.e-ostern {
+  --e-bloom-a: #ffd23c;
+  --e-bloom-b: #f6a5c0;
+  --e-bloom-c: #ee7d14;
+  --e-flag-1: #f6a5c0;
+  --e-flag-2: #ffe066;
+  --e-flag-3: #8fd3f4;
+  --e-flag-4: #b5e5a4;
+}
+.ent-front.e-herbst {
+  --e-ivy-a: #d9772b;
+  --e-ivy-b: #b8452a;
+  --e-bloom-a: #ee7d14;
+  --e-bloom-b: #c0392b;
+  --e-bloom-c: #6b4022;
+}
+.ent-front.e-winter {
+  --e-bloom-a: #d0182f;
+  --e-bloom-b: #fff;
+  --e-bloom-c: #2f6b3a;
+}
+.ent-front.e-advent {
+  --e-bloom-a: #d0182f;
+  --e-bloom-b: #d0182f;
+  --e-bloom-c: #f5c000;
+  --e-pot: #c0392b;
+  --e-pot-rim: #d9534f;
+}
+.ent-front.e-karneval {
+  --e-flag-1: #e3263b;
+  --e-flag-2: #f5c000;
+  --e-flag-3: #1a62c2;
+  --e-flag-4: #23883f;
+}
+
+/* Ablauf: Schild dreht sich, die Doppeltür schwingt auf, dann geht es hinein */
+.e-door-sign {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: e-sign-flip 0.5s ease-in-out 0.35s forwards;
+}
+.e-door-sign-back {
+  opacity: 0;
+  animation: e-show 0s linear 0.6s forwards;
+}
+.e-door-sign-front {
+  animation: e-hide 0s linear 0.6s forwards;
+}
+.e-leaf {
+  transform-box: fill-box;
+  animation: e-leaf-open 0.6s cubic-bezier(0.5, 0, 0.3, 1) 0.95s forwards;
+}
+.e-leaf-l {
+  transform-origin: 0 50%;
+}
+.e-leaf-r {
+  transform-origin: 100% 50%;
+}
+@keyframes e-sign-flip {
+  50% {
+    transform: scaleX(0);
+  }
+}
+@keyframes e-show {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes e-hide {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes e-leaf-open {
+  to {
+    transform: scaleX(0.12) skewY(6deg);
+    filter: brightness(0.7);
+  }
+}
+@keyframes ent-zoom {
+  to {
+    scale: 7;
+  }
+}
+@keyframes ent-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* Mondsichel im Ramadan */
+.ent-moon {
+  position: absolute;
+  right: 14%;
+  top: 6%;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  box-shadow: 9px -5px 0 0 #ffe08a;
+  filter: drop-shadow(0 0 8px rgb(255 224 138 / 0.6));
+}
+
+/* Schnee und Konfetti fallen vor dem Laden */
+.ent-snow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, #fff 0 2.5px, transparent 3px) 0 0 / 61px 67px,
+    radial-gradient(circle, rgb(255 255 255 / 0.85) 0 1.8px, transparent 2.2px) 27px 13px / 43px 51px,
+    radial-gradient(circle, rgb(255 255 255 / 0.9) 0 3.2px, transparent 3.7px) 11px 31px / 89px 97px;
+  filter: drop-shadow(0 0 1px rgb(80 110 150 / 0.5));
+  animation: ent-snowfall 2.4s linear forwards;
+}
+@keyframes ent-snowfall {
+  to {
+    background-position:
+      0 134px,
+      27px 115px,
+      11px 225px;
+  }
+}
+
+/* nachts: Sternenhimmel, Mondlicht auf der Wand, warmes Licht in Fenstern und Laternen */
+@media (prefers-color-scheme: dark) {
+  .entrance {
+    --sky-a: #050a1f;
+    --sky-b: #1a2450;
+  }
+  .ent-sky::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 40% 0;
+    background:
+      radial-gradient(circle, #fff 0 1.2px, transparent 1.6px) 0 0 / 53px 47px,
+      radial-gradient(circle, rgb(255 255 255 / 0.7) 0 1px, transparent 1.4px) 21px 17px / 71px 61px;
+  }
+  .ent-front {
+    --e-wall: #39406a;
+    --e-stone: rgb(255 255 255 / 0.07);
+    --e-pillar: #343b62;
+    --e-roof: #2a1a2a;
+    --e-roof-line: #1a0f1a;
+    --e-chimney: #4a2c34;
+    --e-street: #30364f;
+    --e-cobble: #3b4260;
+    --e-sill: #4b5280;
+    --e-green: #1f4a3a;
+    --e-window: #ffd77a;
+    --e-door-glass: #ffcf6a;
+    --e-reflect: rgb(255 255 255 / 0.14);
+    --e-lamp: #ffe28a;
+    --e-in-window: #1a2550;
+    --e-ivy-a: #24563a;
+    --e-ivy-b: #1b4029;
+    --e-pot: #5a6080;
+    --e-pot-rim: #6b7194;
+  }
+  .ent-front.e-herbst {
+    --e-ivy-a: #8a4a22;
+    --e-ivy-b: #6a2e1e;
+  }
+  .e-lamp-glow {
+    opacity: 1;
+  }
+  .e-nb-a {
+    --nb-wall: #2e3e5c;
+    --nb-roof: #1f2633;
+    --nb-shutter: #24445e;
+    --nb-door: #24445e;
+  }
+  .e-nb-b {
+    --nb-wall: #4a3a56;
+    --nb-roof: #2a1c22;
+    --nb-shutter: #2d4a33;
+    --nb-door: #5e2a2a;
+  }
+  .e-nb-frame {
+    stroke: #3a3f55;
+  }
+  .e-nb-dark {
+    fill: #1a2140;
+  }
+  .e-window-glass,
+  .e-door-glass {
+    filter: drop-shadow(0 0 14px rgb(255 196 92 / 0.55));
+  }
+  .e-sign-board {
+    filter: brightness(0.82);
+  }
+  .e-light {
+    filter: drop-shadow(0 0 3px currentColor) drop-shadow(0 0 4px #ffd23c);
+  }
+  .e-awning-b {
+    fill: #d9cdb8;
+  }
+}

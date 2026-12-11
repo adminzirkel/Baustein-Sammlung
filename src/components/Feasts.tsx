@@ -4,6 +4,7 @@ import { useState } from 'preact/hooks';
 import { FEASTS, feastsAsked, markFeastsAsked, setFeastPrefs, useFeastPrefs, useFeasts, type FeastId } from '../lib/feasts';
 import { Noppi } from './Noppi';
 import { AdventRestore } from './Advent';
+import { RamadanRestore } from './Ramadan';
 import { Sheet, Toggle } from './ui';
 import { t } from '../i18n';
 
@@ -128,6 +129,7 @@ export function FeastSettings() {
         </button>
       )}
       {prefs.on && <AdventRestore />}
+      {prefs.on && <RamadanRestore />}
       {prefs.on && prefs.chosen.includes('geburtstag') && <BirthdaySettings />}
       <FeastPicker open={open} onClose={() => setOpen(false)} />
     </>

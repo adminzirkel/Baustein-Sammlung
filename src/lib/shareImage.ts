@@ -469,6 +469,130 @@ function drawGarland(ctx: CanvasRenderingContext2D, y: number, night: boolean) {
   ctx.restore();
 }
 
+/** Karneval: Bogen aus Luftschlangen unter der Markise, dazwischen hängende Locken */
+function drawStreamers(ctx: CanvasRenderingContext2D, y: number) {
+  const n = 9;
+  const span = W / n;
+  const colors = ['#e3263b', '#e0a800', '#1a62c2', '#23883f', '#c84bd6'];
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = '#ee7d14';
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    ctx.moveTo(i * span, y);
+    ctx.quadraticCurveTo(i * span + span / 2, y + 26, (i + 1) * span, y);
+  }
+  ctx.stroke();
+  for (let i = 0; i <= n; i++) {
+    const x = i * span;
+    const loops = 3 + (i % 3);
+    ctx.strokeStyle = colors[i % colors.length];
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    let yy = y;
+    for (let k = 0; k < loops; k++) {
+      const dir = k % 2 ? -1 : 1;
+      ctx.bezierCurveTo(x + dir * 16, yy + 3, x + dir * 16, yy + 17, x, yy + 19);
+      yy += 19;
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** Ramadan: Kette mit Laternen, Mondsicheln und Sternen; nachts leuchten die Laternen */
+function drawLanterns(ctx: CanvasRenderingContext2D, y: number, night: boolean) {
+  const n = 7;
+  const span = W / n;
+  const sag = 30;
+  const glass = ['#ffc94a', '#ff8a5c'];
+  ctx.save();
+  ctx.strokeStyle = '#8a6a2a';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    ctx.moveTo(i * span, y);
+    ctx.quadraticCurveTo(i * span + span / 2, y + sag, (i + 1) * span, y);
+  }
+  ctx.stroke();
+  for (let i = 0; i < n; i++) {
+    for (const tt of [0.25, 0.75]) {
+      const x = i * span + tt * span;
+      const top = y + 2 * tt * (1 - tt) * sag;
+      ctx.strokeStyle = '#8a6a2a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(x, top);
+      ctx.lineTo(x, top + 10);
+      ctx.stroke();
+      if (tt === 0.25) {
+        // Laterne: Dach, Glas mit Rahmen, Spitze
+        ctx.fillStyle = '#e0a800';
+        ctx.beginPath();
+        ctx.moveTo(x - 15, top + 24);
+        ctx.lineTo(x, top + 10);
+        ctx.lineTo(x + 15, top + 24);
+        ctx.fill();
+        ctx.save();
+        if (night) {
+          ctx.shadowColor = '#ffc94a';
+          ctx.shadowBlur = 28;
+        }
+        ctx.fillStyle = glass[i % 2];
+        roundRect(ctx, x - 14, top + 24, 28, 38, 6);
+        ctx.fill();
+        ctx.restore();
+        ctx.strokeStyle = '#b8860b';
+        ctx.lineWidth = 3;
+        roundRect(ctx, x - 14, top + 24, 28, 38, 6);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x, top + 26);
+        ctx.lineTo(x, top + 60);
+        ctx.moveTo(x - 13, top + 43);
+        ctx.lineTo(x + 13, top + 43);
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#e0a800';
+        ctx.beginPath();
+        ctx.moveTo(x - 11, top + 62);
+        ctx.lineTo(x + 11, top + 62);
+        ctx.lineTo(x, top + 74);
+        ctx.fill();
+      } else {
+        // abwechselnd Mondsichel und Stern
+        ctx.save();
+        if (night) {
+          ctx.shadowColor = '#ffd35a';
+          ctx.shadowBlur = 16;
+        }
+        ctx.fillStyle = '#f5c000';
+        ctx.beginPath();
+        if (i % 2 === 0) {
+          // Mondsichel: Kreis, aus dem ein versetzter Kreis ausgespart ist
+          ctx.arc(x, top + 26, 15, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.beginPath();
+          ctx.rect(x - 20, top + 6, 40, 40);
+          ctx.arc(x + 7, top + 21, 12.5, 0, Math.PI * 2);
+          ctx.fill('evenodd');
+        } else {
+          for (let k = 0; k < 10; k++) {
+            const r = k % 2 ? 6.5 : 15;
+            const a = -Math.PI / 2 + (k * Math.PI) / 5;
+            ctx.lineTo(x + Math.cos(a) * r, top + 26 + Math.sin(a) * r);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+  }
+  ctx.restore();
+}
+
 function drawBox(
   ctx: CanvasRenderingContext2D,
   pal: Palette,
@@ -669,6 +793,8 @@ export async function renderShelfImage(opts: {
   const pal = typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches ? NIGHT : DAY;
   const fest = currentFeasts();
   const advent = fest.feasts.includes('advent');
+  const carnival = fest.feasts.includes('karneval');
+  const ramadan = fest.feasts.includes('ramadan');
   const snowy = advent || fest.season === 'winter';
   const all = opts.sets;
   const shown = all.length > MAX_SHARE_SETS ? all.slice(0, MAX_SHARE_SETS - 1) : all;
@@ -722,6 +848,8 @@ export async function renderShelfImage(opts: {
   ctx.fillStyle = shade;
   ctx.fillRect(0, 0, W, AW);
   if (advent) drawGarland(ctx, AW + 6, pal.night);
+  else if (carnival) drawStreamers(ctx, AW + 4);
+  else if (ramadan) drawLanterns(ctx, AW + 6, pal.night);
 
   // Ladenschild an zwei Schnüren
   const sign = { x: PAD, y: 150, w: W - 2 * PAD, h: 236 };

@@ -43,6 +43,7 @@ export type Glyph =
   | 'lights'
   | 'cake'
   | 'sign'
+  | 'confetti'
   | 'night';
 
 /** Alles, woraus die Sticker berechnet werden */
@@ -134,6 +135,26 @@ export const STICKERS: StickerDef[] = [
   { id: 'geheim-nacht', group: 'geheim', glyph: 'night', tier: 2, target: 1, value: ev('nacht'), secret: true },
   { id: 'geheim-raketen', group: 'geheim', glyph: 'firework', tier: 2, target: 10, value: ev('raketen'), secret: true },
   { id: 'geheim-kerzen', group: 'geheim', glyph: 'cake', tier: 2, target: 1, value: ev('kerzen'), secret: true },
+  {
+    id: 'geheim-konfetti',
+    group: 'geheim',
+    glyph: 'confetti',
+    tier: 2,
+    target: 11,
+    value: ev('konfetti'),
+    secret: true,
+    feast: 'karneval',
+  },
+  {
+    id: 'geheim-ramadan',
+    group: 'geheim',
+    glyph: 'lantern',
+    tier: 3,
+    target: 30,
+    value: ev('ramadan-geschafft'),
+    secret: true,
+    feast: 'ramadan',
+  },
 ];
 
 export const stickerById = new Map(STICKERS.map((s) => [s.id, s]));
@@ -258,6 +279,10 @@ export function stickerTitle(id: string): string {
       return t('Feuerwerker');
     case 'geheim-kerzen':
       return t('Pustefix');
+    case 'geheim-konfetti':
+      return t('Konfettiregen');
+    case 'geheim-ramadan':
+      return t('Alle 30 Laternen');
     default:
       return id;
   }
@@ -339,6 +364,10 @@ export function stickerHow(d: StickerDef): string {
       return t('10 Raketen an Silvester gestartet');
     case 'geheim-kerzen':
       return t('Die Kerzen auf der Geburtstagstorte ausgepustet');
+    case 'geheim-konfetti':
+      return t('Im Karneval 11-mal Konfetti geworfen');
+    case 'geheim-ramadan':
+      return t('Alle 30 Aufgaben im Ramadan-Kalender geschafft');
     default:
       return '';
   }

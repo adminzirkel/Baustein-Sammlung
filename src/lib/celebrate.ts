@@ -24,8 +24,9 @@ export function celebrate(from?: Element | null) {
   document.body.appendChild(layer);
   const n = innerWidth < 500 ? 30 : 40;
   const gravity = 1500;
-  // im Advent fliegen zwischen den Steinen goldene und silberne Sterne (nicht im schlichten Design „Klar“)
-  const stars = readLook() !== 'klar' && currentFeasts().feasts.includes('advent');
+  // im Advent und im Ramadan fliegen zwischen den Steinen goldene und silberne Sterne (nicht im schlichten Design „Klar“)
+  const fs = currentFeasts().feasts;
+  const stars = readLook() !== 'klar' && (fs.includes('advent') || fs.includes('ramadan'));
   for (let i = 0; i < n; i++) {
     const b = document.createElement('i');
     const star = stars && i % 2 === 0;

@@ -6,7 +6,9 @@ import { AdventCard } from '../components/Advent';
 import { countEvent } from '../lib/stickers';
 import { StickerTip } from '../components/Stickers';
 import { ReviewCard } from '../components/Review';
-import { SilvesterCard, launchRocket } from '../components/Fireworks';
+import { SilvesterCard, blastConfetti, launchRocket } from '../components/Fireworks';
+import { CarnivalCard } from '../components/Carnival';
+import { RamadanCard } from '../components/Ramadan';
 import { BirthdayCard } from '../components/Birthdays';
 import { BackupReminder } from './BackupSection';
 import { Noppi } from '../components/Noppi';
@@ -203,9 +205,10 @@ export function SetList() {
           class="awning"
           aria-hidden="true"
           onClick={(e) => {
-            // an Silvester startet ein Tipp auf die Markise eine Rakete (sonst passiert nichts)
-            if ((document.documentElement.dataset.feast ?? '').split(' ').includes('silvester'))
-              launchRocket({ x: e.clientX, y: e.clientY }, true);
+            // an Silvester startet ein Tipp auf die Markise eine Rakete, im Karneval regnet es Konfetti (sonst passiert nichts)
+            const feasts = (document.documentElement.dataset.feast ?? '').split(' ');
+            if (feasts.includes('silvester')) launchRocket({ x: e.clientX, y: e.clientY }, true);
+            else if (feasts.includes('karneval')) blastConfetti({ x: e.clientX, y: e.clientY }, true, 90, 150, 0.4);
           }}
         />
         <span class="garland" aria-hidden="true" />
@@ -283,8 +286,10 @@ export function SetList() {
       {sets.length > 0 && <BackupReminder />}
       <FeastAsk />
       <AdventCard />
+      <RamadanCard />
       <BirthdayCard />
       <SilvesterCard />
+      <CarnivalCard />
       {sets.length > 0 && <ReviewCard />}
       {sets.length > 0 && <StickerTip />}
 

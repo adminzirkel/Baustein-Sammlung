@@ -47,6 +47,7 @@ const PATHS: Record<Glyph, string> = {
   cake: 'M4 21h16 M5 21v-7h14v7 M5 17c2 1.5 4 1.5 7 0s5-1.5 7 0 M9 14v-3 M15 14v-3 M9 8.5c-.8-.8 0-2 0-2s.8 1.2 0 2z M15 8.5c-.8-.8 0-2 0-2s.8 1.2 0 2z',
   sign: 'M4 10h16v9H4z M8 10l4-6 4 6 M8 14.5h8',
   night: 'M15 4a7 7 0 1 0 5 11 6 6 0 0 1-5-11z M6 4v3 M4.5 5.5h3 M7 15v2 M6 16h2',
+  confetti: 'M4 20l4-12 8 8z M7.5 11l5.5 5.5 M10 4.5l1.5 1 M15 3.5v2 M18 7.5l2-1 M14.5 9.5l2-2 M19 12.5h2 M17.5 16.5l1.5 1.5',
 };
 
 export function StickerGlyph({ glyph, size = 30 }: { glyph: Glyph | 'secret'; size?: number }) {

@@ -162,10 +162,39 @@ function isChanukka(d: Date): boolean {
   return false;
 }
 
-/** islamischer Monat (1–12) und Tag nach dem Umm-al-Qura-Kalender; kann je nach Mondsichtung einen Tag abweichen */
-function islamic(d: Date): { month: number; day: number } | null {
-  const x = otherCalendar('islamic-umalqura', d);
-  return x ? { month: Number(x.month), day: x.day } : null;
+let islamicFormat: Intl.DateTimeFormat | null | undefined;
+/** islamisches Jahr, Monat (1–12) und Tag nach dem Umm-al-Qura-Kalender; kann je nach Mondsichtung einen Tag abweichen */
+function islamic(d: Date): { year: number; month: number; day: number } | null {
+  try {
+    if (islamicFormat === undefined)
+      islamicFormat = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { year: 'numeric', month: 'numeric', day: 'numeric' });
+    if (!islamicFormat) return null;
+    const parts = islamicFormat.formatToParts(d);
+    const num = (type: string) => parseInt(parts.find((p) => p.type === type)?.value ?? '', 10);
+    const x = { year: num('year'), month: num('month'), day: num('day') };
+    return x.year && x.month && x.day ? x : null;
+  } catch {
+    islamicFormat = null;
+    return null;
+  }
+}
+
+/** Tag im Ramadan-Kalender: 1 bis 30 im Fastenmonat; an den drei Tagen des Zuckerfests sind alle 30 Türchen offen
+ *  (auch wenn der Monat nur 29 Tage hatte). `year` ist das islamische Jahr, damit jeder Ramadan seinen eigenen Kalender hat. */
+export function ramadanDay(d: Date): { year: number; day: number; fest: boolean } | null {
+  const i = islamic(d);
+  if (!i) return null;
+  if (i.month === 9) return { year: i.year, day: Math.min(i.day, 30), fest: false };
+  if (i.month === 10 && i.day <= 3) return { year: i.year, day: 30, fest: true };
+  return null;
+}
+
+/** Welcher Karnevalstag: 0 (Weiberfastnacht) bis 5 (Faschingsdienstag), -1 am 11.11., sonst null */
+export function carnivalDay(d: Date): number | null {
+  if (d.getMonth() === 10 && d.getDate() === 11) return -1;
+  const c = carnival(d.getFullYear());
+  if (!within(d, c.from, c.to)) return null;
+  return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).getTime() - c.from.getTime()) / 86_400_000);
 }
 
 export function seasonOf(d: Date): Season {
@@ -226,11 +255,12 @@ export function feastState(d: Date = now(), prefs: FeastPrefs = readFeastPrefs()
   return { feasts, season: chosen.has('jahreszeiten') ? seasonOf(d) : null };
 }
 
-/** Noppis Verkleidung zum Fest: Partyhut am Geburtstag, Zylinder an Silvester, Zipfelmütze im Advent */
-export type Accessory = 'muetze' | 'zylinder' | 'partyhut' | null;
+/** Noppis Verkleidung zum Fest: Partyhut am Geburtstag, Zylinder an Silvester, Narrenkappe im Karneval, Zipfelmütze im Advent */
+export type Accessory = 'muetze' | 'zylinder' | 'partyhut' | 'narrenkappe' | null;
 export function accessoryFor(s: FeastState): Accessory {
   if (s.feasts.includes('geburtstag')) return 'partyhut';
   if (s.feasts.includes('silvester')) return 'zylinder';
+  if (s.feasts.includes('karneval')) return 'narrenkappe';
   if (s.feasts.includes('advent')) return 'muetze';
   return null;
 }

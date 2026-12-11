@@ -2,6 +2,7 @@
 // Raketen startet man über die Karte auf der Startseite oder mit einem Tipp auf die Markise.
 // Beim ersten Öffnen am Tag steigen von selbst ein paar Raketen auf (nicht im Design „Klar“).
 // Ohne Bewegung erscheint statt der fliegenden Rakete nur kurz ein stehendes Feuerwerk.
+// Dieselbe Leinwand wirft im Karneval Konfetti aus kleinen Platten (blastConfetti).
 import { useEffect } from 'preact/hooks';
 import { afterEntrance } from '../lib/entrance';
 import { now, useFeasts } from '../lib/feasts';
@@ -35,6 +36,9 @@ interface Spark {
   vr: number;
   /** Funkenspur der Rakete: klein, ohne Noppe, ohne Schwerkraft */
   trail?: boolean;
+  /** Konfetti: flache 1x2-Platte, die beim Fallen taumelt und hin und her pendelt */
+  plate?: boolean;
+  wob?: number;
 }
 
 let canvas: HTMLCanvasElement | null = null;
@@ -142,6 +146,33 @@ function drawBrick(ctx: CanvasRenderingContext2D, s: Spark, alpha: number, glow:
   ctx.restore();
 }
 
+/** Konfetti-Platte: dreht sich um die Längsachse (wird dabei schmaler), mit zwei Noppen */
+function drawPlate(ctx: CanvasRenderingContext2D, s: Spark, alpha: number, glow: boolean) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(s.x, s.y);
+  ctx.rotate(s.rot);
+  ctx.scale(1, Math.max(0.18, Math.abs(Math.cos(s.rot * 1.7 + (s.wob ?? 0)))));
+  if (glow) {
+    ctx.shadowColor = s.color;
+    ctx.shadowBlur = 6;
+  }
+  const w = s.size * 1.9;
+  const h = s.size * 0.85;
+  ctx.fillStyle = s.color;
+  ctx.fillRect(-w / 2, -h / 2, w, h);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = 'rgb(255 255 255 / 0.4)';
+  ctx.fillRect(-w / 2 + w * 0.14, -h / 2 - h * 0.32, w * 0.24, h * 0.32);
+  ctx.fillRect(w / 2 - w * 0.38, -h / 2 - h * 0.32, w * 0.24, h * 0.32);
+  if (!glow) {
+    ctx.strokeStyle = 'rgb(0 0 0 / 0.25)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-w / 2, -h / 2, w, h);
+  }
+  ctx.restore();
+}
+
 function frame(ts: number) {
   if (!canvas) return;
   const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0.016;
@@ -205,7 +236,11 @@ function frame(ts: number) {
     s.y += s.vy * dt;
     s.rot += s.vr * dt;
     const a = Math.min(1, (s.life / s.max) * 1.6);
-    drawBrick(ctx, s, a, glow);
+    if (s.plate) {
+      // Pendeln beim Herabsegeln
+      if (s.vx || s.vy) s.x += Math.sin(s.life * 4 + (s.wob ?? 0)) * 22 * dt;
+      drawPlate(ctx, s, a, glow);
+    } else drawBrick(ctx, s, a, glow);
   }
 
   if (!rockets.length && !sparks.length) stop();
@@ -232,6 +267,35 @@ export function launchRocket(from?: { x: number; y: number }, byUser = false) {
   const color = pick(COLORS);
   if (!motionOn()) burst(tx, ty, color, true);
   else rockets.push({ sx, sy, tx, ty, t: 0, dur: rnd(0.8, 1.05), color });
+  start();
+}
+
+/** Konfetti aus kleinen Platten werfen. `angle` ist die Wurfrichtung in Grad (−90 nach oben, 90 nach unten),
+ *  `spread` die Streuung; `byUser` zählt für den geheimen Sticker. Ohne Bewegung liegt es kurz still da. */
+export function blastConfetti(from: { x: number; y: number }, byUser = false, angle = -90, spread = 70, speed = 1) {
+  if (byUser) countEvent('konfetti');
+  const plain = readLook() === 'klar';
+  const n = plain ? 26 : 48;
+  const still = !motionOn();
+  for (let i = 0; i < n; i++) {
+    const a = ((angle + rnd(-spread / 2, spread / 2)) * Math.PI) / 180;
+    const v = rnd(260, 620) * speed;
+    const r = still ? rnd(20, 90) : 0;
+    sparks.push({
+      x: from.x + Math.cos(a) * r,
+      y: from.y + Math.sin(a) * r,
+      vx: still ? 0 : Math.cos(a) * v,
+      vy: still ? 0 : Math.sin(a) * v,
+      life: still ? 1.4 : rnd(2.4, 3.4),
+      max: still ? 1.4 : 3.4,
+      color: COLORS[i % COLORS.length],
+      size: rnd(5, 7),
+      rot: rnd(0, Math.PI * 2),
+      vr: still ? 0 : rnd(-7, 7),
+      plate: true,
+      wob: rnd(0, Math.PI * 2),
+    });
+  }
   start();
 }
 

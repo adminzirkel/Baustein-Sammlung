@@ -1,7 +1,18 @@
-// Test des Festkalenders: Ostern, Karneval, Advent, Chanukka, Ramadan, Jahreszeiten.
+// Test des Festkalenders: Ostern, Karneval, Advent, Chanukka, Ramadan, Jahreszeiten; Advents- und Ramadan-Kalender.
 // Ausführen: npm run test:feasts
 declare const process: { exit(code: number): never };
-import { carnival, easterSunday, feastOn, feastState, seasonOf, type FeastId } from '../src/lib/feasts';
+import {
+  accessoryFor,
+  carnival,
+  carnivalDay,
+  easterSunday,
+  feastOn,
+  feastState,
+  ramadanDay,
+  seasonOf,
+  type FeastId,
+} from '../src/lib/feasts';
+import { RAMADAN_DOORS, RAMADAN_ORDER, ramadanStatus, readRamadan, writeRamadan } from '../src/lib/ramadan';
 import { DOOR_ORDER, DOORS, adventStatus, adventToday, doorLocked, openDoor, setDone } from '../src/lib/advent';
 
 let failures = 0;
@@ -106,6 +117,55 @@ check(st.done.filter((x) => x === 3).length === 1 && st.opened.includes(3), 'Dop
 check(adventStatus(st, day('2026-12-25')).kind === 'weihnachten', 'Am 25. Dezember: Frohe Weihnachten');
 const w = adventStatus(setDone(st, 24, true), day('2026-12-24'));
 check(w.kind === 'weihnachten' && w.done === 2, 'Heiligabend geschafft: Frohe Weihnachten mit Zahl');
+
+console.log('Karnevalstage und Narrenkappe');
+check(carnivalDay(day('2027-02-04')) === 0 && carnivalDay(day('2027-02-08')) === 4, 'Weiberfastnacht ist Tag 0, Rosenmontag Tag 4');
+check(carnivalDay(day('2027-02-09')) === 5 && carnivalDay(day('2027-02-10')) === null, 'Faschingsdienstag Tag 5, Aschermittwoch keiner');
+check(carnivalDay(day('2026-11-11T11:15')) === -1, '11.11. ist der Auftakt');
+check(accessoryFor(feastState(day('2027-02-08'), { on: true, chosen: std })) === 'narrenkappe', 'Noppi trägt im Karneval die Narrenkappe');
+check(accessoryFor(feastState(day('2027-02-20'), { on: true, chosen: [...std, 'ramadan'] })) === null, 'im Ramadan keine Verkleidung');
+
+console.log('Ramadan-Kalender');
+check(
+  [...RAMADAN_ORDER].sort((a, b) => a - b).join() === Array.from({ length: RAMADAN_DOORS }, (_, i) => i + 1).join(),
+  'Raster enthält jedes Türchen 1–30 genau einmal',
+);
+const r1 = ramadanDay(day('2027-02-08'));
+check(r1?.year === 1448 && r1.day === 1 && !r1.fest, '8. Februar 2027: Ramadan 1448, Türchen 1');
+check(ramadanDay(day('2027-02-07')) === null, 'am Vortag noch kein Kalender');
+const r29 = ramadanDay(day('2027-03-08'));
+check(r29?.day === 29 && !r29.fest, '8. März 2027: Türchen 29 (der Monat hat 29 Tage)');
+const rf = ramadanDay(day('2027-03-09'));
+check(rf?.day === 30 && rf.fest, 'Zuckerfest: alle 30 Türchen offen, auch Türchen 30');
+check(
+  ramadanDay(day('2027-03-11'))?.fest === true && ramadanDay(day('2027-03-12')) === null,
+  'drei Tage Zuckerfest, dann ist der Kalender weg',
+);
+check(
+  ramadanDay(day('2030-12-26'))?.year === 1452 && ramadanDay(day('2030-01-05'))?.year === 1451,
+  '2030 zwei Ramadane mit eigenem Kalender',
+);
+let rs = { opened: [] as number[], done: [] as number[] };
+check(ramadanStatus(rs, 5, false).kind === 'wartet', 'Karte: Türchen wartet');
+rs = setDone(rs, 5, true);
+const rg = ramadanStatus(rs, 5, false);
+check(rg.kind === 'geschafft' && rg.next === 6, 'Karte: geschafft, morgen Türchen 6');
+check(ramadanStatus(setDone(rs, 30, true), 30, false).kind === 'fertig', 'Türchen 30 geschafft: fertig');
+const rfest = ramadanStatus(rs, 30, true);
+check(rfest.kind === 'fest' && rfest.done === 1, 'Zuckerfest mit Zahl der geschafften Aufgaben');
+const mem: Record<string, string> = {};
+(globalThis as unknown as { localStorage: Storage }).localStorage = {
+  getItem: (k: string) => mem[k] ?? null,
+  setItem: (k: string, v: string) => void (mem[k] = v),
+  removeItem: (k: string) => void delete mem[k],
+} as Storage;
+writeRamadan(1448, { opened: [1, 2], done: [2] });
+check(readRamadan(1448).done.join() === '2' && readRamadan(1449).opened.length === 0, 'jedes Jahr ein eigener Kalender');
+mem['bs-ramadan-1450'] = JSON.stringify({ opened: [1, 99, 'x', 3.5], done: [0, 2] });
+const bad = readRamadan(1450);
+check(bad.opened.join() === '1' && bad.done.join() === '2', 'ungültige Türchen werden verworfen');
+mem['bs-ramadan-1451'] = '{kaputt';
+check(readRamadan(1451).opened.length === 0, 'kaputter Eintrag: neu anfangen');
 
 if (failures) {
   console.log(`\n${failures} Fehler.`);
