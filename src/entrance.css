@@ -353,6 +353,13 @@ Ablauf: 0,55 s Schild dreht sich · 1,5 s Tür schwingt auf · 2,4 s hineingehen
 .e-ramadan-only,
 .e-ostern-only,
 .e-zuckerfest-only,
+.e-opferfest-only,
+.e-nikolaus-only,
+.e-halloween-only,
+.e-martin-only,
+.e-chanukka-only,
+.e-sommer-only,
+.e-herbst-only,
 .e-bunting {
   display: none;
 }
@@ -362,8 +369,25 @@ Ablauf: 0,55 s Schild dreht sich · 1,5 s Tür schwingt auf · 2,4 s hineingehen
 .e-ramadan .e-ramadan-only,
 .e-ostern .e-ostern-only,
 .e-zuckerfest .e-zuckerfest-only,
+.e-opferfest .e-opferfest-only,
+.e-nikolaus .e-nikolaus-only,
+.e-halloween .e-halloween-only,
+.e-martin .e-martin-only,
+.e-chanukka .e-chanukka-only,
+.e-sommer .e-sommer-only,
+.e-herbst .e-herbst-only,
 .e-flags .e-bunting {
   display: inline;
+}
+/* Über der Tür hängt nur eine Kette: Karneval vor St. Martin, Adventsgirlande vor Chanukka */
+.e-karneval .e-martin-only,
+.e-advent .e-ch-string,
+.e-sommer .e-chalk-brick {
+  display: none;
+}
+/* Halloween: warmes Kürbislicht in den Schaufenstern */
+.ent-front.e-halloween {
+  --e-window: #ffe6c2;
 }
 /* Ostern: Markise in Pastell (Rosa, Himmelblau, Zitronengelb, Mintgrün) */
 .e-ostern .e-awning-a:nth-child(8n + 2) {
@@ -543,6 +567,9 @@ Ablauf: 0,55 s Schild dreht sich · 1,5 s Tür schwingt auf · 2,4 s hineingehen
   .ent-front.e-herbst {
     --e-ivy-a: #8a4a22;
     --e-ivy-b: #6a2e1e;
+  }
+  .ent-front.e-halloween {
+    --e-window: #ffb352;
   }
   .e-lamp-glow {
     opacity: 1;

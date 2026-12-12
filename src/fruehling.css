@@ -8,7 +8,7 @@
    ====================================================================== */
 
 /* --- Girlanden unter der Markise (Spielzeugladen und Bunt) --- */
-:root[data-season='fruehling']:not([data-feast~='ostern'], [data-feast~='karneval'], [data-feast~='ramadan'], [data-feast~='zuckerfest']):is([data-look='laden'], [data-look='bunt']) .garland,
+:root[data-season='fruehling']:not([data-feast~='ostern'], [data-feast~='karneval'], [data-feast~='ramadan'], [data-feast~='zuckerfest'], [data-feast~='opferfest']):is([data-look='laden'], [data-look='bunt']) .garland,
 :root[data-feast~='ostern']:is([data-look='laden'], [data-look='bunt']) .garland,
 :root[data-feast~='zuckerfest']:not([data-feast~='ostern'], [data-feast~='karneval'], [data-feast~='advent']):is([data-look='laden'], [data-look='bunt']) .garland {
   display: block;
@@ -44,7 +44,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   :root[data-motion='an'][data-feast~='ostern'] .garland,
-  :root[data-motion='an'][data-season='fruehling']:not([data-feast~='ostern'], [data-feast~='karneval'], [data-feast~='ramadan'], [data-feast~='zuckerfest']) .garland {
+  :root[data-motion='an'][data-season='fruehling']:not([data-feast~='ostern'], [data-feast~='karneval'], [data-feast~='ramadan'], [data-feast~='zuckerfest'], [data-feast~='opferfest']) .garland {
     transform-origin: 50% 0;
     animation: streamer-sway 4s ease-in-out infinite alternate;
   }
@@ -145,10 +145,10 @@
 }
 
 /* Ein Hase schaut hinter dem Schild hervor und hält sich an der Kante fest */
-.sign-bunny {
+.sign-peek {
   display: none;
 }
-:root[data-look='laden'][data-feast~='ostern'] .sign-bunny {
+:root[data-look='laden'][data-feast~='ostern'] .sign-peek {
   display: block;
   position: absolute;
   left: 52%;
@@ -157,14 +157,14 @@
   height: 40px;
   pointer-events: none;
 }
-.sign-bunny i {
+.sign-peek i {
   position: absolute;
   inset: 0;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='40'%3E%3Cg stroke='%238a6240' stroke-width='1.2'%3E%3Cellipse cx='17' cy='12' rx='5' ry='11.5' fill='%23c89a6c' transform='rotate(-12 17 12)'/%3E%3Cellipse cx='30' cy='12' rx='5' ry='11.5' fill='%23c89a6c' transform='rotate(14 30 12)'/%3E%3C/g%3E%3Cellipse cx='17' cy='13' rx='2.3' ry='8' fill='%23f6a5c0' transform='rotate(-12 17 13)'/%3E%3Cellipse cx='30' cy='13' rx='2.3' ry='8' fill='%23f6a5c0' transform='rotate(14 30 13)'/%3E%3Cellipse cx='23.5' cy='28' rx='12.5' ry='10' fill='%23c89a6c' stroke='%238a6240' stroke-width='1.2'/%3E%3Cellipse cx='23.5' cy='32' rx='6.5' ry='4.6' fill='%23f3dcc6'/%3E%3Ccircle cx='19' cy='26' r='1.9' fill='%232b1015'/%3E%3Ccircle cx='28' cy='26' r='1.9' fill='%232b1015'/%3E%3Ccircle cx='19.6' cy='25.4' r='.6' fill='%23fff'/%3E%3Ccircle cx='28.6' cy='25.4' r='.6' fill='%23fff'/%3E%3Cpath d='M21.6 29.4 h3.8 l-1.9 2.2 z' fill='%23e0708f'/%3E%3Cpath d='M23.5 31.6 v1.6 M23.5 33.2 q-1.8 1.4 -3.2 .2 M23.5 33.2 q1.8 1.4 3.2 .2' stroke='%238a6240' stroke-width='.9' fill='none' stroke-linecap='round'/%3E%3Cellipse cx='14' cy='37' rx='5.2' ry='3.2' fill='%23d8ad80' stroke='%238a6240' stroke-width='1.1'/%3E%3Cellipse cx='33' cy='37' rx='5.2' ry='3.2' fill='%23d8ad80' stroke='%238a6240' stroke-width='1.1'/%3E%3C/svg%3E") center bottom / 46px 40px no-repeat;
   transform-origin: 50% 100%;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-motion='an'] .sign-bunny i {
+  :root[data-motion='an'] .sign-peek i {
     animation: bunny-peek 6s ease-in-out 1.5s infinite;
   }
 }

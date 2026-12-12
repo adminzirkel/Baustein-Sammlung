@@ -1,15 +1,19 @@
 // Test des Festkalenders: Ostern, Karneval, Advent, Chanukka, Ramadan, Jahreszeiten; Advents- und Ramadan-Kalender,
-// Ostereier-Suche und Zuckerfest.
+// Ostereier-Suche, Zuckerfest, Halloween, Chanukka-Abende und Opferfest.
 // Ausführen: npm run test:feasts
 declare const process: { exit(code: number): never };
 import {
   accessoryFor,
+  candleState,
   carnival,
   carnivalDay,
+  chanukkaNight,
   easterSunday,
   eidDay,
   feastOn,
   feastState,
+  halloweenDay,
+  opferfestDay,
   ramadanDay,
   seasonOf,
   type FeastId,
@@ -191,6 +195,51 @@ check(eidDay(day('2027-03-08')) === null && eidDay(day('2027-03-09')) === 1, 'Zu
 check(eidDay(day('2027-03-11')) === 3 && eidDay(day('2027-03-12')) === null, 'drei Festtage');
 const z = feastState(day('2027-03-10'), { on: true, chosen: [...std, 'zuckerfest'] });
 check(z.feasts.join() === 'zuckerfest' && z.season === 'fruehling', 'Zuckerfest im Frühling');
+
+console.log('Paket 5: Sommer, Herbst, Halloween, Chanukka-Abende, Opferfest');
+check(
+  chanukkaNight(day('2026-12-03')) === null && chanukkaNight(day('2026-12-04')) === 1 && chanukkaNight(day('2026-12-05')) === 2,
+  'Chanukka 2026: am 4. Dezember brennt abends die erste Kerze',
+);
+check(
+  chanukkaNight(day('2026-12-11')) === 8 && chanukkaNight(day('2026-12-12')) === 8 && chanukkaNight(day('2026-12-13')) === null,
+  'achter Abend am 11. Dezember, am letzten Tag bleiben alle acht stehen',
+);
+check(
+  chanukkaNight(day('2027-12-24')) === 1 && chanukkaNight(day('2027-12-28')) === 5,
+  'Chanukka 2027: Heiligabend erste Kerze, 28. Dezember fünf',
+);
+const c0 = candleState(3, 0);
+check(!c0.shamash && c0.candles.length === 3 && c0.candles.every((c) => !c.on), 'dritter Abend, noch nichts angezündet');
+const c1 = candleState(3, 1);
+check(c1.shamash && c1.candles.every((c) => !c.on), 'zuerst die Helferkerze');
+const c2 = candleState(3, 2);
+check(c2.candles.map((c) => c.on).join() === 'false,false,true', 'dann die neueste Kerze (links), weiter nach rechts');
+const c4 = candleState(3, 4);
+check(
+  c4.candles.every((c) => c.on),
+  'nach Helferkerze und drei Kerzen brennt alles',
+);
+check(candleState(8, 9).candles.length === 8 && candleState(8, 9).candles.every((c) => c.on), 'achter Abend: alle acht Kerzen');
+check(
+  halloweenDay(day('2027-10-23')) === null && halloweenDay(day('2027-10-24')) === 0 && halloweenDay(day('2027-10-31')) === 7,
+  'Halloween-Woche 24. bis 31. Oktober (Tag 0 bis 7)',
+);
+check(halloweenDay(day('2027-11-01')) === null, 'am 1. November ist Halloween vorbei');
+check(opferfestDay(day('2027-05-15')) === null && opferfestDay(day('2027-05-16')) === 1, 'Opferfest 2027 beginnt am 16. Mai');
+check(opferfestDay(day('2027-05-19')) === 4 && opferfestDay(day('2027-05-20')) === null, 'vier Festtage');
+const o = feastState(day('2027-05-17'), { on: true, chosen: [...std, 'opferfest'] });
+check(o.feasts.join() === 'opferfest' && o.season === 'fruehling', 'Opferfest im Frühling, nur wenn gewählt');
+check(feastState(day('2027-05-17'), { on: true, chosen: std }).feasts.length === 0, 'ohne Wahl kein Opferfest');
+check(accessoryFor(feastState(day('2027-07-15'), { on: true, chosen: std })) === 'sonnenbrille', 'Noppi trägt im Sommer die Sonnenbrille');
+check(accessoryFor(feastState(day('2027-07-15'), { on: true, chosen: ['advent'] })) === null, 'ohne Jahreszeiten keine Sonnenbrille');
+check(accessoryFor(feastState(day('2027-10-28'), { on: true, chosen: std })) === 'hexenhut', 'Noppi trägt an Halloween den Hexenhut');
+check(accessoryFor(feastState(day('2027-09-20'), { on: true, chosen: std })) === null, 'im Herbst sonst nichts auf dem Kopf');
+check(accessoryFor(feastState(day('2027-12-06'), { on: true, chosen: std })) === 'muetze', 'am Nikolaustag die Mütze');
+check(
+  seasonOf(day('2027-06-01')) === 'sommer' && seasonOf(day('2027-08-31')) === 'sommer' && seasonOf(day('2027-09-01')) === 'herbst',
+  'Sommer Juni bis August',
+);
 
 if (failures) {
   console.log(`\n${failures} Fehler.`);

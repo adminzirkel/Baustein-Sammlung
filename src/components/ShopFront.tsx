@@ -4,6 +4,7 @@
 // damit auf breiten Bildschirmen keine Lücken entstehen. Jahreszeit und Feste schalten Schmuck über Klassen ein.
 import type { ComponentChildren } from 'preact';
 import { t } from '../i18n';
+import { BootArt } from './SignToy';
 
 type Motif = 'castle' | 'train' | 'rocket' | 'house' | 'car' | 'tree';
 
@@ -190,6 +191,24 @@ function ShopWindow({ x, flip }: { x: number; flip?: boolean }) {
 }
 
 /** Blätter am Efeu, links und gespiegelt rechts */
+const LEAF_PILE: [number, number, number, string][] = [
+  [104, 637, -20, '#e8a23a'],
+  [116, 628, 30, '#d9622b'],
+  [128, 621, -40, '#b8402a'],
+  [141, 626, 10, '#f0b43c'],
+  [153, 633, -30, '#d9622b'],
+  [122, 640, 50, '#b8402a'],
+  [138, 639, -10, '#e8a23a'],
+  [110, 645, 20, '#d9622b'],
+  [152, 643, 40, '#f0b43c'],
+];
+const LEAF_STREET: [number, number, number, string][] = [
+  [196, 650, 20, '#d9622b'],
+  [252, 662, -30, '#e8a23a'],
+  [60, 676, 40, '#b8402a'],
+  [334, 694, -10, '#e8a23a'],
+  [150, 702, 60, '#d9622b'],
+];
 const IVY_LEFT: [number, number, number][] = [
   [8, 8, -20],
   [22, 12, 15],
@@ -274,10 +293,10 @@ function Bunting() {
   );
 }
 
-/** Ramadan: Kette mit Laternen und Mondsicheln über der Tür */
+/** Ramadan und Opferfest: Kette mit Laternen und Mondsicheln über der Tür */
 function RamadanString() {
   return (
-    <g class="e-ramadan-only">
+    <g class="e-ramadan-only e-opferfest-only">
       <path d="M128 204 Q210 232 292 204" fill="none" stroke="#8a6a2a" stroke-width="1.6" />
       {[0.15, 0.38, 0.62, 0.85].map((tt, i) => {
         const fx = 128 + tt * 164;
@@ -341,6 +360,181 @@ function EidString() {
   );
 }
 
+/** Punkt auf der Kette über der Tür (0 = links, 1 = rechts) */
+function onString(tt: number, sag = 28) {
+  return { x: 128 + tt * 164, y: 204 + 2 * tt * (1 - tt) * sag };
+}
+
+/** Freundlicher Kürbis, der auf y steht */
+function Pumpkin({ cx, y, r }: { cx: number; y: number; r: number }) {
+  const cy = y - r * 0.85;
+  return (
+    <g>
+      <path
+        d={`M${cx} ${cy - r * 0.75} q${r * 0.1} ${-r * 0.4} ${r * 0.35} ${-r * 0.5}`}
+        stroke="#4f7a2a"
+        stroke-width={r * 0.22}
+        stroke-linecap="round"
+        fill="none"
+      />
+      <ellipse cx={cx - r * 0.42} cy={cy} rx={r * 0.62} ry={r * 0.85} fill="#e8741c" />
+      <ellipse cx={cx + r * 0.42} cy={cy} rx={r * 0.62} ry={r * 0.85} fill="#e8741c" />
+      <ellipse cx={cx} cy={cy} rx={r * 0.6} ry={r * 0.88} fill="#f28c28" stroke="#c45f12" stroke-width=".8" />
+      <circle cx={cx - r * 0.3} cy={cy - r * 0.12} r={r * 0.11} fill="#5a2a0a" />
+      <circle cx={cx + r * 0.3} cy={cy - r * 0.12} r={r * 0.11} fill="#5a2a0a" />
+      <path
+        d={`M${cx - r * 0.32} ${cy + r * 0.22} q${r * 0.32} ${r * 0.3} ${r * 0.64} 0`}
+        stroke="#5a2a0a"
+        stroke-width={Math.max(1, r * 0.1)}
+        fill="none"
+        stroke-linecap="round"
+      />
+    </g>
+  );
+}
+
+/** Kleine Fledermaus mit Kulleraugen */
+function Bat({ cx, cy, s = 1 }: { cx: number; cy: number; s?: number }) {
+  return (
+    <g transform={`translate(${cx} ${cy}) scale(${s})`}>
+      <path
+        d="M0 -3 C-4 -8 -12 -9 -17 -4 C-14 -3 -13 0 -13 2 C-10 0 -8 1 -6 3 C-4 1 -2 2 0 4 C2 2 4 1 6 3 C8 1 10 0 13 2 C13 0 14 -3 17 -4 C12 -9 4 -8 0 -3 Z"
+        fill="#4a3566"
+      />
+      <circle cx="0" cy="-1" r="4.6" fill="#4a3566" />
+      <path d="M-3.4 -4.4 L-2.4 -7.6 L-1 -4.8 M3.4 -4.4 L2.4 -7.6 L1 -4.8" fill="#4a3566" />
+      <circle cx="-1.6" cy="-1.6" r="1.3" fill="#fff" />
+      <circle cx="1.6" cy="-1.6" r="1.3" fill="#fff" />
+      <circle cx="-1.5" cy="-1.4" r=".6" fill="#222" />
+      <circle cx="1.7" cy="-1.4" r=".6" fill="#222" />
+    </g>
+  );
+}
+
+/** Kleines Gespenst (Mitte oben bei cx, cy) */
+function GhostArt({ cx, cy, s = 1 }: { cx: number; cy: number; s?: number }) {
+  return (
+    <g transform={`translate(${cx} ${cy}) scale(${s})`}>
+      <path
+        d="M-8 18 V8 A8 8 0 0 1 8 8 V18 L5 15.5 L2.5 18 L0 15.5 L-2.5 18 L-5 15.5 Z"
+        fill="#fff"
+        stroke="#c9ccd6"
+        stroke-width=".8"
+        stroke-linejoin="round"
+      />
+      <circle cx="-2.8" cy="8" r="1.3" fill="#2b2f3a" />
+      <circle cx="2.8" cy="8" r="1.3" fill="#2b2f3a" />
+      <path d="M-1.4 11.2 q1.4 1.2 2.8 0" stroke="#2b2f3a" stroke-width=".9" fill="none" stroke-linecap="round" />
+    </g>
+  );
+}
+
+/** Halloween: Kette mit Kürbislaternen, Fledermäusen und einem Gespenst über der Tür */
+function HalloweenString() {
+  return (
+    <g class="e-halloween-only">
+      <path d="M128 204 Q210 232 292 204" fill="none" stroke="#5a3a6a" stroke-width="1.6" />
+      {[0.1, 0.3, 0.5, 0.7, 0.9].map((tt, i) => {
+        const { x, y } = onString(tt);
+        if (i === 2) return <GhostArt key={tt} cx={x} cy={y} s={1.1} />;
+        if (i % 2) return <Bat key={tt} cx={x} cy={y + 7} s={0.8} />;
+        return (
+          <g key={tt}>
+            <path d={`M${x} ${y} V${y + 4}`} stroke="#5a3a6a" stroke-width="1.1" />
+            <Pumpkin cx={x} y={y + 19} r={8} />
+          </g>
+        );
+      })}
+      {[0.2, 0.4, 0.6, 0.8].map((tt, i) => {
+        const { x, y } = onString(tt);
+        return <circle key={tt} cx={x} cy={y + 3} r="2.6" class="e-light" style={{ fill: i % 2 ? '#a35bd6' : '#ff9a1f' }} />;
+      })}
+    </g>
+  );
+}
+
+/** St. Martin: Kette mit Papierlaternen über der Tür */
+function MartinString() {
+  const colors = ['#f28c28', '#e3263b', '#f5c000', '#1a62c2', '#23883f'];
+  return (
+    <g class="e-martin-only">
+      <path d="M128 204 Q210 232 292 204" fill="none" stroke="#7a5532" stroke-width="1.6" />
+      {[0.1, 0.3, 0.5, 0.7, 0.9].map((tt, i) => {
+        const { x, y } = onString(tt);
+        const top = y + 5;
+        return (
+          <g key={tt}>
+            <path d={`M${x} ${y} V${top}`} stroke="#7a5532" stroke-width="1.1" />
+            <rect x={x - 5} y={top} width="10" height="3" rx="1" fill="#3b3f4a" />
+            <ellipse cx={x} cy={top + 11} rx="8" ry="9" class="e-lamp-glass" fill={colors[i]} />
+            <ellipse cx={x} cy={top + 11} rx="8" ry="9" fill={colors[i]} opacity=".55" />
+            <path
+              d={`M${x - 4} ${top + 3.5} Q${x - 7} ${top + 11} ${x - 4} ${top + 18.5} M${x + 4} ${top + 3.5} Q${x + 7} ${top + 11} ${x + 4} ${top + 18.5} M${x} ${top + 2} V${top + 20}`}
+              stroke="#fff"
+              stroke-width=".9"
+              opacity=".55"
+              fill="none"
+            />
+            <circle cx={x} cy={top + 11} r="3" fill="#fff6c8" opacity=".9" />
+            <rect x={x - 5} y={top + 19} width="10" height="3" rx="1" fill="#3b3f4a" />
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+/** Chanukka: Wimpel in Blau, Weiß und Silber über der Tür (im Advent hängt dort schon die Girlande) */
+function ChanukkaString() {
+  const flags = 9;
+  return (
+    <g class="e-chanukka-only e-ch-string">
+      <path d="M128 204 Q210 230 292 204" fill="none" stroke="#8a93a6" stroke-width="1.6" />
+      {Array.from({ length: flags }, (_, i) => {
+        const { x, y } = onString((i + 0.5) / flags, 26);
+        return (
+          <path
+            key={i}
+            d={`M${x - 7} ${y} L${x + 7} ${y} L${x} ${y + 15} Z`}
+            fill={['#1a62c2', '#fff', '#c9d1dc'][i % 3]}
+            stroke="#7d8798"
+            stroke-width=".6"
+          />
+        );
+      })}
+    </g>
+  );
+}
+
+/** Chanukka: Leuchter aus Steinen im linken Schaufenster; heute Abend brennen `night` Kerzen und die Helferkerze */
+function WindowMenorah({ night }: { night: number }) {
+  const cx = 62;
+  const xs = [26, 35, 44, 53, 71, 80, 89, 98];
+  const flame = (fx: number, top: number) => (
+    <g key={`f${fx}`}>
+      <ellipse cx={fx} cy={top - 3.4} rx="2" ry="3.4" fill="#ffb400" />
+      <ellipse cx={fx} cy={top - 2.6} rx="1" ry="2" fill="#fff3b0" />
+    </g>
+  );
+  return (
+    <g class="e-chanukka-only">
+      <rect x={cx - 15} y="510" width="30" height="8" rx="1.5" fill="#1a62c2" />
+      <rect x={cx - 3} y="470" width="6" height="40" fill="#c9d1dc" stroke="#8a93a6" stroke-width=".6" />
+      <rect x={cx - 40} y="478" width="80" height="5" rx="1" fill="#e9edf3" stroke="#8a93a6" stroke-width=".6" />
+      {xs.map((x) => (
+        <g key={x}>
+          <rect x={x - 3.5} y="474" width="7" height="4" fill="#1a62c2" />
+          <rect x={x - 1.6} y="464" width="3.2" height="10" fill={x < cx ? '#fff' : '#8fc1f2'} stroke="#8a93a6" stroke-width=".4" />
+        </g>
+      ))}
+      <rect x={cx - 3.5} y="466" width="7" height="4" fill="#1a62c2" />
+      <rect x={cx - 1.6} y="455" width="3.2" height="11" fill="#fff" stroke="#8a93a6" stroke-width=".4" />
+      {night > 0 && flame(cx, 455)}
+      {xs.map((x, i) => (8 - i <= night ? flame(x, 464) : null))}
+    </g>
+  );
+}
+
 /** Osterhase im Laden: sitzt auf dem Teppich neben einem Korb voller Eier */
 function InsideBunny() {
   return (
@@ -374,7 +568,7 @@ function InsideBunny() {
 /** Zuckerfest im Laden: Geschenke mit Schleifen auf dem Teppich */
 function InsideGifts() {
   return (
-    <g class="e-zuckerfest-only">
+    <g class="e-zuckerfest-only e-opferfest-only">
       {[
         [188, 566, 26, 22, '#1a62c2', '#ffd35a'],
         [218, 572, 22, 16, '#e3263b', '#fff'],
@@ -652,11 +846,18 @@ export function ShopFrontTop({ variant }: { variant: string }) {
       <Bunting />
       <RamadanString />
       <EidString />
+      <HalloweenString />
+      <MartinString />
+      <ChanukkaString />
+      {/* Nikolaus: Stiefel auf der Fußmatte */}
+      <g class="e-nikolaus-only" transform="translate(226 583) scale(.82)">
+        <BootArt />
+      </g>
     </svg>
   );
 }
 
-export function ShopFront({ variant }: { variant: string }) {
+export function ShopFront({ variant, night = 0 }: { variant: string; night?: number }) {
   const awningStripes = 10;
   return (
     <svg class={'ent-front ' + variant} viewBox={VIEWBOX} preserveAspectRatio="xMidYMax meet" aria-hidden="true">
@@ -774,6 +975,20 @@ export function ShopFront({ variant }: { variant: string }) {
       <WallLantern x={386} flip />
       <ShopWindow x={10} />
       <ShopWindow x={306} flip />
+      <WindowMenorah night={night} />
+      {/* Chanukka: Dreidel auf der rechten Fensterbank */}
+      <g class="e-chanukka-only">
+        <rect x="324.5" y="493" width="3" height="6" rx="1" fill="#8a93a6" />
+        <path d="M317 499 H335 V509 L326 518 L317 509 Z" fill="#1a62c2" stroke="#123f7f" stroke-width="1" stroke-linejoin="round" />
+        <path d="M317 504 H335" stroke="#fff" stroke-width="1.4" opacity=".6" />
+      </g>
+      {/* Halloween: Kürbisse auf der rechten Fensterbank, Fledermäuse am Schild */}
+      <g class="e-halloween-only">
+        <Pumpkin cx={324} y={519} r={13} />
+        <Pumpkin cx={347} y={519} r={8} />
+        <Bat cx={30} cy={150} s={0.9} />
+        <Bat cx={392} cy={176} s={0.75} />
+      </g>
 
       {/* Tür: Rahmen und Blick in den Laden; die Flügel liegen als eigene Ebene darüber (DoorLeafSvg) */}
       <rect x="122" y="194" width="176" height="410" class="e-frame-fill" />
@@ -806,6 +1021,11 @@ export function ShopFront({ variant }: { variant: string }) {
       <BigBricks x={-120} y={640} />
       <BigBricks x={462} y={644} />
 
+      {/* Halloween: ein Gespenst schaut über die Kreidetafel */}
+      <g class="e-halloween-only">
+        <GhostArt cx={53} cy={498} s={1.7} />
+      </g>
+
       {/* Kreidetafel auf dem Pflaster */}
       <g class="e-chalk">
         <path d="M20 640 L40 516 M86 640 L66 516" stroke="#a8743f" stroke-width="5" stroke-linecap="round" />
@@ -816,11 +1036,24 @@ export function ShopFront({ variant }: { variant: string }) {
         <text x="53" y="561" class="e-chalk-text">
           {t('bei Noppi!')}
         </text>
-        <g fill="none" stroke="#f1efe6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+        <g class="e-chalk-brick" fill="none" stroke="#f1efe6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
           <path d="M39 588 H67 V603 H39 Z M43 588 V583 H49 V588 M57 588 V583 H63 V588" />
           <path d="M34 580 L30 576 M53 578 V572 M72 580 L76 576" />
         </g>
+        {/* Sommer: Eis mit Noppe statt Stein */}
+        <g class="e-sommer-only" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M45.5 594 L53 613 L60.5 594" stroke="#f1d9a8" />
+          <path d="M48 599 L57.5 597.5 M50 605 L56 604" stroke="#f1d9a8" stroke-width="1.1" />
+          <circle cx="53" cy="588" r="7" stroke="#f6b8cc" />
+          <circle cx="53" cy="577" r="5.5" stroke="#bfe8d4" />
+          <path d="M50.5 571.8 V569 H55.5 V571.8" stroke="#bfe8d4" />
+        </g>
         <path class="e-snowy-only" fill="#fff" d="M14 524 Q24 516 34 521 Q46 514 58 520 Q72 514 92 524 Z" />
+        {/* Halloween: Gespensterhände auf der Tafel */}
+        <g class="e-halloween-only" fill="#fff" stroke="#c9ccd6" stroke-width=".8">
+          <ellipse cx="41" cy="520" rx="4.2" ry="3" />
+          <ellipse cx="65" cy="520" rx="4.2" ry="3" />
+        </g>
       </g>
 
       {/* Blumenkübel links an der Tür und rechts außen */}
@@ -853,6 +1086,22 @@ export function ShopFront({ variant }: { variant: string }) {
         <ellipse cx="133" cy="630" rx="5" ry="7" fill="#8fd3f4" />
         <path d="M106 630 H142 L138 646 H110 Z" fill="#b88350" />
         <path d="M108 636 H140 M109 641 H139" stroke="#8a5a2b" stroke-width="1" />
+      </g>
+
+      {/* Herbst: Laubhaufen mit Rechen vor dem linken Kübel, ein paar Blätter auf dem Pflaster */}
+      <g class="e-herbst-only">
+        <path d="M134 636 L106 574" stroke="#a8743f" stroke-width="3.5" stroke-linecap="round" />
+        <path d="M100 578 L112 572" stroke="#7a5532" stroke-width="2.5" stroke-linecap="round" />
+        <path d="M94 647 Q98 628 114 623 Q126 613 141 619 Q156 617 162 632 Q166 640 166 647 Z" fill="#b8582a" />
+        {LEAF_PILE.map(([lx, ly, r, c], i) => (
+          <ellipse key={i} cx={lx} cy={ly} rx="6.5" ry="3.6" transform={`rotate(${r} ${lx} ${ly})`} fill={c as string} />
+        ))}
+        {LEAF_STREET.map(([lx, ly, r, c], i) => (
+          <ellipse key={i} cx={lx} cy={ly} rx="6" ry="3.3" transform={`rotate(${r} ${lx} ${ly})`} fill={c as string} opacity=".9" />
+        ))}
+      </g>
+      <g class="e-halloween-only">
+        <Pumpkin cx={176} y={650} r={11} />
       </g>
     </svg>
   );

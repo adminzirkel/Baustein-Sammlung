@@ -59,6 +59,22 @@ Alles Dekorative läuft nur mit data-motion="an" UND ohne „Bewegung reduzieren
   background: conic-gradient(var(--c) 0 25%, #fff 0 50%, var(--c) 0 75%, #fff 0);
   clip-path: none;
 }
+.confetti-leaf {
+  position: absolute;
+  left: -9px;
+  top: -6px;
+  width: 18px;
+  height: 12px;
+  background: linear-gradient(160deg, transparent 47%, rgb(0 0 0 / 0.22) 48% 52%, transparent 53%), var(--c);
+  border-radius: 0 100% 0 100%;
+  will-change: transform;
+}
+.confetti-leaf.small {
+  left: -6px;
+  top: -4px;
+  width: 12px;
+  height: 8px;
+}
 .confetti-star {
   position: absolute;
   left: -8px;

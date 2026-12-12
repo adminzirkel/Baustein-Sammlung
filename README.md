@@ -7,6 +7,47 @@ Schritt angezeigt, ohne durch die PDF zu scrollen.
 App: <https://adminzirkel.github.io/Baustein-Sammlung/> (im Browser öffnen, dann „Zum
 Startbildschirm hinzufügen“ bzw. „App installieren“).
 
+## Funktionen (Version 0.25)
+
+- **Sommer** (neu in 0.25, Juni bis August): Noppi trägt eine Sonnenbrille, unter dem Schild hängt
+  eine bunte Wimpelkette, auf den Regalböden liegen Muscheln und Seesterne. Auf dem Ladenschild
+  steht Noppis Eiswagen (im Spielzeugladen und in „Bunt“): Antippen öffnet die Eisdiele, dort
+  stellt man sich bis zu drei Kugeln zusammen (Erdbeere, Vanille, Schoko, Zitrone, Minze, Blaubeere). Am Ladeneingang ist ein Eis auf
+  die Kreidetafel gemalt.
+- **Herbst** (neu in 0.25, September bis November): Eine Girlande aus Blättern und Eicheln, Laub an
+  den Schildecken und auf den Regalen, ab und zu segelt ein Blatt über den Bildschirm. Auf dem Schild
+  liegt ein Laubhaufen mit Rechen (ebenfalls im Spielzeugladen und in „Bunt“): zweimal antippen fegt
+  ihn größer, beim dritten Mal springt man hinein und die Blätter fliegen. Am Eingang liegt ein Laubhaufen vor dem Blumenkübel.
+- **Halloween** (neu in 0.25, 24. bis 31. Oktober): kinderfreundlich statt gruselig. Noppi trägt
+  einen Hexenhut, hinter dem Schild schaut ein kleines Gespenst hervor, in den Ecken hängen
+  Spinnennetze mit einer lustigen Spinne, auf den Regalen stehen Kürbisse. Nachts flattern
+  Fledermäuse vorbei und die Schildlämpchen leuchten orange und lila. Die Karte „Süßes oder Saures?“
+  hat jeden Tag eine Bau-Idee; „Klopf, klopf!“ bringt meistens Bonbons, manchmal ruft ein kleines
+  Gespenst „Buh!“ und kichert. Am Eingang: Kürbisse, eine Kette mit Fledermäusen und Gespenst, ein
+  Gespenst schaut über die Kreidetafel.
+- **St. Martin** (neu in 0.25, 11. November): Laternengirlande unter dem Schild, eine Laternenkette
+  über der Ladentür und die Karte „Laterne, Laterne!“: „Laternen an!“ lässt fünf Laternen leuchten
+  und im Umzug hin und her wandern.
+- **Nikolaus** (neu in 0.25, 6. Dezember): Oben auf der Startseite steht ein Stiefel (im
+  Spielzeugladen auf dem Ladenschild), am Eingang steht er auf der Fußmatte. Wer ihn antippt, findet
+  Süßes darin und beim ersten Mal den Sticker „Nikolausbesuch“. Den Stiefel gibt es in allen drei
+  Designs.
+- **Chanukka** (neu in 0.25, wählbar): Ein Leuchter aus blauen und silbernen Steinen auf der Karte
+  „Frohes Chanukka!“. Jeden Abend kommt eine Kerze dazu: zuerst die Helferkerze, dann die Kerzen von
+  der neuesten an. Ein Dreidel lässt sich drehen (Nun, Gimel, He, Schin). Am Eingang steht der
+  Leuchter im Schaufenster, über der Tür hängen blaue und silberne Wimpel (im Advent hängt dort die
+  Girlande).
+- **Opferfest** (neu in 0.25, wählbar, vier Tage): Goldene Laternen, Mondsicheln und Lichter unter
+  dem Schild, die Karte „Frohes Opferfest!“ mit Bau-Idee und einer Lichterkette zum Anknipsen. Am
+  Eingang hängen Laternen über der Tür, drinnen liegen Geschenke, am Himmel steht der Mond.
+- **Neue geheime Sticker** (neu in 0.25): „Eisdielen-Stammgast“ (10 Eis bestellt), „Laubhüpfer“
+  (10-mal in den Laubhaufen gesprungen), „Gespensterfreund“ (an Halloween dem Gespenst begegnet) und
+  „Acht Lichter“ (am achten Chanukka-Abend alle Kerzen angezündet).
+- Auch diese Dekorationen bleiben schlicht und festlich: Laternen, Lichter, Kürbisse, freundliche
+  Gespenster, Leuchter und Dreidel; keine Gebete, keine Gotteshäuser und beim Opferfest keine Tiere.
+  Alles lässt sich unter „Feste und Jahreszeiten“ abwählen; Chanukka und Opferfest erscheinen nur,
+  wenn man sie auswählt.
+
 ## Funktionen (Version 0.24)
 
 - **Frühling** (neu in 0.24): Von März bis Mai hängt im Spielzeugladen und im Design „Bunt“ eine

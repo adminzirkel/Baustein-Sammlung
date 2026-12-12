@@ -44,7 +44,10 @@ export type Glyph =
   | 'cake'
   | 'sign'
   | 'confetti'
-  | 'night';
+  | 'night'
+  | 'icecream'
+  | 'leaf'
+  | 'ghost';
 
 /** Alles, woraus die Sticker berechnet werden */
 export interface StickerFacts {
@@ -117,7 +120,7 @@ export const STICKERS: StickerDef[] = [
   { id: 'vitrine', group: 'wuensche', glyph: 'star', tier: 0, target: 5, value: (f) => f.displayed },
   { id: 'tag-advent', group: 'tage', glyph: 'tree', tier: 0, target: 1, value: ev('fest:advent'), feast: 'advent' },
   { id: 'tag-heiligabend', group: 'tage', glyph: 'star', tier: 0, target: 1, value: ev('fest:heiligabend'), feast: 'advent' },
-  { id: 'tag-nikolaus', group: 'tage', glyph: 'boot', tier: 0, target: 1, value: ev('fest:nikolaus'), feast: 'nikolaus' },
+  { id: 'tag-nikolaus', group: 'tage', glyph: 'boot', tier: 0, target: 1, value: ev('stiefel'), feast: 'nikolaus' },
   { id: 'tag-silvester', group: 'tage', glyph: 'firework', tier: 0, target: 1, value: ev('fest:silvester'), feast: 'silvester' },
   { id: 'tag-karneval', group: 'tage', glyph: 'mask', tier: 0, target: 1, value: ev('fest:karneval'), feast: 'karneval' },
   { id: 'tag-ostern', group: 'tage', glyph: 'egg', tier: 0, target: 1, value: ev('fest:ostern'), feast: 'ostern' },
@@ -154,6 +157,19 @@ export const STICKERS: StickerDef[] = [
     value: ev('ramadan-geschafft'),
     secret: true,
     feast: 'ramadan',
+  },
+  { id: 'geheim-eis', group: 'geheim', glyph: 'icecream', tier: 2, target: 10, value: ev('eis'), secret: true, feast: 'jahreszeiten' },
+  { id: 'geheim-laub', group: 'geheim', glyph: 'leaf', tier: 2, target: 10, value: ev('laub'), secret: true, feast: 'jahreszeiten' },
+  { id: 'geheim-gespenst', group: 'geheim', glyph: 'ghost', tier: 2, target: 1, value: ev('buh'), secret: true, feast: 'halloween' },
+  {
+    id: 'geheim-leuchter',
+    group: 'geheim',
+    glyph: 'candles',
+    tier: 3,
+    target: 8,
+    value: ev('leuchter'),
+    secret: true,
+    feast: 'chanukka',
   },
 ];
 
@@ -283,6 +299,14 @@ export function stickerTitle(id: string): string {
       return t('Konfettiregen');
     case 'geheim-ramadan':
       return t('Alle 30 Laternen');
+    case 'geheim-eis':
+      return t('Eisdielen-Stammgast');
+    case 'geheim-laub':
+      return t('Laubhüpfer');
+    case 'geheim-gespenst':
+      return t('Gespensterfreund');
+    case 'geheim-leuchter':
+      return t('Acht Lichter');
     default:
       return id;
   }
@@ -329,7 +353,7 @@ export function stickerHow(d: StickerDef): string {
     case 'tag-heiligabend':
       return t('Am 24. Dezember im Laden vorbeigeschaut');
     case 'tag-nikolaus':
-      return t('Am Nikolaustag im Laden vorbeigeschaut');
+      return t('Am Nikolaustag den Stiefel vor Noppis Laden angetippt');
     case 'tag-silvester':
       return t('An Silvester oder Neujahr im Laden vorbeigeschaut');
     case 'tag-karneval':
@@ -368,6 +392,14 @@ export function stickerHow(d: StickerDef): string {
       return t('Im Karneval 11-mal Konfetti geworfen');
     case 'geheim-ramadan':
       return t('Alle 30 Aufgaben im Ramadan-Kalender geschafft');
+    case 'geheim-eis':
+      return t('10 Eis in Noppis Eisdiele bestellt');
+    case 'geheim-laub':
+      return t('10-mal in den Laubhaufen gesprungen');
+    case 'geheim-gespenst':
+      return t('An Halloween dem kleinen Gespenst begegnet');
+    case 'geheim-leuchter':
+      return t('Am achten Chanukka-Abend alle Kerzen angezündet');
     default:
       return '';
   }

@@ -152,14 +152,23 @@ function otherCalendar(cal: 'hebrew' | 'islamic-umalqura', d: Date): { month: st
   }
 }
 
-/** Chanukka: acht Tage ab dem Vorabend des 25. Kislew (erste Kerze am Abend) */
-function isChanukka(d: Date): boolean {
+/** Chanukka: welcher Abend (1 bis 8) an diesem Tag, sonst null. Die erste Kerze brennt am Vorabend des 25. Kislew,
+ *  jeden Abend kommt eine dazu; am achten Tag bleibt es bei acht. */
+export function chanukkaNight(d: Date): number | null {
   // 25. Kislew in den letzten sieben Tagen oder morgen (dann ist heute der Vorabend mit der ersten Kerze)
   for (let off = -7; off <= 1; off++) {
     const h = otherCalendar('hebrew', addDays(d, off));
-    if (h && h.month === 'Kislev' && h.day === 25) return true;
+    if (h && h.month === 'Kislev' && h.day === 25) return Math.min(8, 2 - off);
   }
-  return false;
+  return null;
+}
+
+/** Wie viele Kerzen (ohne Helferkerze) heute brennen und welche schon an sind.
+ *  Kerze k (1 = ganz rechts) steht, wenn k ≤ Abend; angezündet wird die Helferkerze, dann k = Abend … 1. */
+export function candleState(night: number, lit: number): { shamash: boolean; candles: { k: number; on: boolean }[] } {
+  const candles = [];
+  for (let k = 1; k <= night; k++) candles.push({ k, on: lit >= 2 + night - k });
+  return { shamash: lit >= 1, candles };
 }
 
 let islamicFormat: Intl.DateTimeFormat | null | undefined;
@@ -193,6 +202,17 @@ export function ramadanDay(d: Date): { year: number; day: number; fest: boolean 
 export function eidDay(d: Date): number | null {
   const i = islamic(d);
   return i && i.month === 10 && i.day <= 3 ? i.day : null;
+}
+
+/** Tag des Opferfests: 1 bis 4 (Dhu l-Hiddscha 10–13), sonst null */
+export function opferfestDay(d: Date): number | null {
+  const i = islamic(d);
+  return i && i.month === 12 && i.day >= 10 && i.day <= 13 ? i.day - 9 : null;
+}
+
+/** Halloween-Woche: 0 (24. Oktober) bis 7 (31. Oktober), sonst null */
+export function halloweenDay(d: Date): number | null {
+  return d.getMonth() === 9 && d.getDate() >= 24 ? d.getDate() - 24 : null;
 }
 
 /** Welcher Karnevalstag: 0 (Weiberfastnacht) bis 5 (Faschingsdienstag), -1 am 11.11., sonst null */
@@ -231,21 +251,19 @@ export function feastOn(id: FeastId, d: Date): boolean {
       return within(d, addDays(e, -7), addDays(e, 1));
     }
     case 'halloween':
-      return md >= 1024 && md <= 1031;
+      return halloweenDay(d) !== null;
     case 'martin':
       return md === 1111;
     case 'geburtstag':
       return birthdaysOn(d).length > 0 || collectionAge(d) !== null;
     case 'chanukka':
-      return isChanukka(d);
+      return chanukkaNight(d) !== null;
     case 'ramadan':
       return islamic(d)?.month === 9;
     case 'zuckerfest':
       return eidDay(d) !== null;
-    case 'opferfest': {
-      const i = islamic(d);
-      return !!i && i.month === 12 && i.day >= 10 && i.day <= 13;
-    }
+    case 'opferfest':
+      return opferfestDay(d) !== null;
   }
 }
 
@@ -260,14 +278,16 @@ export function feastState(d: Date = now(), prefs: FeastPrefs = readFeastPrefs()
 }
 
 /** Noppis Verkleidung zum Fest: Partyhut am Geburtstag, Zylinder an Silvester, Narrenkappe im Karneval,
- *  Hasenohren zu Ostern, Zipfelmütze im Advent */
-export type Accessory = 'muetze' | 'zylinder' | 'partyhut' | 'narrenkappe' | 'hasenohren' | null;
+ *  Hasenohren zu Ostern, Hexenhut zu Halloween, Zipfelmütze im Advent, im Sommer eine hochgeschobene Sonnenbrille */
+export type Accessory = 'muetze' | 'zylinder' | 'partyhut' | 'narrenkappe' | 'hasenohren' | 'hexenhut' | 'sonnenbrille' | null;
 export function accessoryFor(s: FeastState): Accessory {
   if (s.feasts.includes('geburtstag')) return 'partyhut';
   if (s.feasts.includes('silvester')) return 'zylinder';
   if (s.feasts.includes('karneval')) return 'narrenkappe';
   if (s.feasts.includes('ostern')) return 'hasenohren';
+  if (s.feasts.includes('halloween')) return 'hexenhut';
   if (s.feasts.includes('advent')) return 'muetze';
+  if (s.season === 'sommer') return 'sonnenbrille';
   return null;
 }
 

@@ -135,6 +135,40 @@ function BunnyEars({ flip }: { flip: boolean }) {
   );
 }
 
+/** Hexenhut für Halloween: lila, mit orangem Band, einem Sternchen und umgeknickter Spitze */
+function WitchHat({ flip }: { flip: boolean }) {
+  return (
+    <g class="noppi-hat" transform={flip ? 'translate(124 0) scale(-1 1)' : undefined}>
+      <ellipse cx="62" cy="35" rx="45" ry="7.5" fill="#6b3fa0" stroke="#45246e" stroke-width="2" />
+      <path
+        d="M38 35 C42 24 48 14 58 7 C67 2 80 1 92 6 C84 7 79 10 77 16 C75 23 77 30 84 35 Z"
+        fill="#6b3fa0"
+        stroke="#45246e"
+        stroke-width="2"
+        stroke-linejoin="round"
+      />
+      <path d="M40.5 29 Q61 23 80.5 29 L82.6 34 Q61 28 38.6 34 Z" fill="#f08a24" />
+      <path d="M50 21 C53 15 57 11 62 8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".25" />
+      <path d="M68 13 l1.6 3.4 3.7 .4 -2.8 2.5 .8 3.7 -3.3 -1.9 -3.3 1.9 .8 -3.7 -2.8 -2.5 3.7 -.4 z" fill="#ffd23c" />
+    </g>
+  );
+}
+
+/** Sonnenbrille für den Sommer, hochgeschoben auf den Kopf, damit man Noppis Augen sieht */
+function Sunglasses() {
+  return (
+    <g class="noppi-hat">
+      <path d="M33 41 L21 44 M91 41 L103 44" stroke="#c99a00" stroke-width="3" stroke-linecap="round" />
+      <path d="M55 40 Q62 36 69 40" fill="none" stroke="#c99a00" stroke-width="3" />
+      <g stroke="#c99a00" stroke-width="3">
+        <rect x="32" y="32" width="24" height="16" rx="7" fill="#1f3550" />
+        <rect x="68" y="32" width="24" height="16" rx="7" fill="#1f3550" />
+      </g>
+      <path d="M37 42 L43 35 M73 42 L79 35" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".55" />
+    </g>
+  );
+}
+
 function Stud({ x }: { x: number }) {
   return (
     <g>
@@ -192,6 +226,8 @@ export function Noppi({ pose = 'idle', size = 96, bob = true, title }: { pose?: 
       {hat === 'partyhut' && <PartyHat flip={pose === 'think'} />}
       {hat === 'narrenkappe' && <JesterCap flip={pose === 'think'} />}
       {hat === 'hasenohren' && <BunnyEars flip={pose === 'think'} />}
+      {hat === 'hexenhut' && <WitchHat flip={pose === 'think'} />}
+      {hat === 'sonnenbrille' && <Sunglasses />}
       {/* Gesicht */}
       {happy ? (
         <g fill="none" stroke={INK} stroke-width="4.5" stroke-linecap="round">

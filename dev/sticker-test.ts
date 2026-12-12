@@ -119,6 +119,24 @@ check(visible(def('tag-advent'), f, false), 'gewähltes Fest steht im Heft');
 check(!visible(def('tag-ramadan'), f, false), 'nicht gewähltes Fest fehlt');
 check(visible(def('tag-ramadan'), f, true), 'schon verdient: bleibt im Heft');
 
+check(
+  !progress(def('tag-nikolaus'), collectFacts([], [], [], local({ 'fest:nikolaus': 1 }))).earned,
+  'Nikolaus: der Tag allein reicht nicht',
+);
+check(progress(def('tag-nikolaus'), collectFacts([], [], [], local({ stiefel: 1 }))).earned, 'Nikolaus: Stiefel angetippt');
+const eis = progress(def('geheim-eis'), collectFacts([], [], [], local({ eis: 4 })));
+check(eis.have === 4 && eis.need === 10 && !eis.earned, 'Eisdiele: 4 von 10 Eis');
+check(progress(def('geheim-laub'), collectFacts([], [], [], local({ laub: 10 }))).earned, 'Laubhüpfer nach 10 Sprüngen');
+check(progress(def('geheim-gespenst'), collectFacts([], [], [], local({ buh: 1 }))).earned, 'Gespensterfreund nach einem „Buh!“');
+check(
+  !progress(def('geheim-leuchter'), collectFacts([], [], [], local({ leuchter: 7 }))).earned,
+  'Acht Lichter: sieben Kerzen reichen nicht',
+);
+check(progress(def('geheim-leuchter'), collectFacts([], [], [], local({ leuchter: 8 }))).earned, 'Acht Lichter am achten Abend');
+check(
+  !visible(def('geheim-gespenst'), f, false) && !visible(def('geheim-leuchter'), f, false),
+  'Halloween- und Chanukka-Sticker nur, wenn das Fest gewählt ist',
+);
 console.log('Erstes Berechnen und neue Sticker');
 check(readEarned() === null, 'am Anfang noch nichts berechnet');
 const r1 = settle(f, 100);

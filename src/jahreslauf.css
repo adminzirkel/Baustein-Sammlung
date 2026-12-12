@@ -1,0 +1,744 @@
+/* ======================================================================
+   Sommer, Herbst, Halloween, St. Martin, Nikolaus, Chanukka und Opferfest
+   Sommer (Juni bis August): Noppi mit hochgeschobener Sonnenbrille, Wimpelkette, Muscheln auf den Brettern,
+   Eiswagen auf dem Schild. Herbst (September bis November): Blätterranke, Blätter am Schild und auf den Brettern,
+   fallendes Laub, Laubhaufen auf dem Schild. Halloween: Kürbis-und-Gespenster-Kette, Spinnweben, ein Gespenst
+   hinter dem Schild, nachts Fledermäuse und Lichter in Orange und Lila. St. Martin: Laternenkette.
+   Chanukka: Wimpel in Blau, Weiß und Silber. Opferfest: Laternen, Mondsicheln und Lichter.
+   Erzeugt von einem Skript; Bewegung nur mit data-motion='an' und ohne „Bewegung reduzieren“.
+   ====================================================================== */
+
+/* --- Girlanden unter der Markise (Spielzeugladen und Bunt), höchstens eine --- */
+:root[data-season='sommer']:not([data-feast~='advent'], [data-feast~='karneval'], [data-feast~='ostern'], [data-feast~='ramadan'], [data-feast~='zuckerfest'], [data-feast~='halloween'], [data-feast~='martin'], [data-feast~='chanukka'], [data-feast~='opferfest']):is([data-look='laden'], [data-look='bunt']) .garland {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 51px;
+  height: 26px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='136' height='26'%3E%3Cpath d='M0 4 Q34.0 12 68.0 4 Q102.0 12 136 4' fill='none' stroke='%236b4a2e' stroke-width='1.6'/%3E%3Cpath d='M1.5 6.8 L15.5 6.8 L8.5 19.8 Z' fill='%23e3263b'/%3E%3Cpath d='M18.5 8.8 L32.5 8.8 L25.5 21.8 Z' fill='%23f5c000'/%3E%3Cpath d='M35.5 8.8 L49.5 8.8 L42.5 21.8 Z' fill='%231a62c2'/%3E%3Cpath d='M52.5 6.8 L66.5 6.8 L59.5 19.8 Z' fill='%2323883f'/%3E%3Cpath d='M69.5 6.8 L83.5 6.8 L76.5 19.8 Z' fill='%23ff8a00'/%3E%3Cpath d='M86.5 8.8 L100.5 8.8 L93.5 21.8 Z' fill='%2312a1a6'/%3E%3Cpath d='M103.5 8.8 L117.5 8.8 L110.5 21.8 Z' fill='%23c84bd6'/%3E%3Cpath d='M120.5 6.8 L134.5 6.8 L127.5 19.8 Z' fill='%23f48fb1'/%3E%3C/svg%3E") 0 0 / 136px 26px repeat-x;
+  pointer-events: none;
+}
+:root[data-season='sommer']:not([data-feast~='advent'], [data-feast~='karneval'], [data-feast~='ostern'], [data-feast~='ramadan'], [data-feast~='zuckerfest'], [data-feast~='halloween'], [data-feast~='martin'], [data-feast~='chanukka'], [data-feast~='opferfest'])[data-look='bunt'] .garland {
+  top: -5px;
+}
+:root[data-season='sommer']:not([data-feast~='advent'], [data-feast~='karneval'], [data-feast~='ostern'], [data-feast~='ramadan'], [data-feast~='zuckerfest'], [data-feast~='halloween'], [data-feast~='martin'], [data-feast~='chanukka'], [data-feast~='opferfest']) .garland::before,
+:root[data-season='sommer']:not([data-feast~='advent'], [data-feast~='karneval'], [data-feast~='ostern'], [data-feast~='ramadan'], [data-feast~='zuckerfest'], [data-feast~='halloween'], [data-feast~='martin'], [data-feast~='chanukka'], [data-feast~='opferfest']) .garland::after {
+  content: none;
+}
+
+:root[data-season='herbst']:not([data-feast~='advent'], [data-feast~='karneval'], [data-feast~='ostern'], [data-feast~='ramadan'], [data-feast~='zuckerfest'], [data-feast~='halloween'], [data-feast~='martin'], [data-feast~='chanukka'], [data-feast~='opferfest']):is([data-look='laden'], [data-look='bunt']) .garland {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 51px;
+  height: 30px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='30'%3E%3Cpath d='M0 4 Q30.0 12 60.0 4 Q90.0 12 120 4' fill='none' stroke='%237a5a2a' stroke-width='2'/%3E%3Cg transform='translate(8.0 6.8) rotate(22) scale(1.0)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%23d9622b' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(21.0 8.6) rotate(-24) scale(1.0)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%23f2c14e' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(38.0 8.7) rotate(22) scale(1.0)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%23b8402a' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(51.0 7.0) rotate(-24) scale(1.0)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%23e8a23a' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(68.0 6.8) rotate(22) scale(1.0)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%23c7782e' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(81.0 8.6) rotate(-24) scale(1.0)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%23d9622b' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(98.0 8.7) rotate(22) scale(1.0)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%238f5a2a' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(111.0 7.0) rotate(-24) scale(1.0)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%23f2c14e' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3Cpath d='M30.0 8.0 v2' stroke='%236b4a2e' stroke-width='1'/%3E%3Cellipse cx='30.0' cy='15.0' rx='3.4' ry='4.4' fill='%23b07a3a'/%3E%3Cpath d='M26.0 13.0 Q30.0 9.0 34.0 13.0 Z' fill='%236b4a2e'/%3E%3Cpath d='M90.0 8.0 v2' stroke='%236b4a2e' stroke-width='1'/%3E%3Cellipse cx='90.0' cy='15.0' rx='3.4' ry='4.4' fill='%23b07a3a'/%3E%3Cpath d='M86.0 13.0 Q90.0 9.0 94.0 13.0 Z' fill='%236b4a2e'/%3E%3C/svg%3E") 0 0 / 120px 30px repeat-x;
+  pointer-events: none;
+}
+:root[data-season='herbst']:not([data-feast~='advent'], [data-feast~='karneval'], [data-feast~='ostern'], [data-feast~='ramadan'], [data-feast~='zuckerfest'], [data-feast~='halloween'], [data-feast~='martin'], [data-feast~='chanukka'], [data-feast~='opferfest'])[data-look='bunt'] .garland {
+  top: -5px;
+}
+:root[data-season='herbst']:not([data-feast~='advent'], [data-feast~='karneval'], [data-feast~='ostern'], [data-feast~='ramadan'], [data-feast~='zuckerfest'], [data-feast~='halloween'], [data-feast~='martin'], [data-feast~='chanukka'], [data-feast~='opferfest']) .garland::before,
+:root[data-season='herbst']:not([data-feast~='advent'], [data-feast~='karneval'], [data-feast~='ostern'], [data-feast~='ramadan'], [data-feast~='zuckerfest'], [data-feast~='halloween'], [data-feast~='martin'], [data-feast~='chanukka'], [data-feast~='opferfest']) .garland::after {
+  content: none;
+}
+
+:root[data-feast~='halloween']:is([data-look='laden'], [data-look='bunt']) .garland {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 51px;
+  height: 36px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='136' height='36'%3E%3Cpath d='M0 4 Q34.0 12 68.0 4 Q102.0 12 136 4' fill='none' stroke='%234a3a5a' stroke-width='1.6'/%3E%3Cpath d='M2.0 6.8 L15.0 6.8 L8.5 18.8 Z' fill='%236b3fa0'/%3E%3Cpath d='M25.5 7.8 v3' stroke='%234a3a5a' stroke-width='1'/%3E%3Cellipse cx='23.1' cy='16.8' rx='4.5' ry='5.1' fill='%23e07a1a'/%3E%3Cellipse cx='27.9' cy='16.8' rx='4.5' ry='5.1' fill='%23e07a1a'/%3E%3Cellipse cx='25.5' cy='16.8' rx='3.6' ry='5.4' fill='%23ff9f3a'/%3E%3Cpath d='M25.5 10.8 q1 -2 3 -2' stroke='%233f7a35' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='23.5' cy='15.8' r='.9' fill='%235a2a0a'/%3E%3Ccircle cx='27.5' cy='15.8' r='.9' fill='%235a2a0a'/%3E%3Cpath d='M23.5 18.8 q2 1.6 4 0' stroke='%235a2a0a' stroke-width='.9' fill='none'/%3E%3Cpath d='M36.0 8.8 L49.0 8.8 L42.5 20.8 Z' fill='%23f08a24'/%3E%3Cpath d='M59.5 5.8 v2' stroke='%234a3a5a' stroke-width='1'/%3E%3Cpath d='M53.5 21.8 V13.8 A6 6 0 0 1 65.5 13.8 V21.8 l-2 -1.6 -2 1.6 -2 -1.6 -2 1.6 -2 -1.6 Z' fill='%23fff' stroke='%23c9cfe0' stroke-width='.8'/%3E%3Ccircle cx='57.5' cy='13.8' r='1' fill='%232b2f4a'/%3E%3Ccircle cx='61.5' cy='13.8' r='1' fill='%232b2f4a'/%3E%3Cellipse cx='59.5' cy='17.1' rx='1.1' ry='1.4' fill='%232b2f4a'/%3E%3Cpath d='M70.0 6.8 L83.0 6.8 L76.5 18.8 Z' fill='%236b3fa0'/%3E%3Cpath d='M93.5 7.8 v3' stroke='%234a3a5a' stroke-width='1'/%3E%3Cellipse cx='91.1' cy='16.8' rx='4.5' ry='5.1' fill='%23e07a1a'/%3E%3Cellipse cx='95.9' cy='16.8' rx='4.5' ry='5.1' fill='%23e07a1a'/%3E%3Cellipse cx='93.5' cy='16.8' rx='3.6' ry='5.4' fill='%23ff9f3a'/%3E%3Cpath d='M93.5 10.8 q1 -2 3 -2' stroke='%233f7a35' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='91.5' cy='15.8' r='.9' fill='%235a2a0a'/%3E%3Ccircle cx='95.5' cy='15.8' r='.9' fill='%235a2a0a'/%3E%3Cpath d='M91.5 18.8 q2 1.6 4 0' stroke='%235a2a0a' stroke-width='.9' fill='none'/%3E%3Cpath d='M104.0 8.8 L117.0 8.8 L110.5 20.8 Z' fill='%23f08a24'/%3E%3Cpath d='M127.5 5.8 v2' stroke='%234a3a5a' stroke-width='1'/%3E%3Cpath d='M121.5 21.8 V13.8 A6 6 0 0 1 133.5 13.8 V21.8 l-2 -1.6 -2 1.6 -2 -1.6 -2 1.6 -2 -1.6 Z' fill='%23fff' stroke='%23c9cfe0' stroke-width='.8'/%3E%3Ccircle cx='125.5' cy='13.8' r='1' fill='%232b2f4a'/%3E%3Ccircle cx='129.5' cy='13.8' r='1' fill='%232b2f4a'/%3E%3Cellipse cx='127.5' cy='17.1' rx='1.1' ry='1.4' fill='%232b2f4a'/%3E%3C/svg%3E") 0 0 / 136px 36px repeat-x;
+  pointer-events: none;
+}
+:root[data-feast~='halloween'][data-look='bunt'] .garland {
+  top: -5px;
+}
+:root[data-feast~='halloween'] .garland::before,
+:root[data-feast~='halloween'] .garland::after {
+  content: none;
+}
+
+:root[data-feast~='martin']:not([data-feast~='karneval']):is([data-look='laden'], [data-look='bunt']) .garland {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 51px;
+  height: 36px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='136' height='36'%3E%3Cpath d='M0 4 Q34.0 12 68.0 4 Q102.0 12 136 4' fill='none' stroke='%236b4a2e' stroke-width='1.6'/%3E%3Cpath d='M17.0 7.0 v3' stroke='%236b4a2e' stroke-width='1'/%3E%3Ccircle cx='17.0' cy='18.0' r='9' fill='rgba(255,214,120,.35)'/%3E%3Crect x='11.0' y='11.0' width='12' height='14' rx='6' fill='%23e3263b'/%3E%3Cpath d='M11.0 15.0 H23.0 M11.0 21.0 H23.0' stroke='rgba(255,255,255,.55)' stroke-width='1'/%3E%3Crect x='12.5' y='10.0' width='9' height='2.4' rx='1' fill='%233b3f4a'/%3E%3Crect x='12.5' y='24.0' width='9' height='2.4' rx='1' fill='%233b3f4a'/%3E%3Cpath d='M51.0 7.0 v3' stroke='%236b4a2e' stroke-width='1'/%3E%3Ccircle cx='51.0' cy='18.0' r='9' fill='rgba(255,214,120,.35)'/%3E%3Crect x='45.0' y='11.0' width='12' height='14' rx='6' fill='%231a62c2'/%3E%3Cpath d='M45.0 15.0 H57.0 M45.0 21.0 H57.0' stroke='rgba(255,255,255,.55)' stroke-width='1'/%3E%3Crect x='46.5' y='10.0' width='9' height='2.4' rx='1' fill='%233b3f4a'/%3E%3Crect x='46.5' y='24.0' width='9' height='2.4' rx='1' fill='%233b3f4a'/%3E%3Cpath d='M85.0 7.0 v3' stroke='%236b4a2e' stroke-width='1'/%3E%3Ccircle cx='85.0' cy='18.0' r='9' fill='rgba(255,214,120,.35)'/%3E%3Crect x='79.0' y='11.0' width='12' height='14' rx='6' fill='%2323883f'/%3E%3Cpath d='M79.0 15.0 H91.0 M79.0 21.0 H91.0' stroke='rgba(255,255,255,.55)' stroke-width='1'/%3E%3Crect x='80.5' y='10.0' width='9' height='2.4' rx='1' fill='%233b3f4a'/%3E%3Crect x='80.5' y='24.0' width='9' height='2.4' rx='1' fill='%233b3f4a'/%3E%3Cpath d='M119.0 7.0 v3' stroke='%236b4a2e' stroke-width='1'/%3E%3Ccircle cx='119.0' cy='18.0' r='9' fill='rgba(255,214,120,.35)'/%3E%3Crect x='113.0' y='11.0' width='12' height='14' rx='6' fill='%23ff8a00'/%3E%3Cpath d='M113.0 15.0 H125.0 M113.0 21.0 H125.0' stroke='rgba(255,255,255,.55)' stroke-width='1'/%3E%3Crect x='114.5' y='10.0' width='9' height='2.4' rx='1' fill='%233b3f4a'/%3E%3Crect x='114.5' y='24.0' width='9' height='2.4' rx='1' fill='%233b3f4a'/%3E%3Cpath d='M34 8.0 v5' stroke='%236b4a2e' stroke-width='1'/%3E%3Cpath d='M33.0 13.0 a7 7 0 1 0 7 9.5 a5.5 5.5 0 1 1 -7 -9.5 z' fill='%23f5c000' stroke='%23b8860b' stroke-width='.8'/%3E%3Cpath d='M68 4.0 v5' stroke='%236b4a2e' stroke-width='1'/%3E%3Cpath d='M68.0 8.5 L69.7 12.6 L74.2 13.0 L70.8 15.9 L71.8 20.3 L68.0 17.9 L64.2 20.3 L65.2 15.9 L61.8 13.0 L66.3 12.6 Z' fill='%23ffd35a' stroke='%23b8860b' stroke-width='.8'/%3E%3Cpath d='M102 8.0 v5' stroke='%236b4a2e' stroke-width='1'/%3E%3Cpath d='M101.0 13.0 a7 7 0 1 0 7 9.5 a5.5 5.5 0 1 1 -7 -9.5 z' fill='%23f5c000' stroke='%23b8860b' stroke-width='.8'/%3E%3C/svg%3E") 0 0 / 136px 36px repeat-x;
+  pointer-events: none;
+}
+:root[data-feast~='martin']:not([data-feast~='karneval'])[data-look='bunt'] .garland {
+  top: -5px;
+}
+:root[data-feast~='martin']:not([data-feast~='karneval']) .garland::before,
+:root[data-feast~='martin']:not([data-feast~='karneval']) .garland::after {
+  content: none;
+}
+
+:root[data-feast~='chanukka']:not([data-feast~='advent']):is([data-look='laden'], [data-look='bunt']) .garland {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 51px;
+  height: 26px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='136' height='26'%3E%3Cpath d='M0 4 Q34.0 12 68.0 4 Q102.0 12 136 4' fill='none' stroke='%237b8aa0' stroke-width='1.6'/%3E%3Cpath d='M1.5 6.8 L15.5 6.8 L8.5 19.8 Z' fill='%231a62c2' stroke='%237b8aa0' stroke-width='.7'/%3E%3Cpath d='M18.5 8.8 L32.5 8.8 L25.5 21.8 Z' fill='%23ffffff' stroke='%237b8aa0' stroke-width='.7'/%3E%3Cpath d='M35.5 8.8 L49.5 8.8 L42.5 21.8 Z' fill='%239fb3cc' stroke='%237b8aa0' stroke-width='.7'/%3E%3Cpath d='M52.5 6.8 L66.5 6.8 L59.5 19.8 Z' fill='%231a62c2' stroke='%237b8aa0' stroke-width='.7'/%3E%3Cpath d='M69.5 6.8 L83.5 6.8 L76.5 19.8 Z' fill='%23ffffff' stroke='%237b8aa0' stroke-width='.7'/%3E%3Cpath d='M86.5 8.8 L100.5 8.8 L93.5 21.8 Z' fill='%239fb3cc' stroke='%237b8aa0' stroke-width='.7'/%3E%3Cpath d='M103.5 8.8 L117.5 8.8 L110.5 21.8 Z' fill='%231a62c2' stroke='%237b8aa0' stroke-width='.7'/%3E%3Cpath d='M120.5 6.8 L134.5 6.8 L127.5 19.8 Z' fill='%23ffffff' stroke='%237b8aa0' stroke-width='.7'/%3E%3C/svg%3E") 0 0 / 136px 26px repeat-x;
+  pointer-events: none;
+}
+:root[data-feast~='chanukka']:not([data-feast~='advent'])[data-look='bunt'] .garland {
+  top: -5px;
+}
+:root[data-feast~='chanukka']:not([data-feast~='advent']) .garland::before,
+:root[data-feast~='chanukka']:not([data-feast~='advent']) .garland::after {
+  content: none;
+}
+
+:root[data-feast~='opferfest']:is([data-look='laden'], [data-look='bunt']) .garland {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 51px;
+  height: 38px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='136' height='38'%3E%3Cpath d='M0 4 Q34.0 12 68.0 4 Q102.0 12 136 4' fill='none' stroke='%23b8860b' stroke-width='1.6'/%3E%3Cpath d='M17 7.0 V11.0 M12 16.0 L17 11.0 L22 16.0 Z' stroke='%238a6a2a' fill='%23e0a800'/%3E%3Crect x='12' y='16.0' width='10' height='13' rx='2' fill='%23ffe7a0' stroke='%23b8860b' stroke-width='1.2'/%3E%3Cpath d='M13 29.0 H21 L17 33.0 Z' fill='%23e0a800'/%3E%3Cpath d='M85 7.0 V11.0 M80 16.0 L85 11.0 L90 16.0 Z' stroke='%238a6a2a' fill='%23e0a800'/%3E%3Crect x='80' y='16.0' width='10' height='13' rx='2' fill='%23ffe7a0' stroke='%23b8860b' stroke-width='1.2'/%3E%3Cpath d='M81 29.0 H89 L85 33.0 Z' fill='%23e0a800'/%3E%3Cpath d='M51 7.0 v5' stroke='%23b8860b' stroke-width='1'/%3E%3Cpath d='M50.0 12.0 a7 7 0 1 0 7 9.5 a5.5 5.5 0 1 1 -7 -9.5 z' fill='%23f5c000' stroke='%23b8860b' stroke-width='.8'/%3E%3Cpath d='M119 7.0 v5' stroke='%23b8860b' stroke-width='1'/%3E%3Cpath d='M118.0 12.0 a7 7 0 1 0 7 9.5 a5.5 5.5 0 1 1 -7 -9.5 z' fill='%23f5c000' stroke='%23b8860b' stroke-width='.8'/%3E%3Ccircle cx='34' cy='11.0' r='2.6' fill='%23e3263b'/%3E%3Ccircle cx='68' cy='7.0' r='2.6' fill='%2323883f'/%3E%3Ccircle cx='102' cy='11.0' r='2.6' fill='%231a62c2'/%3E%3C/svg%3E") 0 0 / 136px 38px repeat-x;
+  pointer-events: none;
+}
+:root[data-feast~='opferfest'][data-look='bunt'] .garland {
+  top: -5px;
+}
+:root[data-feast~='opferfest'] .garland::before,
+:root[data-feast~='opferfest'] .garland::after {
+  content: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-feast~='martin']:not([data-feast~='karneval']) .garland,
+  :root[data-feast~='opferfest'] .garland {
+    filter: drop-shadow(0 0 3px rgb(255 214 120 / 0.8));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-motion='an'][data-season='herbst']:not([data-feast~='advent'], [data-feast~='karneval'], [data-feast~='ostern'], [data-feast~='ramadan'], [data-feast~='zuckerfest'], [data-feast~='halloween'], [data-feast~='martin'], [data-feast~='chanukka'], [data-feast~='opferfest']) .garland,
+  :root[data-motion='an'][data-feast~='halloween'] .garland,
+  :root[data-motion='an'][data-feast~='martin']:not([data-feast~='karneval']) .garland {
+    transform-origin: 50% 0;
+    animation: streamer-sway 4s ease-in-out infinite alternate;
+  }
+}
+
+/* --- Schildecken im Spielzeugladen: Blätter im Herbst, Spinnweben zu Halloween --- */
+:root[data-look='laden'][data-season='herbst']:not([data-feast~='halloween']) .sign-snow {
+  display: block;
+  position: absolute;
+  left: -8px;
+  right: -8px;
+  top: -12px;
+  height: 24px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='24'%3E%3Cg%3E%3Cpath d='M2 20 Q16 10 34 14' stroke='%237a5a2a' stroke-width='1.6' fill='none'/%3E%3Cg transform='translate(12.0 12.0) rotate(-60) scale(1.0)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%23d9622b' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(22.0 9.0) rotate(-20) scale(1.0)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%23f2c14e' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(30.0 13.0) rotate(30) scale(0.9)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%23b8402a' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(6.0 17.0) rotate(-100) scale(0.8)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%23e8a23a' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") left top / 56px 24px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='24'%3E%3Cg transform='translate(56 0) scale(-1 1)'%3E%3Cpath d='M2 20 Q16 10 34 14' stroke='%237a5a2a' stroke-width='1.6' fill='none'/%3E%3Cg transform='translate(12.0 12.0) rotate(-60) scale(1.0)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%23d9622b' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(22.0 9.0) rotate(-20) scale(1.0)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%23f2c14e' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(30.0 13.0) rotate(30) scale(0.9)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%23b8402a' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(6.0 17.0) rotate(-100) scale(0.8)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%23e8a23a' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") right top / 56px 24px no-repeat;
+  pointer-events: none;
+}
+:root[data-look='laden'][data-feast~='halloween'] .sign-snow {
+  display: block;
+  position: absolute;
+  left: -8px;
+  right: -8px;
+  top: -12px;
+  height: 42px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='42'%3E%3Cg%3E%3Cg fill='none' stroke='%23b8bcc8' stroke-width='.9'%3E%3Cpath d='M9 13 L52 13'/%3E%3Cpath d='M9 13 L46 28'/%3E%3Cpath d='M9 13 L32 38'/%3E%3Cpath d='M9 13 L9 40'/%3E%3Cpath d='M23.2 13.0 Q20.6 15.2 21.2 17.9 Q17.7 18.8 16.6 21.2 Q12.3 20.6 9.0 21.9'/%3E%3Cpath d='M35.7 13.0 Q30.8 17.1 31.9 22.3 Q25.4 23.9 23.3 28.5 Q15.3 27.2 9.0 29.7'/%3E%3Cpath d='M47.7 13.0 Q40.7 18.9 42.3 26.5 Q32.8 28.8 29.7 35.5 Q18.1 33.6 9.0 37.3'/%3E%3C/g%3E%3Cpath d='M36 22 V29' stroke='%23b8bcc8' stroke-width='.8'/%3E%3Cg stroke='%234a3a5a' stroke-width='1' stroke-linecap='round'%3E%3Cpath d='M33 31 l-3 -2 M33 33 l-3.5 0 M33 35 l-3 2 M39 31 l3 -2 M39 33 l3.5 0 M39 35 l3 2'/%3E%3C/g%3E%3Ccircle cx='36' cy='33' r='3.6' fill='%234a3a5a'/%3E%3Ccircle cx='34.8' cy='32.4' r='1' fill='%23fff'/%3E%3Ccircle cx='37.2' cy='32.4' r='1' fill='%23fff'/%3E%3C/g%3E%3C/svg%3E") left top / 56px 42px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='42'%3E%3Cg transform='translate(56 0) scale(-1 1)'%3E%3Cg fill='none' stroke='%23b8bcc8' stroke-width='.9'%3E%3Cpath d='M9 13 L52 13'/%3E%3Cpath d='M9 13 L46 28'/%3E%3Cpath d='M9 13 L32 38'/%3E%3Cpath d='M9 13 L9 40'/%3E%3Cpath d='M23.2 13.0 Q20.6 15.2 21.2 17.9 Q17.7 18.8 16.6 21.2 Q12.3 20.6 9.0 21.9'/%3E%3Cpath d='M35.7 13.0 Q30.8 17.1 31.9 22.3 Q25.4 23.9 23.3 28.5 Q15.3 27.2 9.0 29.7'/%3E%3Cpath d='M47.7 13.0 Q40.7 18.9 42.3 26.5 Q32.8 28.8 29.7 35.5 Q18.1 33.6 9.0 37.3'/%3E%3C/g%3E%3Cpath d='M36 22 V29' stroke='%23b8bcc8' stroke-width='.8'/%3E%3Cg stroke='%234a3a5a' stroke-width='1' stroke-linecap='round'%3E%3Cpath d='M33 31 l-3 -2 M33 33 l-3.5 0 M33 35 l-3 2 M39 31 l3 -2 M39 33 l3.5 0 M39 35 l3 2'/%3E%3C/g%3E%3Ccircle cx='36' cy='33' r='3.6' fill='%234a3a5a'/%3E%3Ccircle cx='34.8' cy='32.4' r='1' fill='%23fff'/%3E%3Ccircle cx='37.2' cy='32.4' r='1' fill='%23fff'/%3E%3C/g%3E%3C/svg%3E") right top / 56px 42px no-repeat;
+  pointer-events: none;
+}
+
+/* Ein kleines Gespenst schaut hinter dem Schild hervor (wie der Osterhase) */
+:root[data-look='laden'][data-feast~='halloween'] .sign-peek {
+  display: block;
+  position: absolute;
+  left: 52%;
+  bottom: calc(100% - 6px);
+  width: 46px;
+  height: 40px;
+  pointer-events: none;
+}
+:root[data-feast~='halloween'] .sign-peek i {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='40'%3E%3Cpath d='M8 40 V21 A15 15 0 0 1 38 21 V40 Z' fill='%23fff' stroke='%23c9cfe0' stroke-width='1.4'/%3E%3Cellipse cx='18' cy='21' rx='2.6' ry='3.2' fill='%232b2f4a'/%3E%3Cellipse cx='28' cy='21' rx='2.6' ry='3.2' fill='%232b2f4a'/%3E%3Ccircle cx='18.8' cy='20' r='.9' fill='%23fff'/%3E%3Ccircle cx='28.8' cy='20' r='.9' fill='%23fff'/%3E%3Cpath d='M19.5 28 Q23 31 26.5 28' stroke='%232b2f4a' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3Cellipse cx='13' cy='26' rx='2.6' ry='1.6' fill='%23ffb3c4'/%3E%3Cellipse cx='33' cy='26' rx='2.6' ry='1.6' fill='%23ffb3c4'/%3E%3Cellipse cx='8' cy='37' rx='5' ry='3.2' fill='%23fff' stroke='%23c9cfe0' stroke-width='1.2'/%3E%3Cellipse cx='38' cy='37' rx='5' ry='3.2' fill='%23fff' stroke='%23c9cfe0' stroke-width='1.2'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* --- Regalbretter im Spielzeugladen --- */
+:root[data-season='sommer']:not([data-feast~='advent'], [data-feast~='karneval'], [data-feast~='ostern'], [data-feast~='ramadan'], [data-feast~='zuckerfest'], [data-feast~='halloween'], [data-feast~='martin'], [data-feast~='chanukka'], [data-feast~='opferfest'])[data-look='laden'] .shelf-row {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='13'%3E%3Cpath d='M0 13 Q10 10 20 12.5 Q32 10 44 12.5 Q56 10 70 12 Q76 11 80 13 Z' fill='%23f1d9a0'/%3E%3Cpath d='M8 13 Q6 5 12 4 Q18 5 16 13 Z' fill='%23f6a5c0' stroke='%23c77a96' stroke-width='.8'/%3E%3Cpath d='M12 4.5 V13 M9.5 6 L10.5 13 M14.5 6 L13.5 13' stroke='%23c77a96' stroke-width='.7'/%3E%3Cpath d='M40.0 3.4 L41.4 6.7 L44.9 7.0 L42.2 9.3 L43.1 12.8 L40.0 10.9 L36.9 12.8 L37.8 9.3 L35.1 7.0 L38.6 6.7 Z' fill='%23ff8a3a' stroke='%23c45a1a' stroke-width='.8'/%3E%3Cellipse cx='64' cy='11' rx='4' ry='2.6' fill='%23fff' stroke='%23c9c1b0' stroke-width='.8'/%3E%3Ccircle cx='30' cy='12' r='1.6' fill='%23b9a88a'/%3E%3C/svg%3E") left bottom 14px / 80px 13px repeat-x,
+    linear-gradient(var(--wood-top) 0 4px, var(--wood) 4px 11px, var(--wood-dark) 11px) left bottom 6px / 100% 14px no-repeat,
+    linear-gradient(rgb(0 0 0 / 0.14), transparent) left bottom 0 / 100% 6px no-repeat;
+}
+
+:root[data-season='herbst']:not([data-feast~='advent'], [data-feast~='karneval'], [data-feast~='ostern'], [data-feast~='ramadan'], [data-feast~='zuckerfest'], [data-feast~='halloween'], [data-feast~='martin'], [data-feast~='chanukka'], [data-feast~='opferfest'])[data-look='laden'] .shelf-row {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='13'%3E%3Cg transform='translate(8 10) rotate(80)'%3E%3Cpath d='M0 0 Q4 2.6 0 9 Q-4 2.6 0 0 Z' fill='%23d9622b' stroke='rgba(0,0,0,.18)' stroke-width='.6'/%3E%3C/g%3E%3Cg transform='translate(22 10) rotate(100)'%3E%3Cpath d='M0 0 Q4 2.6 0 9 Q-4 2.6 0 0 Z' fill='%23f2c14e' stroke='rgba(0,0,0,.18)' stroke-width='.6'/%3E%3C/g%3E%3Cg transform='translate(46 10) rotate(75)'%3E%3Cpath d='M0 0 Q4 2.6 0 9 Q-4 2.6 0 0 Z' fill='%23b8402a' stroke='rgba(0,0,0,.18)' stroke-width='.6'/%3E%3C/g%3E%3Cg transform='translate(60 10) rotate(105)'%3E%3Cpath d='M0 0 Q4 2.6 0 9 Q-4 2.6 0 0 Z' fill='%23e8a23a' stroke='rgba(0,0,0,.18)' stroke-width='.6'/%3E%3C/g%3E%3Cellipse cx='34' cy='10.4' rx='2.6' ry='3.2' fill='%23b07a3a'/%3E%3Cpath d='M31 9 Q34 6 37 9 Z' fill='%236b4a2e'/%3E%3C/svg%3E") left bottom 14px / 70px 13px repeat-x,
+    linear-gradient(var(--wood-top) 0 4px, var(--wood) 4px 11px, var(--wood-dark) 11px) left bottom 6px / 100% 14px no-repeat,
+    linear-gradient(rgb(0 0 0 / 0.14), transparent) left bottom 0 / 100% 6px no-repeat;
+}
+
+:root[data-feast~='halloween'][data-look='laden'] .shelf-row {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='14'%3E%3Cpath d='M16.0 -2.0 v3' stroke='%234a3a5a' stroke-width='1'/%3E%3Cellipse cx='13.6' cy='6.0' rx='3.8' ry='4.2' fill='%23e07a1a'/%3E%3Cellipse cx='18.4' cy='6.0' rx='3.8' ry='4.2' fill='%23e07a1a'/%3E%3Cellipse cx='16.0' cy='6.0' rx='3.0' ry='4.5' fill='%23ff9f3a'/%3E%3Cpath d='M16.0 1.0 q1 -2 3 -2' stroke='%233f7a35' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='14.0' cy='5.0' r='.9' fill='%235a2a0a'/%3E%3Ccircle cx='18.0' cy='5.0' r='.9' fill='%235a2a0a'/%3E%3Cpath d='M14.0 8.0 q2 1.6 4 0' stroke='%235a2a0a' stroke-width='.9' fill='none'/%3E%3Cpath d='M62.0 -1.0 v3' stroke='%234a3a5a' stroke-width='1'/%3E%3Cellipse cx='59.6' cy='6.4' rx='3.3' ry='3.7' fill='%23e07a1a'/%3E%3Cellipse cx='64.4' cy='6.4' rx='3.3' ry='3.7' fill='%23e07a1a'/%3E%3Cellipse cx='62.0' cy='6.4' rx='2.6' ry='4.0' fill='%23ff9f3a'/%3E%3Cpath d='M62.0 2.0 q1 -2 3 -2' stroke='%233f7a35' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='60.0' cy='5.4' r='.9' fill='%235a2a0a'/%3E%3Ccircle cx='64.0' cy='5.4' r='.9' fill='%235a2a0a'/%3E%3Cpath d='M60.0 8.4 q2 1.6 4 0' stroke='%235a2a0a' stroke-width='.9' fill='none'/%3E%3Cg transform='rotate(-14 38 10)'%3E%3Cpath d='M31 10 l-3 -2.6 v5.2 z M45 10 l3 -2.6 v5.2 z' fill='%23c84bd6'/%3E%3Cellipse cx='38' cy='10' rx='6' ry='3.6' fill='%236b3fa0'/%3E%3C/g%3E%3C/svg%3E") left bottom 14px / 90px 14px repeat-x,
+    linear-gradient(var(--wood-top) 0 4px, var(--wood) 4px 11px, var(--wood-dark) 11px) left bottom 6px / 100% 14px no-repeat,
+    linear-gradient(rgb(0 0 0 / 0.14), transparent) left bottom 0 / 100% 6px no-repeat;
+}
+
+:root[data-look='laden'][data-season='sommer'] .toybox-item::after {
+  background:
+    radial-gradient(circle, #f6a5c0 0 2px, transparent 2.6px) 5px 0 / 29px 5px repeat-x,
+    radial-gradient(circle, #ff8a3a 0 2px, transparent 2.6px) 17px 0 / 29px 5px repeat-x,
+    linear-gradient(#f1d9a0 0 3px, var(--wood-top) 3px 5px, var(--wood) 5px 11px, var(--wood-dark) 11px);
+}
+:root[data-look='laden']:is([data-season='herbst'], [data-feast~='halloween']) .toybox-item::after {
+  background:
+    radial-gradient(ellipse 3px 2px, #d9622b 0 98%, transparent) 4px 1px / 27px 5px repeat-x,
+    radial-gradient(ellipse 3px 2px, #f2c14e 0 98%, transparent) 14px 2px / 27px 5px repeat-x,
+    radial-gradient(ellipse 3px 2px, #b8402a 0 98%, transparent) 22px 1px / 27px 5px repeat-x,
+    linear-gradient(transparent 0 3px, var(--wood-top) 3px 5px, var(--wood) 5px 11px, var(--wood-dark) 11px);
+}
+@media (min-width: 700px) {
+  :root[data-look='laden']:is([data-season='sommer'], [data-season='herbst'], [data-feast~='halloween']) .shelf-row {
+    background: none;
+  }
+}
+
+/* --- Fallendes Laub im Herbst, nachts zu Halloween Fledermäuse --- */
+:root[data-look='laden'][data-season='herbst']:not([data-feast~='karneval']) body::before {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  inset: -600px -300px 0 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg transform='translate(100.7 52.2) rotate(333) scale(0.7193145694507249)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%23d9622b' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(240.0 36.4) rotate(298) scale(0.7231995699098827)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%23f2c14e' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(152.1 20.5) rotate(222) scale(0.8672688605483038)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%23b8402a' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(77.4 164.3) rotate(30) scale(1.0307408498688153)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%23e8a23a' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(44.7 72.5) rotate(321) scale(0.933198761784163)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%23c7782e' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(27.3 174.0) rotate(25) scale(1.090502042237168)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%238f5a2a' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(23.0 250.4) rotate(148) scale(0.8676556174285861)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%23d9622b' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(161.4 169.9) rotate(286) scale(1.0264505436480127)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%23f2c14e' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(60.6 172.8) rotate(327) scale(0.7751484107148574)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%23b8402a' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(37.3 209.4) rotate(288) scale(0.723840467986493)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%23e8a23a' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(67.7 200.5) rotate(218) scale(1.0108915099923228)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%23c7782e' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(140.4 268.6) rotate(185) scale(0.8199067987454729)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%238f5a2a' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(232.4 205.7) rotate(124) scale(0.7327420043183079)'%3E%3Cpath d='M0 0 Q6 4 0 13 Q-6 4 0 0 Z' fill='%23d9622b' stroke='rgba(0,0,0,.18)' stroke-width='.7'/%3E%3Cpath d='M0 1 V11' stroke='rgba(0,0,0,.22)' stroke-width='.8'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 300px 300px;
+  opacity: 0.5;
+  pointer-events: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-look='laden'][data-season='herbst']:not([data-feast~='karneval']) body::before {
+    opacity: 0.3;
+  }
+  :root[data-look='laden'][data-feast~='halloween'] body::before {
+    content: '';
+    position: fixed;
+    z-index: -1;
+    inset: -600px -300px 0 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg transform='translate(79.5 161.5) scale(1.0)'%3E%3Cpath d='M0 4 Q3 -1 7 3 Q8 0 9 2.4 Q10 0 11 3 Q15 -1 18 4 Q14 3 13 7 Q10 5.4 9 7.4 Q8 5.4 5 7 Q4 3 0 4 Z' fill='%239a7ad6'/%3E%3Ccircle cx='8' cy='3.6' r='.7' fill='%23ffd35a'/%3E%3Ccircle cx='10' cy='3.6' r='.7' fill='%23ffd35a'/%3E%3C/g%3E%3Cg transform='translate(171.0 182.7) scale(0.8)'%3E%3Cpath d='M0 4 Q3 -1 7 3 Q8 0 9 2.4 Q10 0 11 3 Q15 -1 18 4 Q14 3 13 7 Q10 5.4 9 7.4 Q8 5.4 5 7 Q4 3 0 4 Z' fill='%239a7ad6'/%3E%3Ccircle cx='8' cy='3.6' r='.7' fill='%23ffd35a'/%3E%3Ccircle cx='10' cy='3.6' r='.7' fill='%23ffd35a'/%3E%3C/g%3E%3Cg transform='translate(23.3 237.7) scale(0.9)'%3E%3Cpath d='M0 4 Q3 -1 7 3 Q8 0 9 2.4 Q10 0 11 3 Q15 -1 18 4 Q14 3 13 7 Q10 5.4 9 7.4 Q8 5.4 5 7 Q4 3 0 4 Z' fill='%239a7ad6'/%3E%3Ccircle cx='8' cy='3.6' r='.7' fill='%23ffd35a'/%3E%3Ccircle cx='10' cy='3.6' r='.7' fill='%23ffd35a'/%3E%3C/g%3E%3Cg transform='translate(78.6 278.9) scale(1.0)'%3E%3Cpath d='M0 4 Q3 -1 7 3 Q8 0 9 2.4 Q10 0 11 3 Q15 -1 18 4 Q14 3 13 7 Q10 5.4 9 7.4 Q8 5.4 5 7 Q4 3 0 4 Z' fill='%239a7ad6'/%3E%3Ccircle cx='8' cy='3.6' r='.7' fill='%23ffd35a'/%3E%3Ccircle cx='10' cy='3.6' r='.7' fill='%23ffd35a'/%3E%3C/g%3E%3Cg transform='translate(229.1 143.9) scale(1.1)'%3E%3Cpath d='M0 4 Q3 -1 7 3 Q8 0 9 2.4 Q10 0 11 3 Q15 -1 18 4 Q14 3 13 7 Q10 5.4 9 7.4 Q8 5.4 5 7 Q4 3 0 4 Z' fill='%239a7ad6'/%3E%3Ccircle cx='8' cy='3.6' r='.7' fill='%23ffd35a'/%3E%3Ccircle cx='10' cy='3.6' r='.7' fill='%23ffd35a'/%3E%3C/g%3E%3Cg transform='translate(57.7 185.1) scale(1.2)'%3E%3Cpath d='M0 4 Q3 -1 7 3 Q8 0 9 2.4 Q10 0 11 3 Q15 -1 18 4 Q14 3 13 7 Q10 5.4 9 7.4 Q8 5.4 5 7 Q4 3 0 4 Z' fill='%239a7ad6'/%3E%3Ccircle cx='8' cy='3.6' r='.7' fill='%23ffd35a'/%3E%3Ccircle cx='10' cy='3.6' r='.7' fill='%23ffd35a'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 300px 300px;
+    opacity: 0.55;
+    pointer-events: none;
+  }
+  /* Lichter am Schild abwechselnd orange und lila */
+  :root[data-look='laden'][data-feast~='halloween'] .sign-bulbs::before {
+    --bulb: radial-gradient(circle, #fff1d6 0 1.8px, #ff9a2e 2.6px, rgb(255 140 40 / 0.45) 4px, transparent 7px);
+  }
+  :root[data-look='laden'][data-feast~='halloween'] .sign-bulbs::after {
+    --bulb: radial-gradient(circle, #f3e1ff 0 1.8px, #b86bff 2.6px, rgb(170 90 255 / 0.45) 4px, transparent 7px);
+    opacity: 0.8;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-motion='an'][data-look='laden'][data-season='herbst']:not([data-feast~='karneval']) body::before {
+    will-change: transform;
+    animation: leaf-drift 40s linear infinite;
+  }
+}
+@keyframes leaf-drift {
+  to {
+    transform: translate(-300px, 600px);
+  }
+}
+
+/* --- Etwas zum Antippen oben auf dem Schild: Eiswagen, Laubhaufen, Nikolausstiefel --- */
+.sign-toy {
+  position: absolute;
+  z-index: 4;
+  left: 20%;
+  bottom: calc(100% - 12px);
+  width: 66px;
+  height: 60px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transform-origin: 50% 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+.sign-toy svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.18));
+}
+.sign-toy:focus-visible {
+  outline: 3px solid var(--brick-blue);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+:root[data-look='bunt'] .shop-sign:has(.sign-toy) {
+  /* „Bunt“: Platz über der Überschrift, dort steht das Spielzeug rechts oben */
+  margin-top: 34px;
+}
+:root[data-look='bunt'] .sign-toy {
+  left: auto;
+  right: 2px;
+  bottom: calc(100% - 2px);
+  width: 58px;
+  height: 52px;
+}
+:root[data-look='klar'] .sign-toy {
+  /* „Klar“ zeigt nur den Nikolausstiefel: rechts unten neben den Zahlen */
+  left: auto;
+  right: 4px;
+  bottom: -4px;
+  width: 42px;
+  height: 42px;
+}
+.toy-laub-pile {
+  transform-origin: 30px 46px;
+  transition: transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.toy-laub.size-1 .toy-laub-pile {
+  transform: scale(1.18);
+}
+.toy-laub.size-2 .toy-laub-pile {
+  transform: scale(1.36);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-motion='an'] .sign-toy.toy-wiggle {
+    animation: toy-wiggle 0.45s ease-in-out;
+  }
+}
+@keyframes toy-wiggle {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: rotate(-7deg);
+  }
+  60% {
+    transform: rotate(6deg);
+  }
+}
+
+/* Noppis Eisdiele */
+.ice-sheet {
+  display: grid;
+  gap: 12px;
+}
+.ice-hint {
+  margin: 0;
+  font-weight: 600;
+}
+.ice-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.ice-cone {
+  flex: none;
+  width: 96px;
+  height: auto;
+}
+.ice-flavours {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.ice-flavour {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.ice-flavour i {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px rgb(0 0 0 / 0.2);
+}
+.ice-flavour:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.ice-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.ice-scoop {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-motion='an'] .ice-scoop {
+    animation: scoop-drop 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+}
+@keyframes scoop-drop {
+  from {
+    transform: translateY(-14px) scale(0.6);
+    opacity: 0;
+  }
+}
+
+/* --- Festkarten auf der Startseite: Halloween, St. Martin, Chanukka, Opferfest --- */
+.fest-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 16px 14px;
+  padding: 14px;
+  border-radius: var(--radius);
+  color: #fff;
+  box-shadow:
+    var(--edge),
+    0 6px 16px rgb(0 0 0 / 0.18);
+}
+.fest-mini {
+  flex: none;
+}
+.fest-text {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.fest-text b {
+  font: 700 18px/1.2 var(--font-fun);
+}
+.fest-text > span {
+  font-size: 14px;
+  line-height: 1.35;
+}
+.fest-label {
+  font-weight: 700;
+}
+.fest-btn {
+  flex: none;
+  min-height: 44px;
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.2);
+}
+.svg-defs {
+  position: absolute;
+}
+:root[data-look='bunt'] .fest-card {
+  border-radius: 18px;
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.35);
+}
+:root[data-look='klar'] .fest-card {
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+:root[data-look='klar'] .fest-text b {
+  color: inherit;
+}
+
+/* Halloween */
+.fc-halloween {
+  background:
+    radial-gradient(circle, rgb(255 200 120 / 0.3) 0 1.1px, transparent 1.6px) 9px 7px / 43px 37px,
+    linear-gradient(135deg, #3a1f5c, #5b2a6e 60%, #7a3a3a);
+}
+.fc-halloween .fest-text b {
+  color: #ffb347;
+}
+.fc-halloween .fest-btn {
+  background: #ff9f3a;
+  color: #2b1400;
+}
+.hw-ghost {
+  position: absolute;
+  right: 84px;
+  top: -34px;
+  pointer-events: none;
+}
+.hw-ghost i {
+  position: absolute;
+  left: 46px;
+  top: 2px;
+  padding: 2px 9px;
+  border-radius: 12px;
+  background: #fff;
+  color: #3a1f5c;
+  font: 700 16px/1.3 var(--font-fun);
+  font-style: normal;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.2);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-motion='an'] .hw-ghost {
+    animation: boo-pop 1.8s ease-out forwards;
+  }
+}
+@keyframes boo-pop {
+  0% {
+    transform: translateY(34px) scale(0.4);
+    opacity: 0;
+  }
+  18% {
+    transform: translateY(-4px) scale(1.06);
+    opacity: 1;
+  }
+  30%,
+  78% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-18px);
+    opacity: 0;
+  }
+}
+
+/* St. Martin: Laternenumzug */
+.fc-martin {
+  flex-direction: column;
+  align-items: stretch;
+  background:
+    radial-gradient(circle, rgb(255 255 255 / 0.35) 0 1px, transparent 1.5px) 11px 5px / 53px 31px,
+    linear-gradient(160deg, #1d2a5a, #2e3f7a);
+}
+.martin-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.fc-martin .fest-text b {
+  color: #ffd35a;
+}
+.fc-martin .fest-btn {
+  background: #ffd35a;
+  color: #3a2a00;
+}
+.martin-parade {
+  position: relative;
+  height: 64px;
+  overflow: hidden;
+}
+.martin-walk {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 18px;
+  height: 100%;
+}
+.martin-lantern {
+  transform-origin: 50% 0;
+}
+.martin-lantern svg {
+  display: block;
+  filter: brightness(0.62) saturate(0.7);
+  transition: filter 0.5s calc(var(--i) * 0.15s);
+}
+.ml-glow {
+  opacity: 0;
+  transition: opacity 0.5s calc(var(--i) * 0.15s);
+}
+.fc-martin.lit .martin-lantern svg {
+  filter: none;
+}
+.fc-martin.lit .ml-glow {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-motion='an'] .martin-lantern {
+    animation: lantern-sway 2.4s ease-in-out infinite alternate;
+    animation-delay: calc(var(--i) * -0.45s);
+  }
+  :root[data-motion='an'] .fc-martin.lit .martin-walk {
+    animation: martin-walk 14s ease-in-out infinite;
+  }
+}
+@keyframes lantern-sway {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}
+@keyframes martin-walk {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateX(-16%);
+  }
+  75% {
+    transform: translateX(16%);
+  }
+}
+:root[data-look='klar'] .fc-martin .fest-btn,
+:root[data-look='klar'] .fc-chanukka .fest-btn {
+  background: var(--ink);
+  color: var(--surface);
+}
+:root[data-look='klar'] .martin-parade {
+  border-radius: 10px;
+  background: #1d2a5a;
+}
+
+/* Chanukka: Leuchter aus Steinen und Dreidel */
+.fc-chanukka {
+  flex-direction: column;
+  align-items: stretch;
+  background:
+    radial-gradient(circle, rgb(255 255 255 / 0.3) 0 1px, transparent 1.5px) 7px 9px / 41px 33px,
+    linear-gradient(135deg, #1b4f9c, #2f6fc4 60%, #4f84cf);
+}
+.ch-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ch-menorah {
+  display: block;
+  width: 100%;
+  max-width: 240px;
+  height: auto;
+  margin: 2px auto 4px;
+}
+.fc-chanukka .fest-btn {
+  align-self: center;
+  background: #eef3fa;
+  color: #123a75;
+}
+.fc-chanukka .fest-btn:disabled {
+  opacity: 0.8;
+}
+.ch-dreidel {
+  flex: none;
+  width: 48px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.ch-dreidel svg {
+  transform-origin: 50% 60%;
+}
+.ch-flame {
+  transform-box: view-box;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-motion='an'] .ch-dreidel.spinning svg {
+    animation: dreidel-spin 1.1s cubic-bezier(0.2, 0.6, 0.3, 1);
+  }
+  :root[data-motion='an'] .ch-flame {
+    animation: flame 1.1s ease-in-out infinite alternate;
+  }
+}
+@keyframes dreidel-spin {
+  0% {
+    transform: rotate(0);
+  }
+  85% {
+    transform: rotate(1060deg);
+  }
+  92% {
+    transform: rotate(1088deg);
+  }
+  100% {
+    transform: rotate(1080deg);
+  }
+}
+@keyframes flame {
+  from {
+    transform: scale(1, 1);
+  }
+  to {
+    transform: scale(0.9, 1.1);
+  }
+}
+:root[data-look='klar'] .ch-dreidel {
+  color: inherit;
+}
+
+/* Opferfest: Lichterkette zum Anknipsen */
+.fc-opfer {
+  flex-direction: column;
+  align-items: stretch;
+  background:
+    radial-gradient(circle, rgb(255 236 170 / 0.35) 0 1.1px, transparent 1.6px) 7px 9px / 47px 37px,
+    linear-gradient(135deg, #17433f, #1f5a4f 55%, #2d3f73);
+}
+.opfer-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.fc-opfer .fest-text b {
+  color: #ffd35a;
+}
+.fc-opfer .fest-btn {
+  align-self: center;
+  background: #ffd35a;
+  color: #3a2a00;
+}
+.opfer-lights {
+  position: relative;
+  height: 36px;
+  margin: 0 6px;
+}
+.opfer-lights svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 36px;
+}
+.opfer-lights i {
+  position: absolute;
+  width: 10px;
+  height: 14px;
+  margin-left: -5px;
+  border-radius: 50% 50% 45% 45%;
+  background: color-mix(in srgb, var(--c) 30%, #4a4a4a);
+  transition:
+    background 0.3s calc(var(--i) * 0.12s),
+    box-shadow 0.3s calc(var(--i) * 0.12s);
+}
+.opfer-lights i::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: -3px;
+  width: 6px;
+  height: 4px;
+  border-radius: 1px;
+  background: #3b3f4a;
+}
+.fc-opfer.lit .opfer-lights i {
+  background: var(--c);
+  box-shadow: 0 0 10px 3px color-mix(in srgb, var(--c) 65%, transparent);
+}
+:root[data-look='klar'] .fc-opfer .fest-mini path {
+  fill: #e0a800;
+  stroke: #e0a800;
+}

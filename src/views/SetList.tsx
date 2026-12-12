@@ -9,6 +9,11 @@ import { ReviewCard } from '../components/Review';
 import { SilvesterCard, blastConfetti, launchRocket } from '../components/Fireworks';
 import { CarnivalCard } from '../components/Carnival';
 import { EasterCard, EasterEgg } from '../components/Easter';
+import { SignToy } from '../components/SignToy';
+import { HalloweenCard } from '../components/Halloween';
+import { MartinCard } from '../components/Martin';
+import { ChanukkaCard } from '../components/Chanukka';
+import { OpferfestCard } from '../components/Opferfest';
 import { EidCard } from '../components/Eid';
 import { RamadanCard } from '../components/Ramadan';
 import { BirthdayCard } from '../components/Birthdays';
@@ -227,9 +232,10 @@ export function SetList() {
         >
           <span class="sign-bulbs" aria-hidden="true" />
           <span class="sign-snow" aria-hidden="true" />
-          <span class="sign-bunny" aria-hidden="true">
+          <span class="sign-peek" aria-hidden="true">
             <i />
           </span>
+          <SignToy />
           <div class="shop-sign-text">
             <ToyTitle text={t('Meine Sammlung')} />
             {owned.length > 0 && (
@@ -310,6 +316,10 @@ export function SetList() {
       <CarnivalCard />
       <EasterCard />
       <EidCard />
+      <HalloweenCard />
+      <MartinCard />
+      <ChanukkaCard />
+      <OpferfestCard />
       {sets.length > 0 && <ReviewCard />}
 
       {sets.length === 0 ? (

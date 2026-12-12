@@ -4,7 +4,7 @@
 // Damit es auch auf schwächeren Handys flüssig läuft, ist die Szene in Ebenen geteilt (Ladenfront, zwei Türflügel,
 // Schild, Schmuck über der Tür, Noppi). Bewegt werden nur ganze Ebenen, das Bild selbst wird nicht neu gezeichnet.
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { feastState, now, type FeastState } from '../lib/feasts';
+import { chanukkaNight, feastState, now, type FeastState } from '../lib/feasts';
 import { motionOn, readLook } from '../lib/look';
 import { finishEntrance, startEntrance } from '../lib/entrance';
 import { Noppi } from './Noppi';
@@ -38,13 +38,26 @@ export function frontVariant(fs: FeastState): string {
   const has = (id: string) => fs.feasts.includes(id as never);
   const cls: string[] = [];
   if (fs.season) cls.push('e-' + fs.season);
-  for (const id of ['advent', 'karneval', 'ramadan', 'ostern', 'zuckerfest'] as const) if (has(id)) cls.push('e-' + id);
+  for (const id of [
+    'advent',
+    'nikolaus',
+    'karneval',
+    'ramadan',
+    'ostern',
+    'zuckerfest',
+    'opferfest',
+    'halloween',
+    'martin',
+    'chanukka',
+  ] as const)
+    if (has(id)) cls.push('e-' + id);
   if (has('advent') || fs.season === 'winter') cls.push('e-snowy');
   // Wimpelkette über der Tür, wenn dort nicht schon Girlande oder Laternen hängen
   if (
     !has('advent') &&
     !has('ramadan') &&
     !has('zuckerfest') &&
+    !has('opferfest') &&
     (has('karneval') || has('ostern') || fs.season === 'fruehling' || fs.season === 'sommer')
   )
     cls.push('e-flags');
@@ -64,7 +77,8 @@ export function ShopEntrance() {
   const variant = fs ? frontVariant(fs) : '';
   const confetti = !!fs?.feasts.includes('karneval');
   const snowy = variant.includes('e-snowy');
-  const moon = !!fs && (fs.feasts.includes('ramadan') || fs.feasts.includes('zuckerfest'));
+  const moon = !!fs && (fs.feasts.includes('ramadan') || fs.feasts.includes('zuckerfest') || fs.feasts.includes('opferfest'));
+  const night = fs?.feasts.includes('chanukka') ? (chanukkaNight(now()) ?? 0) : 0;
 
   // Hineingehen: die Szene wächst auf die Tür zu, bis der Türrahmen den ganzen Bildschirm füllt
   useLayoutEffect(() => {
@@ -105,7 +119,7 @@ export function ShopEntrance() {
       <div class="ent-scene" ref={scene}>
         <div class="ent-sky">{moon && <i class="ent-moon" />}</div>
         <div class="ent-frame">
-          <ShopFront variant={variant} />
+          <ShopFront variant={variant} night={night} />
           <div class="ent-door" ref={door} style={place(130, 202, 160, 398)}>
             <div class="ent-leaf ent-leaf-l">
               <DoorLeafSvg side="l" />
