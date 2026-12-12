@@ -2,6 +2,9 @@
 // Ausführen: npm run test:collection
 declare const process: { exit(code: number): never };
 import { MANUFACTURERS } from '../src/data/manufacturers';
+import { exactManufacturer } from '../src/lib/barcode';
+import { storePromise } from '../src/lib/db';
+import { mergeOwnMakers } from '../src/lib/catalog';
 import { buildPool, checkBuild, missingCsv } from '../src/lib/builds';
 import { collectionCsv, parseCsv, parseDate, parseNumber, partsListCsv, planImport, rebrickableSetsCsv, toCsv } from '../src/lib/csv';
 import { imprintDoc, legalDoc, legalHtml, parseInline, privacyDoc } from '../src/legal/content';
@@ -11,7 +14,7 @@ import { newAddress, OLD_HOST } from '../src/lib/site';
 import { wrapText } from '../src/lib/shareImage';
 import { applyMissing, missingQty, missingTotal, setMissing, toMissingLots, validMissing } from '../src/lib/missing';
 import { checkKey, extractKey } from '../src/lib/rebrickable';
-import { priceSources } from '../src/lib/search';
+import { priceSources, searchSources } from '../src/lib/search';
 import { computeStats } from '../src/lib/stats';
 import { formatDuration, today } from '../src/lib/util';
 import { isOwned, setFileIds, validPhotos, type BrickSet, type MissingPart, type PartLot, type PartsList } from '../src/types';
@@ -424,6 +427,55 @@ check(
   }) as typeof fetch)) === 'offline',
   'keine Verbindung',
 );
+
+console.log('\nHersteller');
+{
+  const ids = MANUFACTURERS.map((m) => m.id);
+  const shorts = MANUFACTURERS.map((m) => m.short);
+  check(
+    new Set(ids).size === ids.length && new Set(shorts).size === shorts.length,
+    'Kennungen und Kurzzeichen der Hersteller sind eindeutig',
+  );
+  check(ids[ids.length - 1] === 'sonstige', '„Sonstige“ bleibt am Ende der Liste');
+  const by = (id: string) => MANUFACTURERS.find((m) => m.id === id)!;
+  check(
+    ['bryx', 'hubelino', 'panlos', 'mork', 'sembo', 'banbao', 'qbricks'].every((id) => !!MANUFACTURERS.find((m) => m.id === id)),
+    'neue Hersteller sind in der Liste',
+  );
+  check(by('hubelino').scale === 'gross' && by('bryx').scale === 'system', 'Hubelino im Duplo-Format, BRYX normal');
+  check(
+    exactManufacturer(MANUFACTURERS, 'bryx')?.id === 'bryx' &&
+      exactManufacturer(MANUFACTURERS, 'myBrickZ')?.id === 'bryx' &&
+      exactManufacturer(MANUFACTURERS, 'QBricks')?.id === 'qbricks',
+    'BRYX, myBrickZ und QBricks werden erkannt',
+  );
+  check(
+    exactManufacturer(MANUFACTURERS, 'Bry') === undefined && exactManufacturer(MANUFACTURERS, 'Meine Marke') === undefined,
+    'nur genaue Namen gelten als gleich',
+  );
+  const src = searchSources(by('bryx'), { setNumber: '230101', name: 'Olympiastadion Berlin' });
+  check(src[0]?.label === 'bryxtoys.com' && src[0].url.includes('s=230101'), 'BRYX: Suche im Shop des Herstellers zuerst');
+
+  const st = await storePromise;
+  await st.manufacturers.put({ id: 'eigen-a', name: 'Bryx', scale: 'system', createdAt: 1, updatedAt: 1 });
+  await st.manufacturers.put({ id: 'eigen-b', name: 'Meine Marke', scale: 'system', createdAt: 1, updatedAt: 1 });
+  await st.sets.put(set({ id: 'own-1', manufacturerId: 'eigen-a', updatedAt: 5 }));
+  await st.sets.put(set({ id: 'own-2', manufacturerId: 'eigen-b', updatedAt: 5 }));
+  check((await mergeOwnMakers()) === 1, 'eigener Hersteller „Bryx“ wird mit BRYX zusammengelegt');
+  const a = await st.sets.get('own-1');
+  check(
+    a?.manufacturerId === 'bryx' && (a?.updatedAt ?? 0) > 5,
+    'sein Set gehört jetzt zu BRYX (neu gespeichert, damit es abgeglichen wird)',
+  );
+  check(
+    (await st.sets.get('own-2'))?.manufacturerId === 'eigen-b' && !!(await st.manufacturers.get('eigen-b')),
+    'andere eigene Hersteller bleiben',
+  );
+  check(
+    !(await st.manufacturers.get('eigen-a')) && (await mergeOwnMakers()) === 0,
+    'doppelter Eintrag ist weg, zweiter Lauf ändert nichts',
+  );
+}
 
 if (failures) {
   console.log(`\n${failures} Fehler`);

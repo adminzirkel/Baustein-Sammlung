@@ -396,11 +396,13 @@ async function main() {
   check(mid('LEGO') === 'lego' && mid('LEGO Duplo') === 'duplo' && mid('LEGO Technic') === 'lego', 'Marke → LEGO / Duplo');
   check(mid('Kiddy Craft') === 'kiddicraft' && mid('COBI') === 'cobi' && mid('Keeppley / Qman') === 'keeppley' && mid('BlueBrixx') === 'bluebrixx', 'Marke → Hersteller aus dem Katalog');
   check(mid('Unbekannt GmbH') === undefined && mid('') === undefined, 'unbekannte Marke bleibt offen');
+  check(mid('BRYX') === 'bryx' && mid('Sembo Block') === 'sembo' && mid('Q-Bricks') === 'qbricks' && mid('Hubelino') === 'hubelino' && mid('Panlos') === 'panlos', 'neue Marken → Hersteller aus dem Katalog');
   const bs = parseBrickset(BRICKSET_HIT, new URL('https://brickset.com/sets?query=5702017162126'));
   check(bs.length === 1 && bs[0].setNumber === '60337' && bs[0].name === 'Express Passenger Train' && bs[0].brand === 'LEGO', 'Brickset: Nummer ohne „-1“, Name ohne Nummer, Marke');
   check(bs[0]?.theme === 'City' && bs[0].year === 2022 && bs[0].pieces === 764 && bs[0].image?.includes('/sets/large/60337-1.jpg'), 'Brickset: Thema, Jahr, Teile, großes Bild');
   check(parseBrickset(BRICKSET_NONE, new URL('https://brickset.com/')).length === 0, 'Brickset: keine Treffer');
   check(brandIn('LEGO DUPLO Familienhaus') === 'LEGO Duplo' && brandIn('Kiddy Craft Station') === 'Kiddicraft' && brandIn('Cobi Panzer') === 'COBI' && brandIn('Kaffeemaschine') === '', 'Marken im Text erkannt');
+  check(brandIn('BRYX Olympiastadion Berlin 230101') === 'BRYX' && brandIn('myBrickZ Bahnhof') === 'BRYX' && brandIn('Hubelino Kugelbahn') === 'Hubelino' && brandIn('Sembo Block Street View') === 'Sembo' && brandIn('Q-Bricks Unicolor') === 'Q-Bricks' && brandIn('Mork Modular') === 'Mork', 'neue Marken im Text erkannt');
 
   brickCalls = [];
   pageCalls = [];

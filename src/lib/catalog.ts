@@ -1,6 +1,7 @@
 import { MANUFACTURERS, type Manufacturer } from '../data/manufacturers';
 import type { CustomManufacturer } from '../types';
-import { storePromise } from './db';
+import { exactManufacturer } from './barcode';
+import { notifyChange, storePromise } from './db';
 import { useData } from './hooks';
 
 import { t } from '../i18n';
@@ -38,4 +39,27 @@ export function useCatalog(): Manufacturer[] {
 
 export function pick(list: Manufacturer[], id: string): Manufacturer {
   return list.find((m) => m.id === id) ?? list[list.length - 1];
+}
+
+/**
+ * Eigene Hersteller, die es inzwischen fest in der Liste gibt (z. B. ein selbst angelegtes „BRYX“):
+ * Sets auf den festen Eintrag umhängen und den eigenen entfernen, damit nichts doppelt erscheint.
+ * Läuft bei jedem Start, kostet ohne eigene Hersteller nur einen Blick in die Tabelle.
+ */
+export async function mergeOwnMakers(): Promise<number> {
+  const s = await storePromise;
+  const target = new Map<string, string>();
+  for (const own of await s.manufacturers.all()) {
+    const fixed = exactManufacturer(MANUFACTURERS, own.name);
+    if (fixed && fixed.id !== 'sonstige') target.set(own.id, fixed.id);
+  }
+  if (!target.size) return 0;
+  const now = Date.now();
+  for (const set of await s.sets.all()) {
+    const to = target.get(set.manufacturerId);
+    if (to) await s.sets.put({ ...set, manufacturerId: to, updatedAt: now });
+  }
+  for (const id of target.keys()) await s.manufacturers.delete(id);
+  notifyChange();
+  return target.size;
 }

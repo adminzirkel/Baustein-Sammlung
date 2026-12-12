@@ -56,6 +56,16 @@ export const MANUFACTURERS: Manufacturer[] = [
     instructionsUrl: (n) => `https://www.lego.com/de-de/service/building-instructions/${encodeURIComponent(n)}`,
   },
   {
+    id: 'hubelino',
+    name: 'Hubelino',
+    short: 'HB',
+    color: '#827717',
+    scale: 'gross',
+    dataSource: 'manuell',
+    instructionsNote: t('Kugelbahnen und Steine im Duplo-Format. Anleitungen liegen den Sets bei; sonst Suche im Netz.'),
+    instructionsUrl: (n) => webSearch(`Hubelino ${n} Anleitung`),
+  },
+  {
     id: 'bluebrixx',
     name: 'BlueBrixx',
     short: 'BB',
@@ -64,9 +74,23 @@ export const MANUFACTURERS: Manufacturer[] = [
     scale: 'system',
     dataSource: 'manuell',
     numberHint: t('Artikelnummer, z. B. 104367'),
-    instructionsNote:
-      t('Kostenlose PDF-Anleitungen auf bluebrixx.com (Service → Bauanleitungen), Suche über die Artikelnummer.'),
+    instructionsNote: t('Kostenlose PDF-Anleitungen auf bluebrixx.com (Service → Bauanleitungen), Suche über die Artikelnummer.'),
     instructionsUrl: (n) => `https://www.bluebrixx.com/de/search?search=${encodeURIComponent(n)}`,
+  },
+  {
+    id: 'bryx',
+    name: 'BRYX',
+    short: 'BX',
+    color: '#3949ab',
+    website: 'https://bryxtoys.com/',
+    scale: 'system',
+    dataSource: 'manuell',
+    numberHint: t('Artikelnummer, z. B. 230101'),
+    instructionsNote: t(
+      'Lizenz-Modelle wie Stadien, BVG-Busse, Fußballvereine und Ottifanten. Die Anleitung liegt gedruckt bei; Name, Teilezahl und Bild bitte von Hand eintragen.',
+    ),
+    instructionsUrl: (n) => `https://bryxtoys.com/?s=${encodeURIComponent(n)}&post_type=product`,
+    aliases: ['BRYX Toys', 'myBrickZ'],
   },
   {
     id: 'kiddicraft',
@@ -77,7 +101,9 @@ export const MANUFACTURERS: Manufacturer[] = [
     scale: 'system',
     dataSource: 'manuell',
     numberHint: t('z. B. {0}', ['KC1206']),
-    instructionsNote: t('Name, Teilezahl und Bild kommen aus dem offiziellen Shop. Anleitungen liegen dem Set bei; im Netz wird danach gesucht.'),
+    instructionsNote: t(
+      'Name, Teilezahl und Bild kommen aus dem offiziellen Shop. Anleitungen liegen dem Set bei; im Netz wird danach gesucht.',
+    ),
     instructionsUrl: (n) => `https://kiddicraft.store/?qs=${encodeURIComponent(n)}`,
     aliases: ['KiddyCraft', 'Kiddi Craft'],
   },
@@ -90,7 +116,9 @@ export const MANUFACTURERS: Manufacturer[] = [
     scale: 'system',
     dataSource: 'manuell',
     numberHint: t('z. B. 15021 oder F9034'),
-    instructionsNote: t('Offizielle PDF-Anleitungen auf manuals.lumibricks.com, ältere Sets über Google Drive. Name, Teilezahl und Bild aus dem Shop.'),
+    instructionsNote: t(
+      'Offizielle PDF-Anleitungen auf manuals.lumibricks.com, ältere Sets über Google Drive. Name, Teilezahl und Bild aus dem Shop.',
+    ),
     instructionsUrl: () => 'https://manuals.lumibricks.com/',
   },
   {
@@ -102,7 +130,9 @@ export const MANUFACTURERS: Manufacturer[] = [
     scale: 'system',
     dataSource: 'manuell',
     numberHint: t('z. B. {0}', ['85046']),
-    instructionsNote: t('Offizielle Anleitungen auf pantasy.com (Seite „Instruction“, Dateien bei Google Drive). Name, Teilezahl und Bild aus dem Shop.'),
+    instructionsNote: t(
+      'Offizielle Anleitungen auf pantasy.com (Seite „Instruction“, Dateien bei Google Drive). Name, Teilezahl und Bild aus dem Shop.',
+    ),
     instructionsUrl: () => 'https://pantasy.com/pages/instruction',
   },
   {
@@ -207,7 +237,9 @@ export const MANUFACTURERS: Manufacturer[] = [
     scale: 'system',
     dataSource: 'manuell',
     numberHint: t('z. B. {0}', ['F9002']),
-    instructionsNote: t('Funwhole heißt jetzt Lumibricks: Anleitungen auf manuals.lumibricks.com bzw. über Google Drive, Set-Daten aus dem Lumibricks-Shop.'),
+    instructionsNote: t(
+      'Funwhole heißt jetzt Lumibricks: Anleitungen auf manuals.lumibricks.com bzw. über Google Drive, Set-Daten aus dem Lumibricks-Shop.',
+    ),
     instructionsUrl: () => 'https://www.lumibricks.com/pages/instruction-pdf',
   },
   {
@@ -232,6 +264,61 @@ export const MANUFACTURERS: Manufacturer[] = [
     instructionsUrl: (n) => webSearch(`GoBricks ${n} instructions PDF`),
   },
   {
+    id: 'panlos',
+    name: 'Panlos',
+    short: 'PL',
+    color: '#f9a825',
+    scale: 'system',
+    dataSource: 'manuell',
+    numberHint: t('z. B. {0}', ['632010']),
+    instructionsNote: t('Anleitungen liegen meist gedruckt bei; sonst Suche im Netz.'),
+    instructionsUrl: (n) => webSearch(`Panlos ${n} instructions PDF`),
+    aliases: ['Panlos Brick', 'Panlosbrick'],
+  },
+  {
+    id: 'mork',
+    name: 'Mork',
+    short: 'MO',
+    color: '#26a69a',
+    scale: 'system',
+    dataSource: 'manuell',
+    instructionsNote: t('Anleitungen liegen meist gedruckt bei; sonst Suche im Netz.'),
+    instructionsUrl: (n) => webSearch(`Mork ${n} instructions PDF`),
+  },
+  {
+    id: 'sembo',
+    name: 'Sembo',
+    short: 'SE',
+    color: '#7cb342',
+    scale: 'system',
+    dataSource: 'manuell',
+    numberHint: t('z. B. {0}', ['601525']),
+    instructionsNote: t('Anleitungen liegen meist gedruckt bei; sonst Suche im Netz.'),
+    instructionsUrl: (n) => webSearch(`Sembo ${n} instructions PDF`),
+    aliases: ['Sembo Block'],
+  },
+  {
+    id: 'banbao',
+    name: 'BanBao',
+    short: 'BN',
+    color: '#ef6c57',
+    scale: 'system',
+    dataSource: 'manuell',
+    instructionsNote: t('Anleitungen liegen meist gedruckt bei; sonst Suche im Netz.'),
+    instructionsUrl: (n) => webSearch(`BanBao ${n} instructions PDF`),
+  },
+  {
+    id: 'qbricks',
+    name: 'Q-Bricks',
+    short: 'QB',
+    color: '#1a237e',
+    scale: 'system',
+    dataSource: 'manuell',
+    instructionsNote: t('Vor allem Steine-Sortimente zum freien Bauen, hergestellt in der EU.'),
+    instructionsUrl: (n) => webSearch(`Q-Bricks ${n}`),
+    aliases: ['QBricks'],
+  },
+  {
     id: 'sonstige',
     name: 'Sonstige',
     short: '··',
@@ -244,9 +331,5 @@ export const MANUFACTURERS: Manufacturer[] = [
 ];
 
 export function findManufacturer(id: string, custom: Manufacturer[] = []): Manufacturer {
-  return (
-    MANUFACTURERS.find((m) => m.id === id) ??
-    custom.find((m) => m.id === id) ??
-    MANUFACTURERS[MANUFACTURERS.length - 1]
-  );
+  return MANUFACTURERS.find((m) => m.id === id) ?? custom.find((m) => m.id === id) ?? MANUFACTURERS[MANUFACTURERS.length - 1];
 }

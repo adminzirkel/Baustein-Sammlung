@@ -41,13 +41,20 @@ const fold = (s: string) =>
     .replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9]/g, '');
 
+const names = (m: Manufacturer) => [m.name, ...(m.aliases ?? []), ...m.name.split(/\s*[/(]\s*/)].map(fold).filter((n) => n.length >= 3);
+
+/** Hersteller, dessen Name (oder andere Schreibweise) genau so lautet; Groß-/Kleinschreibung und Zeichen egal. */
+export function exactManufacturer(catalog: Manufacturer[], brand: string): Manufacturer | undefined {
+  const b = fold(brand);
+  return b ? catalog.find((m) => names(m).includes(b)) : undefined;
+}
+
 /** Hersteller zur Marke aus dem Suchergebnis („LEGO Duplo“, „Kiddy Craft“ …); genaue Namen vor Teilnamen. */
 export function matchManufacturer(catalog: Manufacturer[], brand: string): Manufacturer | undefined {
   const b = fold(brand);
   if (!b) return undefined;
-  const names = (m: Manufacturer) => [m.name, ...(m.aliases ?? []), ...m.name.split(/\s*[/(]\s*/)].map(fold).filter((n) => n.length >= 3);
   return (
-    catalog.find((m) => names(m).includes(b)) ??
+    exactManufacturer(catalog, brand) ??
     catalog.find((m) => m.id !== 'sonstige' && names(m).some((n) => b.startsWith(n) || n.startsWith(b)))
   );
 }

@@ -1090,6 +1090,13 @@ const BRANDS: [RegExp, string][] = [
   [/\bjmbricklayer\b/i, 'JMBricklayer'],
   [/\b(keeppley|qman)\b/i, 'Keeppley / Qman'],
   [/\bgobricks\b/i, 'GoBricks'],
+  [/\b(bryx|mybrickz)\b/i, 'BRYX'],
+  [/\bhubelino\b/i, 'Hubelino'],
+  [/\bpanlos(\s?brick)?\b/i, 'Panlos'],
+  [/\bmork\b/i, 'Mork'],
+  [/\bsembo\b/i, 'Sembo'],
+  [/\bban\s?bao\b/i, 'BanBao'],
+  [/\bq-?bricks\b/i, 'Q-Bricks'],
 ];
 export const brandIn = (text: string) => BRANDS.find(([re]) => re.test(text))?.[1] ?? '';
 

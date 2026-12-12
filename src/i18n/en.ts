@@ -397,9 +397,14 @@ export const EN: Record<string, string> = {
     'Official PDF instructions on lego.com, set data and parts lists via Rebrickable.',
   'Wie LEGO: PDF-Anleitungen auf lego.com. Große Steine, nicht mit normalen Steinen kombinierbar.':
     'Like LEGO: PDF instructions on lego.com. Large bricks, not compatible with regular bricks.',
+  'Kugelbahnen und Steine im Duplo-Format. Anleitungen liegen den Sets bei; sonst Suche im Netz.':
+    'Marble runs and bricks in Duplo size. Instructions come with the sets; otherwise a web search.',
   'Artikelnummer, z. B. 104367': 'Item number, e.g. 104367',
   'Kostenlose PDF-Anleitungen auf bluebrixx.com (Service → Bauanleitungen), Suche über die Artikelnummer.':
     'Free PDF instructions on bluebrixx.com (Service → Bauanleitungen), search by item number.',
+  'Artikelnummer, z. B. 230101': 'Item number, e.g. 230101',
+  'Lizenz-Modelle wie Stadien, BVG-Busse, Fußballvereine und Ottifanten. Die Anleitung liegt gedruckt bei; Name, Teilezahl und Bild bitte von Hand eintragen.':
+    'Licensed models such as stadiums, Berlin BVG buses, football clubs and Ottifants. Printed instructions come in the box; please enter name, piece count and picture yourself.',
   'Name, Teilezahl und Bild kommen aus dem offiziellen Shop. Anleitungen liegen dem Set bei; im Netz wird danach gesucht.':
     'Name, piece count and picture come from the official shop. Instructions come with the set; the app searches the web for them.',
   'z. B. 15021 oder F9034': 'e.g. 15021 or F9034',
@@ -422,6 +427,8 @@ export const EN: Record<string, string> = {
     'Funwhole is now Lumibricks: instructions on manuals.lumibricks.com or via Google Drive, set data from the Lumibricks shop.',
   'Anleitungen meist nur gedruckt; teils über die Hersteller-App.': "Instructions mostly printed only; partly in the manufacturer's app.",
   'Vor allem Einzelteile; Anleitungen je nach Set.': 'Mainly loose parts; instructions depend on the set.',
+  'Anleitungen liegen meist gedruckt bei; sonst Suche im Netz.': 'Instructions usually come printed in the box; otherwise a web search.',
+  'Vor allem Steine-Sortimente zum freien Bauen, hergestellt in der EU.': 'Mostly brick assortments for free building, made in the EU.',
   'Allgemeine Suche im Netz.': 'General web search.',
   'Noppi Bricks – Sicherung vom {0}\n\nEnthalten:\n  {1} Sets, {2} Anleitungen (mit Schritt-Aufteilung und Fortschritt),\n  {3} PDF-Anleitungen, {4} Fotos.\n\nWiederherstellen:\n  In der App unter Einstellungen → Sicherung → „Sicherung einspielen“ diese ZIP-Datei wählen.\n  Es wird nichts gelöscht: Fehlendes kommt dazu, neuere Stände auf dem Gerät bleiben erhalten.\n\nDie PDFs im Ordner „anleitungen“ und die Bilder in „fotos“ kannst du auch direkt öffnen.\nsammlung.json enthält die Daten der App, dazu eure Geburtstage und das Stickerheft (nicht von Hand ändern).\n\nNicht enthalten: Rebrickable-Schlüssel und Anmeldedaten.\n':
     "Noppi Bricks – backup from {0}\n\nIncluded:\n  {1} sets, {2} instructions (with step layout and progress),\n  {3} PDF instructions, {4} photos.\n\nRestore:\n  In the app, go to Settings → Backup → “Restore backup” and choose this ZIP file.\n  Nothing is deleted: missing items are added, newer versions on the device are kept.\n\nYou can also open the PDFs in the folder “anleitungen” and the pictures in “fotos” directly.\nsammlung.json contains the app's data, plus your birthdays and the sticker book (do not edit by hand).\n\nNot included: Rebrickable key and sign-in details.\n",
@@ -1095,6 +1102,7 @@ export const EN: Record<string, string> = {
   'Weiteren Teil hinzufügen': 'Add another part',
   'Erkennung prüfen': 'Check detection',
   'Zum Set': 'Go to set',
+  '„{0}“ steht schon in der Liste.': '“{0}” is already in the list.',
   'Hersteller hinzugefügt': 'Brand added',
   'Dieser Hersteller wird noch von Sets verwendet.': 'This brand is still used by sets.',
   'Hersteller entfernen?': 'Remove brand?',

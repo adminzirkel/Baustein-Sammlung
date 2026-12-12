@@ -9,6 +9,12 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
 
 ## Funktionen (Version 0.25)
 
+- **Neue Hersteller** (neu in 0.25.1): BRYX (Lizenz-Modelle wie Olympiastadion, BVG-Busse,
+  Fußballvereine und Ottifanten, auch die Reihe myBrickZ; Anleitungen liegen gedruckt bei, der
+  Anleitungs-Link führt zur Suche im BRYX-Shop), Hubelino (Kugelbahnen im Duplo-Format), Panlos,
+  Mork, Sembo, BanBao und Q-Bricks. Wer einen dieser Hersteller schon selbst angelegt hatte, muss
+  nichts tun: Die Sets wandern beim nächsten Start zum festen Eintrag, der eigene Eintrag
+  verschwindet. Einen Hersteller, den es schon gibt, legt die App nicht noch einmal an.
 - **Sommer** (neu in 0.25, Juni bis August): Noppi trägt eine Sonnenbrille, unter dem Schild hängt
   eine bunte Wimpelkette, auf den Regalböden liegen Muscheln und Seesterne. Auf dem Ladenschild
   steht Noppis Eiswagen (im Spielzeugladen und in „Bunt“): Antippen öffnet die Eisdiele, dort
@@ -215,7 +221,8 @@ Startbildschirm hinzufügen“ bzw. „App installieren“).
   Einstellungen.
 - **Sammlung**: Sets verschiedener Hersteller erfassen (LEGO, LEGO Duplo, BlueBrixx, Kiddicraft,
   Lumibricks, Pantasy, CaDA, Mould King, COBI, MEGA, Reobrix, Xingbao, Wange, Sluban, JMBricklayer,
-  Funwhole, Keeppley/Qman, GoBricks und eigene Hersteller). Mit Zustand (originalverpackt, im Bau,
+  Funwhole, Keeppley/Qman, GoBricks, BRYX, Hubelino, Panlos, Mork, Sembo, BanBao, Q-Bricks und
+  eigene Hersteller). Mit Zustand (originalverpackt, im Bau,
   aufgebaut, zerlegt, ausgestellt), Steingröße, Foto, Preis, Kaufdatum, Aufbewahrungsort (mit
   Vorschlägen aus den bisherigen Orten, auch über die Suche findbar, z. B. „Kiste 3“) und Notizen.
 - **Wunschliste**: Sets mit Wunschpreis vormerken („Set auf die Wunschliste setzen“ auf der

@@ -1,4 +1,5 @@
 // Einmalige, kleine Korrekturen an gespeicherten Daten nach einem Update.
+import { mergeOwnMakers } from './catalog';
 import { notifyChange, storePromise } from './db';
 import { tidyShopName } from './finder';
 
@@ -6,6 +7,7 @@ const KEY = 'bs-fix-namen-1';
 
 /** Set-Namen, die als englischer Shop-Titel gespeichert wurden („Buy … online“), bereinigen */
 export async function runFixups() {
+  await mergeOwnMakers().catch(() => undefined);
   try {
     if (localStorage.getItem(KEY)) return;
     const s = await storePromise;

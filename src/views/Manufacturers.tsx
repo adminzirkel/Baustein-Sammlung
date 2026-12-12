@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { BrandBadge, Icon, TopBar, confirmDialog, toast } from '../components/ui';
+import { exactManufacturer } from '../lib/barcode';
 import { useCatalog } from '../lib/catalog';
 import { notifyChange, storePromise } from '../lib/db';
 import { useData } from '../lib/hooks';
@@ -24,6 +25,11 @@ export function Manufacturers() {
   const add = async (e: Event) => {
     e.preventDefault();
     if (!name.trim()) return;
+    const known = exactManufacturer(catalog, name);
+    if (known && known.id !== 'sonstige') {
+      toast(t('„{0}“ steht schon in der Liste.', [known.name]));
+      return;
+    }
     const s = await storePromise;
     const now = Date.now();
     await s.manufacturers.put({
