@@ -7,6 +7,30 @@ Schritt angezeigt, ohne durch die PDF zu scrollen.
 App: <https://adminzirkel.github.io/Baustein-Sammlung/> (im Browser öffnen, dann „Zum
 Startbildschirm hinzufügen“ bzw. „App installieren“).
 
+## Funktionen (Version 0.26)
+
+- **Fotos zuschneiden**: Jedes neue Set-Foto öffnet zuerst ein Zuschneide-Fenster. Man zieht den
+  Rahmen an den Ecken und Kanten, verschiebt ihn, wählt ein Format (frei, Quadrat, quer 4:3, hoch
+  3:4) und kann das Bild drehen. Mit der Tastatur: Pfeiltasten verschieben, Umschalt + Pfeil ändert
+  die Größe. Gespeichert wird immer ein frisches JPG, dabei fallen Ortsdaten und andere
+  Kamera-Angaben weg. Ein vorhandenes Set-Foto lässt sich mit „Zuschneiden“ nachträglich
+  bearbeiten und mit „Foto entfernen“ löschen (die alte Bilddatei wird beim Speichern mit
+  gelöscht). Auch Fotos im Bau-Tagebuch lassen sich zuschneiden; bei „Teil per Foto suchen“ zieht
+  man den Rahmen eng um das Teil, das verbessert die Erkennung.
+- **Kamera und Galerie getrennt**: Auf Handy und Tablet gibt es „Foto aufnehmen“ (Kamera) und
+  „Bild wählen“ (Galerie oder Dateien). Am Computer fügt Strg+V ein kopiertes Bild ein, und man
+  kann ein Bild auf das Foto-Feld ziehen.
+- **Bild suchen**: Der Knopf „Bild suchen“ öffnet Google Bilder, Bing Bilder oder die Website des
+  Herstellers mit passendem Suchbegriff (Hersteller, Setnummer, Name) und erklärt Schritt für
+  Schritt, wie das Bild in die App kommt: Bild kopieren und „Einfügen“ tippen, oder speichern und
+  „Bild wählen“. Eine Bildadresse (https://…) lässt sich auch direkt einfügen. Mit Online-Konto
+  zeigt die App die Treffer selbst als Raster an; das und das Laden von Bildern fremder Seiten
+  zum Zuschneiden geht erst nach dem nächsten Server-Update. Bis dahin erklärt die App das.
+- **Bilder an die App teilen** (Android): In der Galerie oder im Browser „Teilen → Noppi Bricks“
+  wählen, dann das Set aussuchen oder ein neues anlegen; das Bild öffnet sich gleich zum
+  Zuschneiden. Dafür braucht es die nächste Version der Android-App (bei der installierten
+  Web-App genügt ein Neustart).
+
 ## Funktionen (Version 0.25)
 
 - **Neue Hersteller** (neu in 0.25.1): BRYX (Lizenz-Modelle wie Olympiastadion, BVG-Busse,

@@ -18,6 +18,7 @@ import './karneval.css';
 import './ramadan.css';
 import './fruehling.css';
 import './jahreslauf.css';
+import './bilder.css';
 import { applyLook, readLook } from './lib/look';
 import { applyFeasts } from './lib/feasts';
 import { runFixups } from './lib/fixups';

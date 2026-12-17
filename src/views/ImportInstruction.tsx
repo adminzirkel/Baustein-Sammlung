@@ -44,10 +44,11 @@ export function ImportInstruction({ setId, shared }: { setId: string; shared?: b
   const startShared = async () => {
     sharedStartedRef.current = true;
     const { files } = await getShared();
-    if (!files.length) return;
-    const f = await takeSharedFile(files[0].key);
+    const first = files.find((x) => !x.type.startsWith('image/'));
+    if (!first) return;
+    const f = await takeSharedFile(first.key);
     if (!f) return;
-    sharedKeyRef.current = files[0].key;
+    sharedKeyRef.current = first.key;
     start([f]);
   };
   useEffect(() => {

@@ -1,0 +1,331 @@
+/* Bilder: Zuschneiden, Bildsuche, Foto-Knöpfe */
+
+.cropper {
+  position: fixed;
+  inset: 0;
+  z-index: 58;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  background: #111;
+  color: #fff;
+  padding-top: var(--safe-t);
+  padding-bottom: var(--safe-b);
+  overscroll-behavior: contain;
+}
+.cropper-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 8px 6px 16px;
+}
+.cropper-top h2 {
+  font-size: 18px;
+  margin: 4px 0 0;
+}
+.cropper-hint {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: rgb(255 255 255 / 0.75);
+}
+.cropper-top .icon-btn {
+  color: #fff;
+}
+.cropper-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 8px 20px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.cropper-msg {
+  padding: 24px;
+  text-align: center;
+  color: rgb(255 255 255 / 0.85);
+}
+.cropper-img {
+  position: relative;
+}
+/* Abdunkeln außerhalb des Ausschnitts: eigene, beschnittene Ebene, damit die Anfasser über den Bildrand ragen dürfen */
+.cropper-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cropper-shade {
+  position: absolute;
+  box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.6);
+}
+.cropper-img canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.cropper-box {
+  position: absolute;
+  outline: 2px solid #fff;
+  cursor: move;
+  touch-action: none;
+}
+.cropper-box:focus-visible {
+  outline: 3px solid var(--brick-yellow, #f2cd37);
+}
+.cropper-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      to right,
+      transparent calc(33.33% - 0.5px),
+      rgb(255 255 255 / 0.45) calc(33.33% - 0.5px),
+      rgb(255 255 255 / 0.45) calc(33.33% + 0.5px),
+      transparent calc(33.33% + 0.5px),
+      transparent calc(66.66% - 0.5px),
+      rgb(255 255 255 / 0.45) calc(66.66% - 0.5px),
+      rgb(255 255 255 / 0.45) calc(66.66% + 0.5px),
+      transparent calc(66.66% + 0.5px)
+    ),
+    linear-gradient(
+      to bottom,
+      transparent calc(33.33% - 0.5px),
+      rgb(255 255 255 / 0.45) calc(33.33% - 0.5px),
+      rgb(255 255 255 / 0.45) calc(33.33% + 0.5px),
+      transparent calc(33.33% + 0.5px),
+      transparent calc(66.66% - 0.5px),
+      rgb(255 255 255 / 0.45) calc(66.66% - 0.5px),
+      rgb(255 255 255 / 0.45) calc(66.66% + 0.5px),
+      transparent calc(66.66% + 0.5px)
+    );
+}
+/* Anfasser: sichtbar klein, Trefferfläche 44 px */
+.cropper-h {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  touch-action: none;
+}
+.cropper-h::after {
+  content: '';
+  position: absolute;
+  inset: 13px;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
+}
+.cropper-h-n::after,
+.cropper-h-s::after {
+  inset: 17px 8px;
+}
+.cropper-h-e::after,
+.cropper-h-w::after {
+  inset: 8px 17px;
+}
+.cropper-h-nw {
+  left: 0;
+  top: 0;
+  cursor: nwse-resize;
+}
+.cropper-h-ne {
+  left: 100%;
+  top: 0;
+  cursor: nesw-resize;
+}
+.cropper-h-se {
+  left: 100%;
+  top: 100%;
+  cursor: nwse-resize;
+}
+.cropper-h-sw {
+  left: 0;
+  top: 100%;
+  cursor: nesw-resize;
+}
+.cropper-h-n {
+  left: 50%;
+  top: 0;
+  cursor: ns-resize;
+}
+.cropper-h-s {
+  left: 50%;
+  top: 100%;
+  cursor: ns-resize;
+}
+.cropper-h-e {
+  left: 100%;
+  top: 50%;
+  cursor: ew-resize;
+}
+.cropper-h-w {
+  left: 0;
+  top: 50%;
+  cursor: ew-resize;
+}
+
+.cropper-tools {
+  display: grid;
+  gap: 6px;
+  padding: 6px 16px 0;
+}
+.cropper-aspects {
+  justify-self: center;
+  max-width: 100%;
+  overflow-x: auto;
+}
+/* gleiche Format-Knöpfe in allen Designs (dunkler Hintergrund), stärker als die Design-Regeln */
+:root .cropper .cropper-aspects.segmented button {
+  color: #fff;
+  border: 2px solid rgb(255 255 255 / 0.35);
+  background: rgb(255 255 255 / 0.08);
+  box-shadow: none;
+  white-space: nowrap;
+}
+:root .cropper .cropper-aspects.segmented button.on {
+  background: #fff;
+  border-color: #fff;
+  color: #111;
+}
+.cropper-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.cropper .btn-ghost {
+  color: #fff;
+}
+.cropper .btn-ghost:disabled {
+  opacity: 0.4;
+}
+.cropper-size {
+  min-width: 90px;
+  text-align: center;
+  font-size: 13px;
+  color: rgb(255 255 255 / 0.65);
+  font-variant-numeric: tabular-nums;
+}
+.cropper-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  padding: 10px 16px 14px;
+}
+.cropper-actions .btn {
+  flex: 1 1 0;
+  max-width: 260px;
+}
+
+/* Foto-Feld im Set-Formular */
+.photo-row {
+  flex-wrap: wrap;
+}
+.photo-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 1 1 180px;
+}
+.photo-btns .btn {
+  flex: 1 1 auto;
+}
+.photo-paste-hint {
+  margin: 6px 0 0;
+}
+
+/* Bildsuche */
+.img-search {
+  display: grid;
+  gap: 12px;
+  padding: 0 16px 16px;
+}
+.img-search-q {
+  display: flex;
+  gap: 8px;
+}
+.img-search-q input {
+  flex: 1;
+  min-width: 0;
+}
+.img-search-links {
+  display: grid;
+  gap: 8px;
+}
+.img-search-links .btn {
+  justify-content: flex-start;
+}
+.img-search-how {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+}
+.img-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+.img-grid button {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 2px solid var(--line, #ddd);
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+  cursor: pointer;
+}
+.img-grid button:focus-visible,
+.img-grid button:hover {
+  border-color: var(--brick-blue, #0055bf);
+}
+.img-grid img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.img-grid small {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 2px 4px;
+  font-size: 11px;
+  background: rgb(255 255 255 / 0.88);
+  color: #333;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.img-grid .img-official small {
+  background: var(--brick-yellow, #f2cd37);
+  color: #222;
+}
+.img-grid-spin {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+.small-title {
+  font-size: 15px;
+  margin: 4px 0 0;
+}
+.shared-image {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+.shared-image img {
+  max-width: 100%;
+  max-height: 220px;
+  border-radius: 12px;
+  object-fit: contain;
+  background: var(--card, #fff);
+}
+.photo-edit {
+  margin-top: 6px;
+}

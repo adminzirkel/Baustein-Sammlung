@@ -155,10 +155,18 @@ interface TavilyOptions {
   excludeDomains?: string[];
   /** Bilder und Seitentext je Treffer (für die Set-Info) */
   details?: boolean;
+  /** Bildsuche: Bilder mit kurzer Beschreibung, auch die Bildliste zur ganzen Suche */
+  images?: boolean;
   maxResults?: number;
 }
 
+type TavilyImage = string | { url?: string; description?: string };
+
 async function tavily(key: string, query: string, fetchImpl: typeof fetch, opts: TavilyOptions = {}): Promise<TavilyResult[]> {
+  return (await tavilyData(key, query, fetchImpl, opts)).results;
+}
+
+async function tavilyData(key: string, query: string, fetchImpl: typeof fetch, opts: TavilyOptions = {}): Promise<{ results: TavilyResult[]; images: TavilyImage[] }> {
   const r = await fetchImpl('https://api.tavily.com/search', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
@@ -167,7 +175,8 @@ async function tavily(key: string, query: string, fetchImpl: typeof fetch, opts:
       search_depth: 'basic',
       max_results: opts.maxResults ?? 10,
       include_answer: false,
-      include_images: !!opts.details,
+      include_images: !!opts.details || !!opts.images,
+      ...(opts.images ? { include_image_descriptions: true } : {}),
       include_raw_content: opts.details ? 'text' : false,
       ...(opts.includeDomains?.length ? { include_domains: opts.includeDomains } : {}),
       ...(opts.excludeDomains?.length ? { exclude_domains: opts.excludeDomains } : {}),
@@ -176,8 +185,8 @@ async function tavily(key: string, query: string, fetchImpl: typeof fetch, opts:
   if (r.status === 401 || r.status === 403) throw new SearchError('Der Tavily-Schlüssel ist ungültig.', 502);
   if (r.status === 429 || r.status === 432 || r.status === 433) throw new SearchError('Das Suchkontingent ist aufgebraucht (kostenlos: 1.000 Suchen pro Monat).', 429);
   if (!r.ok) throw new SearchError(`Suchdienst antwortet mit Fehler ${r.status}.`, 502);
-  const data = (await r.json()) as { results?: TavilyResult[] };
-  return data.results ?? [];
+  const data = (await r.json()) as { results?: TavilyResult[]; images?: TavilyImage[] };
+  return { results: Array.isArray(data.results) ? data.results : [], images: Array.isArray(data.images) ? data.images : [] };
 }
 
 class SearchError extends Error {
@@ -1202,29 +1211,32 @@ function fileNameFrom(res: Response, url: URL): string {
   return /\.pdf$/i.test(name) ? name : name + '.pdf';
 }
 
-async function fetchPdf(body: Json, fetchImpl: typeof fetch, cors: Record<string, string>): Promise<Response> {
-  let url = safeUrl(clean(body.url, 2000));
-  if (!url) return json({ error: 'Dieser Link kann nicht abgerufen werden.' }, 400, cors);
-  let res: Response | null = null;
+/** Adresse abrufen und Weiterleitungen nur zu erlaubten Adressen folgen. */
+async function fetchFollow(start: URL, fetchImpl: typeof fetch, accept: string): Promise<{ res: Response; url: URL } | { error: string; status: number }> {
+  let url = start;
   try {
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-      res = await fetchImpl(url.href, {
-        redirect: 'manual',
-        headers: { 'User-Agent': USER_AGENT, Accept: 'application/pdf,*/*;q=0.5' },
-      });
+      const res = await fetchImpl(url.href, { redirect: 'manual', headers: { 'User-Agent': USER_AGENT, Accept: accept } });
       if (res.status >= 300 && res.status < 400 && res.headers.get('Location')) {
         const next = safeUrl(new URL(res.headers.get('Location')!, url).href);
-        if (!next) return json({ error: 'Die Weiterleitung führt zu einer nicht erlaubten Adresse.' }, 400, cors);
+        if (!next) return { error: 'Die Weiterleitung führt zu einer nicht erlaubten Adresse.', status: 400 };
         url = next;
-        res = null;
         continue;
       }
-      break;
+      return { res, url };
     }
   } catch {
-    return json({ error: 'Die Seite ist nicht erreichbar.' }, 502, cors);
+    return { error: 'Die Seite ist nicht erreichbar.', status: 502 };
   }
-  if (!res) return json({ error: 'Zu viele Weiterleitungen.' }, 502, cors);
+  return { error: 'Zu viele Weiterleitungen.', status: 502 };
+}
+
+async function fetchPdf(body: Json, fetchImpl: typeof fetch, cors: Record<string, string>): Promise<Response> {
+  const start = safeUrl(clean(body.url, 2000));
+  if (!start) return json({ error: 'Dieser Link kann nicht abgerufen werden.' }, 400, cors);
+  const got = await fetchFollow(start, fetchImpl, 'application/pdf,*/*;q=0.5');
+  if ('error' in got) return json({ error: got.error }, got.status, cors);
+  const { res, url } = got;
   if (res.status === 401 || res.status === 403 || res.status === 429) {
     return json({ error: 'Diese Seite erlaubt keinen automatischen Download. Bitte die Seite öffnen und die PDF selbst laden.', blocked: true }, 422, cors);
   }
@@ -1281,6 +1293,136 @@ async function fetchPdf(body: Json, fetchImpl: typeof fetch, cors: Record<string
   return new Response(stream, { status: 200, headers });
 }
 
+// --- Bildsuche: Bilder zu einem Set finden und ein gewähltes Bild laden (Vorschau und Zuschneiden in der App) ---
+
+export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const IMAGE_TYPES = /^image\/(jpeg|pjpeg|png|webp|gif|avif)$/;
+const NOT_A_PHOTO = /\.svg(\?|$)|logo|icon|sprite|placeholder|avatar|banner|badge|payment|paypal|klarna|flag|emoji|spinner|loading|tracking|1x1/i;
+
+export interface ImageHit {
+  url: string;
+  domain: string;
+  /** Seite, auf der das Bild gefunden wurde */
+  page?: string;
+  title?: string;
+  /** vom Hersteller */
+  official: boolean;
+  /** Setnummer steht bei Bild oder Seite */
+  match: boolean;
+}
+
+/** Bilder aus einer Tavily-Suche: Herstellerseite und passende Setnummer zuerst, keine Logos, keine Dubletten. */
+export function imageCandidates(data: { results?: TavilyResult[]; images?: TavilyImage[] }, setNumber: string, officialDomain: string, max = 12): ImageHit[] {
+  const nrRe = setNumber ? new RegExp(`(^|[^0-9a-z])${esc(setNumber)}([^0-9a-z]|$)`, 'i') : null;
+  const isOfficial = (d: string) => !!officialDomain && (d === officialDomain || d.endsWith('.' + officialDomain));
+  const seen = new Set<string>();
+  const out: { hit: ImageHit; score: number }[] = [];
+  let order = 0;
+  const add = (img: TavilyImage, page: TavilyResult | null) => {
+    order++;
+    const url = typeof img === 'string' ? img : img?.url;
+    const description = typeof img === 'string' ? '' : (img?.description ?? '');
+    if (!url || !/^https:\/\//i.test(url) || url.length > 1000 || NOT_A_PHOTO.test(url)) return;
+    const key = url.replace(/#.*$/, '');
+    if (seen.has(key)) return;
+    seen.add(key);
+    const pageUrl = page?.url && /^https?:\/\//i.test(page.url) ? page.url : '';
+    const domain = hostOf(pageUrl || url);
+    const official = isOfficial(domain) || isOfficial(hostOf(url));
+    const match = !!nrRe && nrRe.test(`${page?.title ?? ''} ${pageUrl} ${description} ${url}`);
+    let score = 1 - order * 0.01;
+    if (official) score += 1;
+    if (match) score += 0.8;
+    if (MARKETPLACES.test(domain)) score -= 0.3;
+    const hit: ImageHit = { url, domain, official, match };
+    if (pageUrl) hit.page = pageUrl.slice(0, 1000);
+    const title = clean(page?.title, 120) || clean(description, 120);
+    if (title) hit.title = title;
+    out.push({ hit, score });
+  };
+  for (const r of data.results ?? []) for (const img of r.images ?? []) add(img, r);
+  for (const img of data.images ?? []) add(img, null);
+  return out
+    .sort((a, b) => b.score - a.score)
+    .slice(0, max)
+    .map((x) => x.hit);
+}
+
+async function imageSearch(body: Json, env: Env, fetchImpl: typeof fetch, cors: Record<string, string>, gate: Gate): Promise<Response> {
+  const key = env.get('TAVILY_API_KEY');
+  const brand = clean(body.brand, 60);
+  const setNumber = clean(body.setNumber, 40);
+  const name = clean(body.name, 120);
+  const officialDomain = clean(body.domain, 80).toLowerCase().replace(/^www\./, '');
+  const query = clean(body.query, 200) || [brand, setNumber, name].filter(Boolean).join(' ');
+  if (!query) return json({ error: 'Suchbegriff fehlt.' }, 400, cors);
+  if (!key) return json({ error: 'Der Suchdienst ist noch nicht eingerichtet (TAVILY_API_KEY fehlt in Supabase).' }, 503, cors);
+  try {
+    const over = await gate();
+    if (over) return json({ error: quotaMessage(over), quota: over }, 429, cors);
+    const data = await tavilyData(key, query, fetchImpl, { images: true, maxResults: 8 });
+    return json({ images: imageCandidates(data, setNumber, officialDomain) }, 200, cors);
+  } catch (e) {
+    if (e instanceof SearchError) return json({ error: e.message }, e.status, cors);
+    return json({ error: 'Suchdienst nicht erreichbar.' }, 502, cors);
+  }
+}
+
+/** Dateiart an den ersten Bytes erkennen (nicht der Angabe des Servers trauen). */
+export function sniffImage(b: Uint8Array): string | null {
+  if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (b.length >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png';
+  if (b.length >= 4 && b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38) return 'image/gif';
+  const ascii = (from: number, to: number) => String.fromCharCode(...b.subarray(from, to));
+  if (b.length >= 12 && ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return 'image/webp';
+  if (b.length >= 12 && ascii(4, 8) === 'ftyp' && /^avi[fs]$/.test(ascii(8, 12))) return 'image/avif';
+  return null;
+}
+
+async function fetchImage(body: Json, fetchImpl: typeof fetch, cors: Record<string, string>): Promise<Response> {
+  const start = safeUrl(clean(body.url, 2000));
+  if (!start) return json({ error: 'Diese Bildadresse kann nicht abgerufen werden.' }, 400, cors);
+  const got = await fetchFollow(start, fetchImpl, 'image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8');
+  if ('error' in got) return json({ error: got.error }, got.status, cors);
+  const { res } = got;
+  if (res.status === 401 || res.status === 403 || res.status === 429) {
+    return json({ error: 'Diese Seite gibt das Bild nicht heraus. Bitte das Bild selbst speichern und dann in der App auswählen.', blocked: true }, 422, cors);
+  }
+  if (!res.ok || !res.body) return json({ error: `Die Seite antwortet mit Fehler ${res.status}.` }, 502, cors);
+  const declared = (res.headers.get('Content-Type') ?? '').split(';')[0].trim().toLowerCase();
+  if (declared && !IMAGE_TYPES.test(declared) && declared !== 'application/octet-stream' && declared !== 'binary/octet-stream') {
+    res.body.cancel().catch(() => undefined);
+    return json({ error: 'Unter dieser Adresse liegt kein Bild.', notImage: true }, 422, cors);
+  }
+  const len = Number(res.headers.get('Content-Length') ?? 0);
+  if (len > MAX_IMAGE_BYTES) {
+    res.body.cancel().catch(() => undefined);
+    return json({ error: 'Das Bild ist zu groß.', tooLarge: true }, 413, cors);
+  }
+  const reader = res.body.getReader();
+  const parts: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > MAX_IMAGE_BYTES) {
+      reader.cancel().catch(() => undefined);
+      return json({ error: 'Das Bild ist zu groß.', tooLarge: true }, 413, cors);
+    }
+    parts.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let at = 0;
+  for (const p of parts) {
+    bytes.set(p, at);
+    at += p.length;
+  }
+  const type = sniffImage(bytes);
+  if (!type) return json({ error: 'Unter dieser Adresse liegt kein Bild.', notImage: true }, 422, cors);
+  return new Response(bytes, { status: 200, headers: { ...cors, 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
+}
+
 // --- Plus: Kauf aus Google Play prüfen bzw. gespeicherten Kauf erneut prüfen ---
 
 async function plusAction(body: Json, auth: Extract<Auth, { ok: true }>, env: Env, fetchImpl: typeof fetch, cors: Record<string, string>): Promise<Response> {
@@ -1320,6 +1462,8 @@ export function createHandler(env: Env, fetchImpl: typeof fetch = fetch) {
     if (body?.action === 'info') return setInfo(body, env, fetchImpl, cors, gate);
     if (body?.action === 'ean') return eanLookup(body, env, fetchImpl, cors, gate);
     if (body?.action === 'plus') return plusAction(body, auth, env, fetchImpl, cors);
+    if (body?.action === 'bilder') return imageSearch(body, env, fetchImpl, cors, gate);
+    if (body?.action === 'bild') return fetchImage(body, fetchImpl, cors);
     return json({ error: 'Unbekannte Aktion.' }, 400, cors);
   };
 }

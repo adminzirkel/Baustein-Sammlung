@@ -82,7 +82,10 @@ export default defineConfig(({ mode }) => {
                 title: 'title',
                 text: 'text',
                 url: 'url',
-                files: [{ name: 'pdf', accept: ['application/pdf', '.pdf'] }],
+                files: [
+                  { name: 'pdf', accept: ['application/pdf', '.pdf'] },
+                  { name: 'bild', accept: ['image/*'] },
+                ],
               },
             },
             icons: [

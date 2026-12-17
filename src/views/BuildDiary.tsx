@@ -1,5 +1,6 @@
 // Abschnitt „Bau-Tagebuch“ in der Set-Ansicht: angefangen, Bauzeit, fertig gebaut, Fortschrittsfotos.
 import { useState } from 'preact/hooks';
+import { ImageCropper } from '../components/ImageCropper';
 import { Icon, Sheet, confirmDialog, toast } from '../components/ui';
 import { notifyChange, storePromise } from '../lib/db';
 import { restorePhoto } from '../lib/undo';
@@ -46,6 +47,8 @@ function BigPhoto({ p }: { p: BuildPhoto }) {
 
 export function BuildDiary({ set, ins }: { set: BrickSet; ins: Instruction[] }) {
   const [open, setOpen] = useState<BuildPhoto | null>(null);
+  /** Zuschneiden: neues Foto (file) oder vorhandenes aus dem Tagebuch (photo) */
+  const [crop, setCrop] = useState<{ src: Blob; file?: File; photo?: BuildPhoto } | null>(null);
   const [busy, setBusy] = useState(false);
   const photos = set.photos ?? [];
   const { ms, startedAt } = buildSummary(ins);
@@ -82,6 +85,41 @@ export function BuildDiary({ set, ins }: { set: BrickSet; ins: Instruction[] }) 
     } finally {
       setBusy(false);
     }
+  };
+
+  /** Ein einzelnes neues Foto erst zuschneiden, mehrere gleich speichern (zuschneiden geht danach einzeln) */
+  const pick = (files: File[]) => {
+    if (files.length === 1) setCrop({ src: files[0], file: files[0] });
+    else void addPhotos(files);
+  };
+
+  /** Zugeschnittenes Tagebuch-Foto als neue Datei speichern (die alte wird ersetzt) */
+  const replacePhoto = async (p: BuildPhoto, blob: Blob) => {
+    const s = await storePromise;
+    const id = uuid();
+    await s.files.put({ id, name: 'bau-foto.jpg', type: 'image/jpeg', size: blob.size, blob, createdAt: Date.now() });
+    const cur = (await s.sets.get(set.id)) ?? set;
+    const photos = (cur.photos ?? []).map((x) => (x.fileId === p.fileId ? { ...x, fileId: id } : x));
+    const cover = cur.imageFileId === p.fileId ? id : cur.imageFileId;
+    await s.sets.put({ ...cur, photos, imageFileId: cover, updatedAt: Date.now() });
+    await s.files.delete(p.fileId);
+    notifyChange();
+    toast(t('Foto zugeschnitten'));
+  };
+
+  const cropDone = async (blob: Blob) => {
+    const c = crop;
+    setCrop(null);
+    if (!c) return;
+    if (c.photo) await replacePhoto(c.photo, blob);
+    else if (c.file) await addPhotos([new File([blob], 'bau-foto.jpg', { type: 'image/jpeg', lastModified: c.file.lastModified })]);
+  };
+
+  const cropExisting = async (p: BuildPhoto) => {
+    const f = await (await storePromise).files.get(p.fileId);
+    if (!f) return toast(t('Das Foto ist auf diesem Gerät (noch) nicht da – es kommt mit dem nächsten Abgleich.'));
+    setOpen(null);
+    setCrop({ src: f.blob, photo: p });
   };
 
   const removePhoto = async (p: BuildPhoto) => {
@@ -166,7 +204,7 @@ export function BuildDiary({ set, ins }: { set: BrickSet; ins: Instruction[] }) 
             const input = e.target as HTMLInputElement;
             const files = [...(input.files ?? [])];
             input.value = '';
-            void addPhotos(files);
+            pick(files);
           }}
         />
       </label>
@@ -181,6 +219,9 @@ export function BuildDiary({ set, ins }: { set: BrickSet; ins: Instruction[] }) 
                   <Icon name="check" /> {t('Als Set-Foto')}
                 </button>
               )}
+              <button class="btn btn-secondary" onClick={() => cropExisting(open)}>
+                <Icon name="crop" /> {t('Zuschneiden')}
+              </button>
               <button class="btn btn-danger-ghost" onClick={() => removePhoto(open)}>
                 <Icon name="trash" /> {t('Löschen')}
               </button>
@@ -188,6 +229,16 @@ export function BuildDiary({ set, ins }: { set: BrickSet; ins: Instruction[] }) 
           </div>
         )}
       </Sheet>
+      {crop && (
+        <ImageCropper
+          src={crop.src}
+          max={1600}
+          title={t('Foto zuschneiden')}
+          confirm={crop.photo ? t('Übernehmen') : t('Speichern')}
+          onDone={cropDone}
+          onCancel={() => setCrop(null)}
+        />
+      )}
     </section>
   );
 }

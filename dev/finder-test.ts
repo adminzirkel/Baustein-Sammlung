@@ -2,11 +2,13 @@
 // Ausführen: npm run test:finder
 declare const process: { exit(code: number): never };
 import {
+  MAX_IMAGE_BYTES,
   MAX_PDF_BYTES,
   brandIn,
   cleanName,
   createHandler,
   hasNumber,
+  imageCandidates,
   nameMatches,
   nameWords,
   normalizeGtin,
@@ -16,6 +18,7 @@ import {
   parseProductPage,
   rank,
   safeUrl,
+  sniffImage,
   tidyName,
   webEanHits,
 } from '../supabase/functions/anleitung-suchen/handler';
@@ -130,6 +133,25 @@ const WEB_EAN = [
   { title: 'Neuheiten 2023 bei COBI', url: 'https://news.example/2023', content: 'Mit dabei: 5902251024703', score: 0.5 },
 ];
 
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0xff, 0xd9]);
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
+const IMAGE_SEARCH = {
+  results: [
+    {
+      title: 'BRYX Olympiastadion Berlin 230101 – Klemmbausteine',
+      url: 'https://bryxtoys.com/produkt/olympiastadion-berlin-230101/',
+      images: [{ url: 'https://bryxtoys.com/wp-content/uploads/230101-front.jpg', description: 'Stadion von vorn' }, { url: 'https://bryxtoys.com/wp-content/uploads/logo.svg' }],
+    },
+    { title: 'Olympiastadion bei Amazon', url: 'https://www.amazon.de/dp/B0H26VWNDW', images: ['https://m.media-amazon.com/images/I/stadion.jpg'] },
+    { title: 'Blog über Stadien', url: 'https://blog.example.org/stadien', images: ['http://blog.example.org/unsicher.jpg', 'https://blog.example.org/stadion.webp'] },
+  ],
+  images: [
+    { url: 'https://cdn.example.net/230101-box.jpg', description: 'BRYX 230101 Karton' },
+    { url: 'https://bryxtoys.com/wp-content/uploads/230101-front.jpg', description: 'doppelt' },
+    { url: 'https://cdn.example.net/payment-icons.png', description: '' },
+  ],
+};
+
 let tavilyCalls: { query: string; include_domains?: string[]; exclude_domains?: string[]; include_raw_content?: unknown; include_images?: boolean }[] = [];
 
 const fakeFetch: typeof fetch = async (input, init) => {
@@ -143,6 +165,7 @@ const fakeFetch: typeof fetch = async (input, init) => {
     const body = JSON.parse(String(init?.body));
     tavilyCalls.push(body);
     if (headers.get('Authorization') === 'Bearer tvly-bad') return new Response('{}', { status: 401 });
+    if (body.include_image_descriptions) return Response.json(IMAGE_SEARCH);
     if (body.include_raw_content === 'text' && body.query.startsWith('"')) {
       // Strichcode-Suche
       return Response.json({ results: body.query === '"5902251024703"' ? WEB_EAN : [] });
@@ -221,6 +244,15 @@ const fakeFetch: typeof fetch = async (input, init) => {
   if (url === 'https://www.lumibricks.com/products/luv-s-spinner-23008')
     return html('<h1>Luv’s Spinner</h1><script>var c = ["Over 2000PCS"];</script><h3>Specifications</h3><p>Recommended age: 16+</p><p>Pieces: 812</p><p>Size: 812 pcs | 10 x 10 cm</p>');
   if (url === 'https://www.lumibricks.com/pages/instruction-pdf') return html(LUMI_DRIVE);
+  // Bild-Server
+  if (url === 'https://img.example.org/set.jpg') return new Response(JPEG, { status: 200, headers: { 'Content-Type': 'image/jpeg', 'Content-Length': String(JPEG.length) } });
+  if (url === 'https://img.example.org/weiter') return new Response(null, { status: 301, headers: { Location: '/set.png' } });
+  if (url === 'https://img.example.org/set.png') return new Response(PNG, { status: 200, headers: { 'Content-Type': 'application/octet-stream' } });
+  if (url === 'https://img.example.org/seite.html') return html('<html>kein Bild</html>');
+  if (url === 'https://img.example.org/falsch.jpg') return new Response('<html>doch kein Bild</html>', { status: 200, headers: { 'Content-Type': 'image/jpeg' } });
+  if (url === 'https://img.example.org/riesig.jpg') return new Response(JPEG, { status: 200, headers: { 'Content-Type': 'image/jpeg', 'Content-Length': String(MAX_IMAGE_BYTES + 1) } });
+  if (url === 'https://img.example.org/gesperrt.jpg') return new Response('nein', { status: 403 });
+  if (url === 'https://img.example.org/intern') return new Response(null, { status: 302, headers: { Location: 'http://192.168.0.1/bild.jpg' } });
   // PDF-Server
   if (url === 'https://files.example.org/redirect') return new Response(null, { status: 302, headers: { Location: '/real.pdf' } });
   if (url === 'https://files.example.org/real.pdf')
@@ -456,6 +488,39 @@ async function main() {
   check((await call({ action: 'fetch', url: 'https://files.example.org/evil-redirect' })).status === 400, 'Weiterleitung auf interne Adresse blockiert');
   check((await call({ action: 'fetch', url: 'https://files.example.org/loop' })).status === 502, 'Weiterleitungsschleife abgebrochen');
   check((await call({ action: 'fetch', url: 'http://127.0.0.1/a.pdf' })).status === 400, 'IP-Adresse blockiert');
+
+  console.log('4a. Bildsuche und Bild abrufen');
+  {
+    const hits = imageCandidates(IMAGE_SEARCH, '230101', 'bryxtoys.com');
+    check(hits[0]?.url === 'https://bryxtoys.com/wp-content/uploads/230101-front.jpg' && hits[0].official && hits[0].match, 'Bild vom Hersteller mit Setnummer zuerst');
+    check(hits[0]?.page === 'https://bryxtoys.com/produkt/olympiastadion-berlin-230101/' && hits[0].title?.startsWith('BRYX Olympiastadion'), 'Seite und Titel zum Bild');
+    check(hits.length === 4 && !hits.some((h) => /logo|payment|^http:/.test(h.url)), 'keine Logos, Zahlungssymbole oder unsicheren Adressen');
+    check(hits.filter((h) => h.url.endsWith('230101-front.jpg')).length === 1, 'doppelte Bilder nur einmal');
+    check(hits[1]?.url === 'https://cdn.example.net/230101-box.jpg' && hits[hits.length - 1].domain === 'amazon.de', 'passende Setnummer vor Marktplatz');
+    tavilyCalls = [];
+    const r = await call({ action: 'bilder', brand: 'BRYX', setNumber: '230101', name: 'Olympiastadion Berlin', domain: 'bryxtoys.com' });
+    const d = (await r.json()) as { images?: { url: string }[] };
+    check(r.status === 200 && d.images?.length === 4, 'Bildsuche über den Server');
+    check(tavilyCalls.length === 1 && tavilyCalls[0].query === 'BRYX 230101 Olympiastadion Berlin' && tavilyCalls[0].include_images === true, 'eine Suche mit Marke, Nummer und Name');
+    const own = await call({ action: 'bilder', query: 'Burg mit Drachen' });
+    check(own.status === 200 && tavilyCalls[1]?.query === 'Burg mit Drachen', 'eigener Suchbegriff');
+    check((await call({ action: 'bilder' })).status === 400, 'ohne Suchbegriff abgelehnt');
+
+    const img = await call({ action: 'bild', url: 'https://img.example.org/set.jpg' });
+    const bytes = new Uint8Array(await img.arrayBuffer());
+    check(img.status === 200 && img.headers.get('Content-Type') === 'image/jpeg' && bytes.length === JPEG.length && bytes[0] === 0xff, 'Bild geladen');
+    const png = await call({ action: 'bild', url: 'https://img.example.org/weiter' });
+    check(png.status === 200 && png.headers.get('Content-Type') === 'image/png', 'nach Weiterleitung, Dateiart aus den Bytes');
+    const page = await call({ action: 'bild', url: 'https://img.example.org/seite.html' });
+    check(page.status === 422 && ((await page.json()) as { notImage?: boolean }).notImage === true, 'Webseite statt Bild erkannt');
+    check((await call({ action: 'bild', url: 'https://img.example.org/falsch.jpg' })).status === 422, 'falsche Angabe „image/jpeg“ wird an den Bytes erkannt');
+    check((await call({ action: 'bild', url: 'https://img.example.org/riesig.jpg' })).status === 413, 'zu großes Bild abgelehnt');
+    const locked = await call({ action: 'bild', url: 'https://img.example.org/gesperrt.jpg' });
+    check(locked.status === 422 && ((await locked.json()) as { blocked?: boolean }).blocked === true, 'Sperre der Seite wird respektiert');
+    check((await call({ action: 'bild', url: 'https://img.example.org/intern' })).status === 400, 'Weiterleitung ins Heimnetz blockiert');
+    check((await call({ action: 'bild', url: 'http://localhost/bild.jpg' })).status === 400, 'lokale Adresse blockiert');
+    check(sniffImage(new TextEncoder().encode('RIFF\0\0\0\0WEBPVP8 ')) === 'image/webp' && sniffImage(new TextEncoder().encode('GIF89a')) === 'image/gif' && sniffImage(new Uint8Array([1, 2, 3])) === null, 'Dateiarten an den ersten Bytes');
+  }
 
   console.log('4b. Set-Info');
   check(parsePieces('Teileanzahl: 2.345') === 2345, 'Teilezahl „Teileanzahl: 2.345“');

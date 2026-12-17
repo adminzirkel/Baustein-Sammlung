@@ -74,12 +74,14 @@ function Page({ path }: { path: string }) {
   let p: Record<string, string> | null;
   if ((p = match('/neu', path))) return <SetForm />;
   if ((p = match('/neu/geteilt', path))) return <SetForm fromShare />;
+  if (match('/neu/bild', path)) return <SetForm sharedImage key="bild" />;
   if (match('/neu/wunsch', path)) return <SetForm wish key="wunsch" />;
   if (match('/statistik', path)) return <StatsView />;
   if (match('/sticker', path)) return <StickerView />;
   if (match('/rueckblick', path)) return <ReviewView />;
   if (match('/teilen', path)) return <ShareReceive />;
   if ((p = match('/set/:id/anleitung/geteilt', path))) return <ImportInstruction setId={p.id} shared key={'g' + p.id} />;
+  if ((p = match('/set/:id/bild', path))) return <SetForm id={p.id} sharedImage key={'b' + p.id} />;
   if ((p = match('/set/:id/bearbeiten', path))) return <SetForm id={p.id} key={p.id} />;
   if ((p = match('/set/:id/anleitung', path))) return <ImportInstruction setId={p.id} />;
   if ((p = match('/set/:id/teile', path))) return <SetParts id={p.id} key={p.id} />;

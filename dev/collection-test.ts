@@ -3,6 +3,7 @@
 declare const process: { exit(code: number): never };
 import { MANUFACTURERS } from '../src/data/manufacturers';
 import { exactManufacturer } from '../src/lib/barcode';
+import { dragCrop, fitAspect, initialCrop, isWhole, outputSize } from '../src/lib/crop';
 import { storePromise } from '../src/lib/db';
 import { mergeOwnMakers } from '../src/lib/catalog';
 import { buildPool, checkBuild, missingCsv } from '../src/lib/builds';
@@ -475,6 +476,43 @@ console.log('\nHersteller');
     !(await st.manufacturers.get('eigen-a')) && (await mergeOwnMakers()) === 0,
     'doppelter Eintrag ist weg, zweiter Lauf ändert nichts',
   );
+}
+
+console.log('\nZuschneiden');
+{
+  const W = 4000;
+  const H = 3000;
+  const full = initialCrop(W, H, null);
+  check(full.x === 0 && full.y === 0 && full.w === W && full.h === H && isWhole(full, W, H), 'ohne Format: ganzes Bild');
+  const sq = initialCrop(W, H, 1);
+  check(sq.w === 3000 && sq.h === 3000 && sq.x === 500 && sq.y === 0, 'Quadrat: so groß wie möglich, mittig');
+  const tall = initialCrop(W, H, 3 / 4);
+  check(Math.abs(tall.w / tall.h - 0.75) < 1e-9 && tall.h === 3000, 'Hochformat 3:4 im Querbild');
+  const moved = dragCrop(sq, 'move', 5000, -200, W, H, 1, 30);
+  check(moved.x === 1000 && moved.y === 0 && moved.w === 3000, 'Verschieben bleibt im Bild');
+  const free = dragCrop(full, 'nw', 1000, 500, W, H, null, 30);
+  check(free.x === 1000 && free.y === 500 && free.w === 3000 && free.h === 2500, 'freie Ecke oben links');
+  const tiny = dragCrop(full, 'se', -9000, -9000, W, H, null, 30);
+  check(tiny.w === 30 && tiny.h === 30 && tiny.x === 0 && tiny.y === 0, 'nie kleiner als die Mindestgröße');
+  const edge = dragCrop({ x: 100, y: 100, w: 1000, h: 1000 }, 'e', 9000, 0, W, H, null, 30);
+  check(edge.w === 3900 && edge.h === 1000 && edge.x === 100, 'Kante rechts endet am Bildrand');
+  const locked = dragCrop({ x: 1000, y: 1000, w: 1000, h: 1000 }, 'se', 400, 100, W, H, 1, 30);
+  check(locked.w === 1400 && locked.h === 1400 && locked.x === 1000 && locked.y === 1000, 'festes Format: Ecke zieht gleichmäßig');
+  const lockedBig = dragCrop({ x: 1000, y: 1000, w: 1000, h: 1000 }, 'se', 9000, 9000, W, H, 1, 30);
+  check(lockedBig.w === 2000 && lockedBig.h === 2000, 'festes Format: endet am nächsten Bildrand');
+  const lockedNw = dragCrop({ x: 1000, y: 1000, w: 1000, h: 750 }, 'nw', -300, 0, W, H, 4 / 3, 30);
+  check(
+    Math.abs(lockedNw.x + lockedNw.w - 2000) < 1e-9 &&
+      Math.abs(lockedNw.y + lockedNw.h - 1750) < 1e-9 &&
+      Math.abs(lockedNw.w / lockedNw.h - 4 / 3) < 1e-9,
+    'festes Format: gegenüberliegende Ecke bleibt stehen',
+  );
+  const shrink = dragCrop({ x: 1000, y: 1000, w: 1000, h: 1000 }, 'se', -400, 0, W, H, 1, 30);
+  check(shrink.w === 600 && shrink.h === 600 && shrink.x === 1000, 'festes Format: nur waagerecht ziehen verkleinert auch');
+  const fit = fitAspect({ x: 0, y: 0, w: 4000, h: 3000 }, 1, W, H);
+  check(Math.abs(fit.w - fit.h) < 1e-9 && fit.w <= 3000 && fit.x >= 0 && fit.x + fit.w <= W, 'Formatwechsel bleibt im Bild');
+  const o = outputSize({ x: 0, y: 0, w: 3000, h: 1500 }, 1400);
+  check(o.w === 1400 && o.h === 700 && outputSize({ x: 0, y: 0, w: 300, h: 200 }, 1400).w === 300, 'Ergebnis verkleinert, nie vergrößert');
 }
 
 if (failures) {

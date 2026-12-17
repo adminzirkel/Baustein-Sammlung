@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { BarcodeScanner } from '../components/BarcodeScanner';
 import { NoppiTip } from '../components/Help';
+import { ImageCropper } from '../components/ImageCropper';
+import { ImageSearch } from '../components/ImageSearch';
 import { BrickArt, Icon, TopBar, toast } from '../components/ui';
 import { matchManufacturer, scannerSupported } from '../lib/barcode';
 import { pick, useCatalog } from '../lib/catalog';
@@ -8,10 +10,12 @@ import { getCloudState, useCloud } from '../lib/cloud';
 import { getSettings, notifyChange, storePromise } from '../lib/db';
 import { findByEan, findSetInfo, requestAutoSearch, type EanHit, type SetInfo } from '../lib/finder';
 import { useFileUrl } from '../lib/hooks';
+import { downloadImage, hasTouch, imageFromPaste } from '../lib/images';
 import { loadPartsInBackground } from '../lib/parts';
 import { RebrickableError, lookupSet } from '../lib/rebrickable';
 import { back, navigate } from '../lib/router';
-import { decimalText, downscaleImage, nf, uuid } from '../lib/util';
+import { clearShared, getShared, takeSharedFile } from '../lib/shared';
+import { decimalText, nf, uuid } from '../lib/util';
 import { STATUS_LABEL, isOwned, type BrickScale, type BrickSet, type SetStatus } from '../types';
 
 import { LOCALE, t, tx } from '../i18n';
@@ -51,12 +55,17 @@ const EMPTY: Draft = {
   scale: 'system',
 };
 
-export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: boolean; wish?: boolean }) {
+export function SetForm({ id, fromShare, sharedImage, wish }: { id?: string; fromShare?: boolean; sharedImage?: boolean; wish?: boolean }) {
   const catalog = useCatalog();
   const [draft, setDraft] = useState<Draft | null>(id ? null : { ...EMPTY, status: wish ? 'wunsch' : 'ovp' });
   const [orig, setOrig] = useState<BrickSet | null>(null);
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string>();
+  /** Bild, das gerade zugeschnitten wird */
+  const [cropSrc, setCropSrc] = useState<Blob | null>(null);
+  const [imgSearch, setImgSearch] = useState(false);
+  /** eigenes Foto entfernt (wird beim Speichern gelöscht) */
+  const [removed, setRemoved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [look, setLook] = useState<LookupState>({ busy: false });
   const savedPhoto = useFileUrl(orig?.imageFileId);
@@ -124,6 +133,30 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
   }, [id, !!draft]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  // Kopiertes Bild mit Strg+V einfügen (z. B. aus der Bildsuche im Browser)
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const f = imageFromPaste(e);
+      if (!f) return;
+      e.preventDefault();
+      setImgSearch(false);
+      setCropSrc(f);
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, []);
+
+  // Über „Teilen → Noppi Bricks“ empfangenes Bild: gleich zum Zuschneiden
+  useEffect(() => {
+    if (!sharedImage) return;
+    getShared().then(async ({ files }) => {
+      const f = files.find((x) => x.type.startsWith('image/'));
+      const file = f && (await takeSharedFile(f.key));
+      if (file) setCropSrc(file);
+      else toast(t('Es wurde kein Bild empfangen.'));
+    });
+  }, [sharedImage]);
 
   useEffect(() => {
     if (!id) return;
@@ -313,13 +346,59 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
     setLook({ busy: false, eanHits: look.eanHits, applied: hit.url, msg: t('{0} Bitte kurz prüfen.', [msg]) });
   };
 
-  const onPhoto = async (f: File | undefined) => {
+  const onPhoto = (f: Blob | undefined | null) => {
     if (!f) return;
-    try {
-      setPhoto(await downscaleImage(f));
-    } catch {
-      toast(t('Das Foto konnte nicht gelesen werden.'));
+    setImgSearch(false);
+    setCropSrc(f);
+  };
+
+  const onCropped = (b: Blob) => {
+    setPhoto(b);
+    setRemoved(false);
+    setCropSrc(null);
+  };
+
+  /** Bild nur verlinken (fremde Seite gibt es nicht heraus): ersetzt ein eigenes Foto */
+  const onLink = (url: string) => {
+    setImgSearch(false);
+    setPhoto(null);
+    setPhotoUrl(undefined);
+    if (draft.imageFileId) setRemoved(true);
+    setDraft({ ...draft, imageUrl: url });
+  };
+
+  const removePhoto = () => {
+    setPhoto(null);
+    setPhotoUrl(undefined);
+    if (draft.imageFileId) setRemoved(true);
+    setDraft({ ...draft, imageUrl: undefined });
+  };
+
+  /** Vorhandenes Bild zuschneiden: neues Foto, eigenes Foto oder Bild aus dem Netz */
+  const cropCurrent = async () => {
+    if (photo) return setCropSrc(photo);
+    if (draft.imageFileId && !removed) {
+      const f = await (await storePromise).files.get(draft.imageFileId);
+      if (f) return setCropSrc(f.blob);
     }
+    if (draft.imageUrl) {
+      try {
+        setCropSrc(await downloadImage(draft.imageUrl));
+      } catch {
+        toast(
+          t(
+            'Dieses Bild liegt auf einer fremden Seite und lässt sich hier nicht zuschneiden. Speichere es und wähle es dann mit „Bild wählen“.',
+          ),
+        );
+      }
+    }
+  };
+
+  const onDrop = (e: DragEvent) => {
+    const f = [...(e.dataTransfer?.files ?? [])].find((x) => x.type.startsWith('image/'));
+    if (!f) return;
+    e.preventDefault();
+    onPhoto(f);
   };
 
   const save = async (e: Event) => {
@@ -332,11 +411,17 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
     const s = await storePromise;
     const now = Date.now();
     let imageFileId = draft.imageFileId;
-    if (photo) {
-      // Fotos aus dem Bau-Tagebuch bleiben, auch wenn eines davon das Set-Foto war
+    // Fotos aus dem Bau-Tagebuch bleiben, auch wenn eines davon das Set-Foto war
+    const dropOld = async () => {
       if (imageFileId && !(draft.photos ?? []).some((p) => p.fileId === imageFileId)) await s.files.delete(imageFileId);
+    };
+    if (photo) {
+      await dropOld();
       imageFileId = uuid();
       await s.files.put({ id: imageFileId, name: 'foto.jpg', type: 'image/jpeg', size: photo.size, blob: photo, createdAt: now });
+    } else if (removed) {
+      await dropOld();
+      imageFileId = undefined;
     }
     const rec: BrickSet = {
       ...draft,
@@ -351,6 +436,7 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
     await s.sets.put(rec);
     notifyChange();
     setBusy(false);
+    if (sharedImage) void clearShared();
     if (isOwned(rec)) {
       // Teileliste und Bauideen im Hintergrund holen (LEGO/Duplo mit Schlüssel)
       void loadPartsInBackground(rec, m);
@@ -360,7 +446,8 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
     navigate(fromShare ? `/set/${rec.id}/anleitung/geteilt` : `/set/${rec.id}`, true);
   };
 
-  const preview = photoUrl ?? savedPhoto ?? draft.imageUrl;
+  const touch = hasTouch();
+  const preview = photoUrl ?? (removed ? undefined : savedPhoto) ?? draft.imageUrl;
   const num = (v: string) => (v.trim() === '' ? undefined : Number(v.replace(',', '.')));
 
   return (
@@ -534,7 +621,7 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
 
         <div class="field">
           <span>{t('Foto')}</span>
-          <div class="photo-row">
+          <div class="photo-row" onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
             {preview ? (
               <img class="photo-prev" src={preview} alt={t('Vorschau')} referrerpolicy="no-referrer" />
             ) : (
@@ -542,17 +629,58 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
                 <BrickArt color={m.color} size={54} />
               </div>
             )}
-            <label class="btn btn-secondary">
-              <Icon name="camera" /> {t('Foto aufnehmen oder wählen')}
-              <input
-                type="file"
-                accept="image/*"
-                capture="environment"
-                class="visually-hidden"
-                onChange={(e) => onPhoto((e.target as HTMLInputElement).files?.[0])}
-              />
-            </label>
+            <div class="photo-btns">
+              {touch && (
+                <label class="btn btn-secondary">
+                  <Icon name="camera" /> {t('Foto aufnehmen')}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    class="visually-hidden"
+                    onChange={(e) => {
+                      const input = e.target as HTMLInputElement;
+                      const f = input.files?.[0];
+                      input.value = '';
+                      onPhoto(f);
+                    }}
+                  />
+                </label>
+              )}
+              <label class="btn btn-secondary">
+                <Icon name="upload" /> {t('Bild wählen')}
+                <input
+                  type="file"
+                  accept="image/*"
+                  class="visually-hidden"
+                  onChange={(e) => {
+                    const input = e.target as HTMLInputElement;
+                    const f = input.files?.[0];
+                    input.value = '';
+                    onPhoto(f);
+                  }}
+                />
+              </label>
+              <button type="button" class="btn btn-secondary" onClick={() => setImgSearch(true)}>
+                <Icon name="search" /> {t('Bild suchen')}
+              </button>
+            </div>
           </div>
+          {preview && (
+            <div class="btn-row photo-edit">
+              <button type="button" class="btn btn-ghost" onClick={cropCurrent}>
+                <Icon name="crop" /> {t('Zuschneiden')}
+              </button>
+              <button type="button" class="btn btn-ghost" onClick={removePhoto}>
+                <Icon name="trash" /> {t('Foto entfernen')}
+              </button>
+            </div>
+          )}
+          {!touch && (
+            <p class="muted small photo-paste-hint">
+              {t('Tipp: Ein kopiertes Bild fügst du hier mit Strg+V ein, oder zieh es auf das Feld.')}
+            </p>
+          )}
         </div>
 
         {draft.status === 'wunsch' ? (
@@ -629,6 +757,16 @@ export function SetForm({ id, fromShare, wish }: { id?: string; fromShare?: bool
         </div>
       </form>
       {scanning && <BarcodeScanner onResult={onEan} onClose={() => setScanning(false)} />}
+      <ImageSearch
+        open={imgSearch}
+        onClose={() => setImgSearch(false)}
+        m={m}
+        set={draft}
+        signedIn={cloud.phase === 'bereit'}
+        onBlob={onPhoto}
+        onLink={onLink}
+      />
+      {cropSrc && <ImageCropper src={cropSrc} title={t('Set-Foto zuschneiden')} onDone={onCropped} onCancel={() => setCropSrc(null)} />}
     </div>
   );
 }

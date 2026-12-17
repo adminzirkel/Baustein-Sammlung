@@ -1,6 +1,7 @@
 // „Teil per Foto suchen“: ein einzelnes Teil fotografieren, Brickognize erkennt es,
 // die App zeigt, in welchen deiner Sets es vorkommt.
 import { useEffect, useState } from 'preact/hooks';
+import { ImageCropper } from '../components/ImageCropper';
 import { Icon, Sheet } from '../components/ui';
 import { BrickognizeError, recognizePart, type BgResult } from '../lib/brickognize';
 import { colorByName, colorName } from '../lib/colors';
@@ -32,6 +33,8 @@ export function PhotoPartSearch({
   const [consent, setConsent] = useState<boolean | null>(null);
   const [state, setState] = useState<State>({ step: 'start' });
   const [photo, setPhoto] = useState('');
+  /** Foto, das vor dem Erkennen zugeschnitten wird */
+  const [cropSrc, setCropSrc] = useState<Blob | null>(null);
 
   useEffect(() => {
     if (!open || consent !== null) return;
@@ -44,7 +47,7 @@ export function PhotoPartSearch({
     [photo],
   );
 
-  const run = async (file: File | undefined) => {
+  const run = async (file: Blob | undefined) => {
     if (!file) return;
     try {
       // verkleinert und neu gespeichert: keine Ortsdaten (EXIF) im Bild
@@ -77,7 +80,7 @@ export function PhotoPartSearch({
           const input = e.target as HTMLInputElement;
           const f = input.files?.[0];
           input.value = '';
-          void run(f);
+          if (f) setCropSrc(f);
         }}
       />
     </label>
@@ -215,6 +218,20 @@ export function PhotoPartSearch({
           )}
         </div>
       </Sheet>
+      {cropSrc && (
+        <ImageCropper
+          src={cropSrc}
+          max={800}
+          title={t('Teil ausschneiden')}
+          hint={t('Rahmen eng um das eine Teil ziehen – so erkennt Brickognize es besser.')}
+          confirm={t('Erkennen')}
+          onDone={(b) => {
+            setCropSrc(null);
+            void run(b);
+          }}
+          onCancel={() => setCropSrc(null)}
+        />
+      )}
     </>
   );
 }

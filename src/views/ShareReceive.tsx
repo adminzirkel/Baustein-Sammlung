@@ -4,7 +4,7 @@ import { pick, useCatalog } from '../lib/catalog';
 import { storePromise } from '../lib/db';
 import { useData } from '../lib/hooks';
 import { navigate } from '../lib/router';
-import { clearShared, getShared, numberHints, type SharedFileInfo, type SharedMeta } from '../lib/shared';
+import { clearShared, getShared, isImageShare, numberHints, takeSharedFile, type SharedFileInfo, type SharedMeta } from '../lib/shared';
 import { formatBytes } from '../lib/util';
 
 import { t } from '../i18n';
@@ -18,9 +18,23 @@ export function ShareReceive() {
   const [q, setQ] = useState('');
   const sets = useData(async () => (await storePromise).sets.all());
 
+  const [thumb, setThumb] = useState<string>();
+
   useEffect(() => {
     getShared().then(setShared);
   }, []);
+
+  const images = !!shared && isImageShare(shared.files);
+  useEffect(() => {
+    if (!images || !shared) return;
+    let u: string | undefined;
+    takeSharedFile(shared.files[0].key).then((f) => {
+      if (f) setThumb((u = URL.createObjectURL(f)));
+    });
+    return () => {
+      if (u) URL.revokeObjectURL(u);
+    };
+  }, [images]);
 
   const hints = useMemo(
     () => (shared ? numberHints(...shared.files.map((f) => f.name), shared.meta?.title ?? '', shared.meta?.text ?? '') : []),
@@ -70,10 +84,18 @@ export function ShareReceive() {
     );
   }
 
+  const target = (setId: string) => (images ? `/set/${setId}/bild` : `/set/${setId}/anleitung/geteilt`);
+
   return (
     <div class="view">
-      <TopBar title={t('Anleitung empfangen')} onBack={discard} />
+      <TopBar title={images ? t('Bild empfangen') : t('Anleitung empfangen')} onBack={discard} />
       <div class="pad stack-gap">
+        {images ? (
+          <div class="shared-image">
+            {thumb && <img src={thumb} alt={t('Empfangenes Bild')} />}
+            <p class="muted small">{t('Wähle das Set, zu dem das Bild gehört. Danach kannst du es zuschneiden.')}</p>
+          </div>
+        ) : (
         <ul class="shared-files">
           {shared.files.map((f) => (
             <li>
@@ -85,7 +107,8 @@ export function ShareReceive() {
             </li>
           ))}
         </ul>
-        <h2 class="section-title">{shared.files.length > 1 ? t('Zu welchem Set gehören die Anleitungen?') : t('Zu welchem Set gehört die Anleitung?')}</h2>
+        )}
+        <h2 class="section-title">{images ? t('Zu welchem Set gehört das Bild?') : shared.files.length > 1 ? t('Zu welchem Set gehören die Anleitungen?') : t('Zu welchem Set gehört die Anleitung?')}</h2>
         {sets.length > 5 && (
           <div class="searchbar">
             <Icon name="search" />
@@ -98,7 +121,7 @@ export function ShareReceive() {
             const likely = !!s.setNumber && hints.some((h) => h === s.setNumber || s.setNumber.includes(h) || h.includes(s.setNumber));
             return (
               <li>
-                <button class={'pick' + (likely ? ' pick-likely' : '')} onClick={() => navigate(`/set/${s.id}/anleitung/geteilt`, true)}>
+                <button class={'pick' + (likely ? ' pick-likely' : '')} onClick={() => navigate(target(s.id), true)}>
                   <BrandBadge m={m} />
                   <span class="pick-text">
                     <strong>{s.name}</strong>
@@ -114,7 +137,7 @@ export function ShareReceive() {
             );
           })}
         </ul>
-        <button class="btn btn-secondary" onClick={() => navigate('/neu/geteilt', true)}>
+        <button class="btn btn-secondary" onClick={() => navigate(images ? '/neu/bild' : '/neu/geteilt', true)}>
           <Icon name="plus" />{' '}{t('Neues Set anlegen')}</button>
         <button class="btn btn-ghost" onClick={discard}>{t('Verwerfen')}</button>
       </div>

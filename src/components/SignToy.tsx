@@ -2,13 +2,13 @@
 // im Sommer Noppis Eiswagen (Eis zusammenstellen), im Herbst ein Laubhaufen (zusammenfegen und hineinspringen),
 // am Nikolaustag ein Stiefel (darin steckt ein Sticker). Eiswagen und Laub gibt es im Spielzeugladen und in „Bunt“,
 // den Stiefel in allen Designs.
-import { render, type ComponentChildren } from 'preact';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { useFeasts } from '../lib/feasts';
 import { useLook } from '../lib/look';
 import { celebrate } from '../lib/celebrate';
 import { countEvent, markEvent, readEarned } from '../lib/stickers';
 import { replay } from './Motion';
+import { Portal } from './Portal';
 import { Sheet, toast } from './ui';
 import { t } from '../i18n';
 
@@ -19,22 +19,6 @@ export function SignToy() {
   if (look === 'klar') return null;
   if (fs.season === 'sommer') return <IceCart />;
   if (fs.season === 'herbst') return <LeafPile />;
-  return null;
-}
-
-/** Hängt den Inhalt direkt an die Seite: Das Schild bewegt sich (transform), darin würde ein Blatt am Schild kleben. */
-function Portal({ children }: { children: ComponentChildren }) {
-  const host = useMemo(() => document.createElement('div'), []);
-  useEffect(() => {
-    document.body.appendChild(host);
-    return () => {
-      render(null, host);
-      host.remove();
-    };
-  }, [host]);
-  useEffect(() => {
-    render(<>{children}</>, host);
-  });
   return null;
 }
 

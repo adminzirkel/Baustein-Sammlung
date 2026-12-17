@@ -12,6 +12,12 @@ const EXACT: Record<string, string> = {
   'Nur POST erlaubt.': 'Only POST is allowed.',
   'Ungültige Anfrage.': 'Invalid request.',
   'Unbekannte Aktion.': 'Unknown action.',
+  'Suchbegriff fehlt.': 'Search term missing.',
+  'Diese Bildadresse kann nicht abgerufen werden.': 'This image address can’t be fetched.',
+  'Diese Seite gibt das Bild nicht heraus. Bitte das Bild selbst speichern und dann in der App auswählen.':
+    'This site doesn’t hand out the image. Please save the image yourself and then pick it in the app.',
+  'Unter dieser Adresse liegt kein Bild.': 'There’s no image at this address.',
+  'Das Bild ist zu groß.': 'The image is too large.',
   'Setnummer fehlt.': 'Set number missing.',
   'Setnummer oder Name fehlt.': 'Set number or name missing.',
   'Der Suchdienst ist noch nicht eingerichtet (TAVILY_API_KEY fehlt in Supabase).':

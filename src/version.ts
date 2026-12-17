@@ -1,2 +1,2 @@
 /** Version der App (in den Einstellungen angezeigt und in Sicherungen vermerkt). */
-export const APP_VERSION = '0.25.1';
+export const APP_VERSION = '0.26.0';

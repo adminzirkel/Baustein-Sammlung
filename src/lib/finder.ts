@@ -55,7 +55,7 @@ export function officialDomain(m: Manufacturer): string {
   return direct && !/google\./.test(direct) ? direct : '';
 }
 
-async function call(body: Record<string, unknown>, signal?: AbortSignal): Promise<Response> {
+export async function call(body: Record<string, unknown>, signal?: AbortSignal): Promise<Response> {
   const token = await getAccessToken();
   if (!token) throw new FinderError(t('Die Suche gibt es nur mit Online-Konto. Bitte in den Einstellungen anmelden.'), 'auth');
   let res: Response;

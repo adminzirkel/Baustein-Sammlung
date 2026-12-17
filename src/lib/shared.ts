@@ -13,7 +13,12 @@ export interface SharedFileInfo {
   key: string;
   name: string;
   size: number;
+  /** Dateiart, z. B. application/pdf oder image/jpeg */
+  type: string;
 }
+
+/** Geteilte Bilder (statt PDF-Anleitungen)? */
+export const isImageShare = (files: SharedFileInfo[]) => files.length > 0 && files.every((f) => f.type.startsWith('image/'));
 
 function base() {
   return new URL('geteilt/', document.baseURI).href;
@@ -38,7 +43,8 @@ export async function getShared(): Promise<{ meta: SharedMeta | null; files: Sha
     const res = await cache.match(req);
     if (!res) continue;
     const blob = await res.clone().blob();
-    files.push({ key: req.url, name: decodeURIComponent(res.headers.get('X-Filename') ?? 'anleitung.pdf'), size: blob.size });
+    const type = (res.headers.get('Content-Type') ?? blob.type ?? '').split(';')[0].trim().toLowerCase() || 'application/pdf';
+    files.push({ key: req.url, name: decodeURIComponent(res.headers.get('X-Filename') ?? 'anleitung.pdf'), size: blob.size, type });
   }
   files.sort((a, b) => a.key.localeCompare(b.key, undefined, { numeric: true }));
   return { meta, files };
@@ -50,7 +56,8 @@ export async function takeSharedFile(key: string): Promise<File | null> {
   if (!res) return null;
   const blob = await res.blob();
   const name = decodeURIComponent(res.headers.get('X-Filename') ?? 'anleitung.pdf');
-  return new File([blob], name, { type: 'application/pdf' });
+  const type = (res.headers.get('Content-Type') ?? '').split(';')[0].trim().toLowerCase();
+  return new File([blob], name, { type: type.startsWith('image/') ? type : 'application/pdf' });
 }
 
 export async function removeShared(key: string) {
